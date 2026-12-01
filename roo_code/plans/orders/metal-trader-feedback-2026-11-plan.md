@@ -381,7 +381,7 @@
 | 3 | **Документы:** К6 — план [metal-trader-stage3-documents-plan.md](metal-trader-stage3-documents-plan.md) | 1, 2 | нужно обоим; без документов Excel не бросить |
 | 4 | **Базовая цена и калькулятор резки:** К7 — план [metal-trader-stage4-price-cutting-plan.md](metal-trader-stage4-price-cutting-plan.md) | 1 | ядро А; Б пользуется частью (базовая цена, группы) |
 | 4а | **Импорт** справочников, остатков, цен и истории продаж; **сертификат 3.1 и плавка у партии** — план [metal-trader-stage4a-import-certificates-plan.md](metal-trader-stage4a-import-certificates-plan.md) | 1 | условие перехода Б с ERP (П137, пп. 8–9) |
-| 4б | **i.SAF** — выгрузка реестра фактур | 3 | LT-обязательство плательщика НДС (П137, п. 10) |
+| 4б | **i.SAF** — выгрузка реестра фактур — план [metal-trader-stage4b-isaf-plan.md](metal-trader-stage4b-isaf-plan.md) | 3 | LT-обязательство плательщика НДС (П137, п. 10) |
 | 5 | К3: история цен — план [metal-trader-stage5-price-history-plan.md](metal-trader-stage5-price-history-plan.md) | 1, 2 | Б назвал сам; нужны единая единица и реальные продажи |
 | 6 | К5: из партии в заказ или черновик — план [metal-trader-stage6-batch-to-order-plan.md](metal-trader-stage6-batch-to-order-plan.md) | 1 (К4) | строка добавляется с выбранной партией |
 
