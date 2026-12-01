@@ -60,3 +60,9 @@ backend/.env
 frontend_vue/.env.local
 # Конфиг харнесса Zoo Code (auto-approve) — локальная настройка исполнителя, не часть продукта.
 roo_code/zoo-code-auto-approve.json
+
+# Корпоративные Excel-таблицы заказчика — только локально, в git не попадают
+toDo/client-excel/
+*.xlsx
+*.xls
+*.xlsm
