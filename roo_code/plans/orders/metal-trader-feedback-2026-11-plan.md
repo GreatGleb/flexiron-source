@@ -380,10 +380,10 @@
 | 2 | Бэкенд заказов: эндпоинты по [orders-backend-plan.md](orders-backend-plan.md), включая П135; актуализация 2026-12-01 — раздел в конце того плана | — | без него «сырость» остаётся: заказы живут на моке |
 | 3 | **Документы:** К6 — план [metal-trader-stage3-documents-plan.md](metal-trader-stage3-documents-plan.md) | 1, 2 | нужно обоим; без документов Excel не бросить |
 | 4 | **Базовая цена и калькулятор резки:** К7 — план [metal-trader-stage4-price-cutting-plan.md](metal-trader-stage4-price-cutting-plan.md) | 1 | ядро А; Б пользуется частью (базовая цена, группы) |
-| 4а | **Импорт** справочников, остатков, цен и истории продаж; **сертификат 3.1 и плавка у партии** — план [metal-trader-stage4a-import-certificates-plan.md](metal-trader-stage4a-import-certificates-plan.md) | 1 | условие перехода Б с ERP (П137, пп. 8–9) |
+| 4а | **Импорт** справочников, остатков, цен и истории продаж; **сертификат 3.1 и плавка у партии** — план [metal-trader-stage4a-import-certificates-plan.md](metal-trader-stage4a-import-certificates-plan.md) | 1; бэкенд-задачи 11–13а — ещё 2 | условие перехода Б с ERP (П137, пп. 8–9) |
 | 4б | **i.SAF** — выгрузка реестра фактур — план [metal-trader-stage4b-isaf-plan.md](metal-trader-stage4b-isaf-plan.md) | 3 | LT-обязательство плательщика НДС (П137, п. 10) |
 | 5 | К3: история цен — план [metal-trader-stage5-price-history-plan.md](metal-trader-stage5-price-history-plan.md) | 1, 2 | Б назвал сам; нужны единая единица и реальные продажи |
-| 6 | К5: из партии в заказ или черновик — план [metal-trader-stage6-batch-to-order-plan.md](metal-trader-stage6-batch-to-order-plan.md) | 1 (К4) | строка добавляется с выбранной партией |
+| 6 | К5: из партии в заказ или черновик — план [metal-trader-stage6-batch-to-order-plan.md](metal-trader-stage6-batch-to-order-plan.md) | 1 (К4); сервер П135 — 2 (задачи 3, 4, 11, 12, 15, 16, 18 плана этапа 2) | строка добавляется с выбранной партией |
 
 К1, К2 и К4 сведены в один этап: все три правят одну строку заказа, и по отдельности они
 затёрли бы друг друга. Этап 2 независим от этапа 1 и может идти параллельно. Порядок этапов
