@@ -61,7 +61,7 @@ echo "$peak" > "$out/deepseek-peak"
 status=0
 python3 "$repo/roo_code/workflows/night-supervisor.py" \
     --workspace "$repo" --routing "$routing" \
-    --operator-prompt "$repo/roo_code/workflows/operator-prompt.md" \
+    --operator-prompt "${FLEXIRON_OPERATOR_PROMPT:-$repo/roo_code/workflows/operator-prompt.md}" \
     --out "$out" \
     --hours "${FLEXIRON_HOURS:-7}" \
     --token-budget "${FLEXIRON_TOKENS:-26000000}" \

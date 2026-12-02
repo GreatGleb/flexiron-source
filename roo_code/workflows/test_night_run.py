@@ -41,7 +41,7 @@ class NightRunTest(unittest.TestCase):
                                        stderr=subprocess.DEVNULL)
 
     def run_script(self, **extra):
-        env = {**{k: v for k, v in os.environ.items() if k != "FLEXIRON_PEAK"},
+        env = {**{k: v for k, v in os.environ.items() if k not in ("FLEXIRON_PEAK", "FLEXIRON_OPERATOR_PROMPT")},
                "FLEXIRON_REPO": str(self.repo), "FLEXIRON_ROUTING": str(self.routing),
                "FLEXIRON_NIGHTS": str(self.nights), "FLEXIRON_HOURS": "1", "FLEXIRON_TOKENS": "1000", **extra}
         return subprocess.run(["bash", str(SCRIPT)], capture_output=True, text=True, env=env, timeout=60)
@@ -67,6 +67,20 @@ class NightRunTest(unittest.TestCase):
         result = self.run_script()
         self.assertEqual(result.returncode, 2)
         self.assertEqual(self.git("branch", "--show-current").strip(), "main")
+
+    def test_operator_prompt_defaults_to_the_common_one(self):
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"--operator-prompt {self.repo}/roo_code/workflows/operator-prompt.md ", result.stdout)
+
+    def test_operator_prompt_is_chosen_by_environment(self):
+        """Ночь на один план: свой промпт оператора, без правки скрипта."""
+        own = self.base / "промпт-этапа.md"
+        own.write_text("этап")
+        result = self.run_script(FLEXIRON_OPERATOR_PROMPT=str(own))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"--operator-prompt {own} ", result.stdout)
+        self.assertNotIn("operator-prompt.md", result.stdout)
 
     def test_peak_mode_defaults_to_pause(self):
         """Пик DeepSeek вдвое дороже: ночь по умолчанию в пик ждёт."""

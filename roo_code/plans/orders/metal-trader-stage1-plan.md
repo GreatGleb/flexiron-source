@@ -106,7 +106,7 @@
 
 **Р9. Выбор партии — то же правило, что у обрезков: «выбранное первым, остальное FIFO».**
 `batchPicks: [{ batchId, quantity }]`, количество — в единице партии. Отказы:
-`BATCH_NOT_FOUND`, `BATCH_PRODUCT_MISMATCH`, `BATCH_PICK_EXCEEDS_FREE` (больше свободного за
+`BATCH_PICK_NOT_FOUND`, `BATCH_PRODUCT_MISMATCH`, `BATCH_PICK_EXCEEDS_FREE` (больше свободного за
 вычетом чужих резервов), `BATCH_PICKS_EXCEED_QUANTITY` (выбрано больше количества строки).
 Выбранные доли раскладки помечаются `pinned: true`. Уменьшение количества режет сначала хвост
 FIFO, потом выбранное с конца. `batchId` из `POST items` удаляется (З12). Обрезки и партии
@@ -215,7 +215,7 @@ weightBasis: 'theoretical' | 'actual' // П137 п. 7, по умолчанию 't
 | настройки, `constants` | `lowMarginPercent`, `weightBasis` |
 
 Коды ошибок (новые): `UNIT_NOT_IN_CATALOG`, `UNIT_NOT_CONVERTIBLE`, `UNIT_CHANGE_AFTER_SHIPMENT`,
-`QUANTITY_NOT_WHOLE`, `BATCH_NOT_FOUND`, `BATCH_PRODUCT_MISMATCH`, `BATCH_PICK_EXCEEDS_FREE`,
+`QUANTITY_NOT_WHOLE`, `BATCH_PICK_NOT_FOUND`, `BATCH_PRODUCT_MISMATCH`, `BATCH_PICK_EXCEEDS_FREE`,
 `BATCH_PICKS_EXCEED_QUANTITY`. Удаляется `OFFCUTS_WITH_BATCH` (вместе с `batchId`). Точные
 строки — по §2 `00-conventions.md`, проверяется в задаче 1.
 
