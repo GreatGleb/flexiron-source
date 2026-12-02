@@ -132,6 +132,8 @@ async function поднять(overrides: {
     defaultMargin: 15,
     defaultCurrency: 'EUR',
     defaultDiscountPercent: 0,
+    lowMarginPercent: 5,
+    weightBasis: 'theoretical',
   } as never)
   vi.mocked(settingsService.getMailServer).mockResolvedValue({
     host: '',

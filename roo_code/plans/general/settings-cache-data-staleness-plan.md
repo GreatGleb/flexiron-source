@@ -21,7 +21,7 @@ flowchart TD
     F -->|No| H[Makes API calls for fresh data]
 ```
 
-The critical code in [`load()`](frontend_vue/src/composables/useSettings.ts:149):
+The critical code in [`load()`](frontend_vue/src/composables/useSettings.ts:156):
 ```ts
 if (loaded) {
     return // SKIP — keeps stale data

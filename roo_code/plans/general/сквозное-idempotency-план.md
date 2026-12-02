@@ -152,13 +152,13 @@
 
 ### 2.4. Версия записи — один домен из семнадцати
 
-- Тип несёт поле: `frontend_vue/src/types/order.ts:535-547` — `version`, необязательное, и
+- Тип несёт поле: `frontend_vue/src/types/order.ts:571-583` — `version`, необязательное, и
   отсутствие означает «клиент версии не видел», а не «версия ноль».
 - Заголовок ставит `ifMatch` (`frontend_vue/src/services/ordersService.ts:41-43`); шлют его шесть
   удалений заказа — `:116`, `:168`, `:190`, `:198`, `:214`, `:398`.
 - Мок читает заголовок в `ifMatchVersion` (`frontend_vue/src/services/mocks/index.ts:1542-1547`) и
   подставляет его в разбор `DELETE` (`:1548`); **нет заголовка — проверки нет**.
-- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:1950`),
+- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:1953`),
   переводит `frontend_vue/src/services/orderLineEdits.ts:374`, обрабатывает карточка
   (`frontend_vue/src/composables/useOrderCard.ts:542`): тост, сброс очереди, перезагрузка.
 - **У одного из шести удалений версия не шлётся, и это не дефект.** Удаление записи истории
@@ -179,7 +179,7 @@
 | orders | `1 + N + M + K + L` последовательных запросов, начиная с `saveFormFields` | `frontend_vue/src/composables/useOrderCard.ts:419-532` |
 | warehouse | два запроса без общей границы: `patchBatch` (`frontend_vue/src/composables/useWarehouseBatch.ts:256`), следом `createMovement` (`:263`) | там же |
 | clients | `1 + N + M`, начиная с `clientDelta` | `frontend_vue/src/composables/useClientCard.ts:273-304` |
-| settings | до десятка параллельных — `Promise.all` | `frontend_vue/src/composables/useSettings.ts:518` |
+| settings | до десятка параллельных — `Promise.all` | `frontend_vue/src/composables/useSettings.ts:525` |
 | categories | два параллельных — `Promise.all` | `frontend_vue/src/composables/useCategoryCard.ts:107-117` |
 | finance | один PATCH плюс независимый аплоад до Save; после ошибки зовётся `load()` | `frontend_vue/src/views/admin/finance/OutgoingPaymentCardPage.vue:90-91` |
 

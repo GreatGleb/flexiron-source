@@ -398,7 +398,7 @@ flowchart TD
 - **От** [`usePagination`](frontend_vue/src/composables/usePagination.ts) — для пагинации дочерних списков (если партий/обрезков много)
 - **От** [`SvgIcon`](frontend_vue/src/components/admin/SvgIcon.vue) — для иконки стрелки expand (chevron-right)
 - **От** [`GlassPanel`](frontend_vue/src/components/admin/GlassPanel.vue) — существующий wrapper для секций
-- **От** существующих типов [`StockOverviewItem`](frontend_vue/src/types/warehouse.ts:293), [`BatchListItem`](frontend_vue/src/types/warehouse.ts:62), [`OffcutListItem`](frontend_vue/src/types/warehouse.ts:132)
+- **От** существующих типов [`StockOverviewItem`](frontend_vue/src/types/warehouse.ts:312), [`BatchListItem`](frontend_vue/src/types/warehouse.ts:62), [`OffcutListItem`](frontend_vue/src/types/warehouse.ts:151)
 
 ---
 

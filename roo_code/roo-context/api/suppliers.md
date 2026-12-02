@@ -74,7 +74,7 @@ backend/app/modules/suppliers --include=*.py` не даёт ни одного п
    удаление элемента выражается его отсутствием в присланном массиве, а не отдельной операцией.
 4. **У поставщика два журнала сразу, и удаляется только один.** `auditLog` — общий для семи
    сущностей тип (`frontend_vue/src/types/supplier.ts:81` →
-   `frontend_vue/src/types/warehouse.ts:526-534`), запись адресуется своим `id`, удаление идёт в
+   `frontend_vue/src/types/warehouse.ts:545-553`), запись адресуется своим `id`, удаление идёт в
    `DELETE /api/suppliers/:supplierId/audit/:entryId`. `history`
    (`frontend_vue/src/types/supplier.ts:107-112`) — свой, только у поставщика, без `id`, без
    эндпоинта и **без таблицы на бэкенде**: миграция домена создаёт шесть таблиц, `supplier_history`
@@ -752,7 +752,7 @@ frontend_vue/src/services/mocks/suppliers.ts` → 0. Пробел аудита (
 замороженные переводы имени, инициалы, переводимое имя свойства, `old_value`, `new_value`,
 `timestamp` (`backend/app/modules/suppliers/shared/models.py:171-202`) — то есть автор хранится как
 снимок, а не только ссылкой (§9 соглашений). Формат записи — `StockAuditEntry`
-(`frontend_vue/src/types/warehouse.ts:526-534`). Признака `sensitive` нет ни у типа, ни у схемы
+(`frontend_vue/src/types/warehouse.ts:545-553`). Признака `sensitive` нет ни у типа, ни у схемы
 (`grep -rn sensitive backend/app/modules/suppliers frontend_vue/src/types/supplier.ts` — пусто).
 **Решено 2026-09-08.** Формат `oldValue`/`newValue` — готовая строка, собираемая сервером при
 чтении (П39). Уникальность `entryId` — **глобальная**: журнал стал одной таблицей `audit_entries`

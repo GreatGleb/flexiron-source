@@ -1,6 +1,7 @@
 import type { StockAuditEntry } from './warehouse'
 import type { CostSource, LineState, VatMode } from '@/domain/orderPricing'
 import type { OrderStatus } from '@/domain/orderStatus'
+import type { LineMeasure } from '@/domain/measure'
 
 export type { CostSource, LineState, VatMode }
 
@@ -71,6 +72,20 @@ export interface OrderLineAllocation {
   /** Batch currency the cost came from — a label on the number, not a factor. */
   currency: string
   source: CostSource
+  /**
+   * Доля выбрана руками (Р9 плана этапа) и очередью FIFO не вытесняется.
+   *
+   * Отдельный флаг, а не порядок в разбивке. Разбивка упорядочена по дате
+   * партии — так её и потребляют; выбор менеджера — другое решение, и оно
+   * накладывается на этот порядок, а не переписывает его. Без флага уменьшение
+   * количества режет хвост FIFO и выбрасывает выбор, хотя выбор старше: его
+   * сделали глазами, а остальное добрал автомат.
+   *
+   * Обязательное поле, а не `?: boolean`: разбивку собирают шесть мест, и
+   * `undefined`, доехавшее до правила, переписало бы «выбрано руками» на «нет»
+   * молча — ровно тот класс, из-за которого аудиты заказов росли.
+   */
+  pinned: boolean
 }
 
 /**
@@ -126,8 +141,29 @@ export interface OrderItem {
   /** Printed on a document the client already holds. Freezes the line. */
   documentIssued: boolean
 
-  /** No product carries a weight yet, so this is null until one does. */
-  weightPerUnitKg: number | null
+  /**
+   * Снимок меры на момент создания строки (Р3).
+   *
+   * Снимок, а не ссылка на товар: правка товара не переписывает существующие
+   * строки — выписанный документ обязан воспроизводиться, а коэффициент
+   * пересчёта, поменянный через месяц, сделал бы прошлую отгрузку необъяснимой.
+   * `null` — меры нет: переводить нечего, и единица строки остаётся тем, в чём
+   * её и ввели.
+   */
+  measure: LineMeasure | null
+  /**
+   * Единица цены строки: за неё названы `unitPrice`, `manualUnitPrice` и
+   * `namedUnitPrice` (Р1).
+   *
+   * `null` — единица цены совпадает с `unit` строки, то есть нынешнее поведение.
+   * Тот же смысл, что у `null` в `product.priceUomId` (Р7): честного значения у
+   * строк, заведённых до появления поля, нет, и подставлять «единицу продажи»
+   * значило бы утверждать о них то, чего никто не решал.
+   *
+   * Снимок, по той же причине, что `measure`: единицу цены товару можно
+   * поменять, а цена уже названа.
+   */
+  priceUomId: string | null
 
   // ── Projection — computed, do not assign ────────────────────────────────
   /** Price per unit after discount. */

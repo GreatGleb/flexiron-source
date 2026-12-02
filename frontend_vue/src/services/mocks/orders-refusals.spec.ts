@@ -199,6 +199,7 @@ describe('500 — внутренний инвариант, наружу не в�
           unitCost: 1,
           currency: 'EUR',
           source: 'stock',
+          pinned: false,
         },
       ],
       shortageQuantity: 0,

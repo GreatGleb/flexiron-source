@@ -53,7 +53,14 @@ const defaultSettings: AppSettings = {
     fromEmail: '',
     fromName: '',
   },
-  constants: { vatRate: 21, defaultMargin: 15, defaultCurrency: 'EUR', defaultDiscountPercent: 0 },
+  constants: {
+    vatRate: 21,
+    defaultMargin: 15,
+    defaultCurrency: 'EUR',
+    defaultDiscountPercent: 0,
+    lowMarginPercent: 5,
+    weightBasis: 'theoretical',
+  },
   // Empty until the server answers: nobody is granted anything by a default that
   // exists only because the settings have not loaded yet.
   orderPermissions: { seeCost: [], manualCost: [], correction: [] },

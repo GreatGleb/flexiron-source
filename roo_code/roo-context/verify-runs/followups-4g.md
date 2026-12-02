@@ -13,8 +13,8 @@
 
 ```
 $ grep -rn "ConversionFormulaType" src/ tests/
-src/types/settings.ts:46:export type ConversionFormulaType = 'weight_per_meter' | 'area_to_weight' | 'pcs_to_weight'
-src/types/settings.ts:63:  formulaType?: ConversionFormulaType
+src/types/settings.ts:69:export type ConversionFormulaType = 'weight_per_meter' | 'area_to_weight' | 'pcs_to_weight'
+src/types/settings.ts:86:  formulaType?: ConversionFormulaType
 ```
 
 **(б) У товара — свободная строка, и в сидах имена не из союза:**
@@ -22,8 +22,8 @@ src/types/settings.ts:63:  formulaType?: ConversionFormulaType
 ```
 $ grep -rn "FormulaType" src/ tests/     # вывод сгруппирован по файлам: 46 строк сидов с
                                          # `: null,` не перечислены поштучно
-src/types/product.ts:69:  purchaseToWarehouseFormulaType: string | null
-src/types/product.ts:71:  warehouseToSaleFormulaType: string | null
+src/types/product.ts:103:  purchaseToWarehouseFormulaType: string | null
+src/types/product.ts:105:  warehouseToSaleFormulaType: string | null
 src/composables/useProductCard.ts:29,31        (ProductForm — тоже string | null)
 src/composables/useProductCard.ts:280,295      form.value.*FormulaType = 'static'
 src/services/productsService.ts:41,43          createProduct — string | null
@@ -138,7 +138,7 @@ E2E — уровень 1 по `verify.md`: правка лежит в двух �
 | Л3 | `grep -n "formulaType" roo_code/roo-context/03-api-contract.md` | строки 2005, 2264, 2279, 2293 — `formulaType?: ConversionFormulaType` | контракт уже описывает поле союзом, правки не требует |
 | Л3 | `grep -n "purchaseToWarehouse\|warehouseToSale" roo_code/roo-context/03-api-contract.md` | пусто | **припарковано** (см. §5): полей конверсии товара в контракте нет вовсе — пробел старше этого пункта |
 | Л4 | typecheck по `STORE: Product[]` + инверсия | возврат `'weight_per_unit'` даёт `TS2322` | сид больше не может назвать формулу именем, которого нет |
-| Л5 | `grep -rn "weight_per_meter\|area_to_weight\|pcs_to_weight" src/ tests/` | единственное перечисление — `src/types/settings.ts:56-58`; остальное — подписи в i18n, значения в сидах и опции, собранные из этого же массива | второй реализации списка нет |
+| Л5 | `grep -rn "weight_per_meter\|area_to_weight\|pcs_to_weight" src/ tests/` | единственное перечисление — `src/types/settings.ts:79-81`; остальное — подписи в i18n, значения в сидах и опции, собранные из этого же массива | второй реализации списка нет |
 | Л6 | `npx vite build` + чтение диффа шаблона | exit 0; обработчик `@update:model-value` — вызов одной функции | питфолл #67 соблюдён, `CustomSelect` используется как прежде |
 | Л7 | `git diff --stat` | роутер, флаги, права не тронуты | вне области |
 | Л8 | чтение `save()`/`useDirtyCheck` + e2e | `'static'` больше не попадает в delta; при смене единиц устаревшее имя формулы затирается `null` | потери данных нет: поле было и остаётся необязательным |

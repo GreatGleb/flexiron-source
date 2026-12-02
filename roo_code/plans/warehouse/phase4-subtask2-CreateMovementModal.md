@@ -12,7 +12,7 @@ Create a modal component for registering a movement (write-off / transfer / expe
 
 ### Existing types (from [`types/warehouse.ts`](frontend_vue/src/types/warehouse.ts))
 
-- [`MovementCreatePayload`](frontend_vue/src/types/warehouse.ts:217) — payload for creating a movement:
+- [`MovementCreatePayload`](frontend_vue/src/types/warehouse.ts:236) — payload for creating a movement:
   ```ts
   interface MovementCreatePayload {
     type: MovementType

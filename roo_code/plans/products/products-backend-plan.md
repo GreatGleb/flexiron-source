@@ -105,14 +105,14 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 
 | эндпоинт | схема | контракт (фронт) | кто прав | почему |
 |---|---|---|---|---|
-| `POST`, `GET /:id` | `name: Mapped[str]` `String(255)` (`backend/app/modules/products/shared/models.py:98`), вход `name: str` (`backend/app/modules/products/features/create_product/schemas.py:8-31`) | `name: TranslatedString` (`frontend_vue/src/types/product.ts:58`) | **контракт** | три языка в одной `String(255)` хранить нечем, а П64 объявлен универсальным. Колонка становится `name_translations` JSONB — правило проекта для переводимого поля |
-| `PATCH`, `GET /:id` | `description: Mapped[str \| None]` `Text` (`backend/app/modules/products/shared/models.py:106`) | `description: TranslatedString \| null` (`frontend_vue/src/types/product.ts:61`) | **контракт** | то же правило; описание в поиск не входит, значит индексировать его не нужно, и цена JSONB нулевая |
+| `POST`, `GET /:id` | `name: Mapped[str]` `String(255)` (`backend/app/modules/products/shared/models.py:98`), вход `name: str` (`backend/app/modules/products/features/create_product/schemas.py:8-31`) | `name: TranslatedString` (`frontend_vue/src/types/product.ts:92`) | **контракт** | три языка в одной `String(255)` хранить нечем, а П64 объявлен универсальным. Колонка становится `name_translations` JSONB — правило проекта для переводимого поля |
+| `PATCH`, `GET /:id` | `description: Mapped[str \| None]` `Text` (`backend/app/modules/products/shared/models.py:106`) | `description: TranslatedString \| null` (`frontend_vue/src/types/product.ts:95`) | **контракт** | то же правило; описание в поиск не входит, значит индексировать его не нужно, и цена JSONB нулевая |
 | `POST` | схемы `snake_case`, `extra` не запрещён (`backend/app/modules/products/features/create_product/schemas.py:8-31`) | клиент шлёт `camelCase` (`frontend_vue/src/services/productsService.ts:28-59`) | **контракт** | прецедент `settings`: сервер уже отдаёт camelCase через `by_alias` и алиасы на входе (`backend/app/modules/settings/features/crud/schemas.py:155`); второго правила в проекте быть не должно. Плюс `extra="forbid"`, иначе опечатка ключа уезжает в тишину (БАГ-11) |
 | `GET /:id` | `price_unit` собирается при каждом чтении (`backend/app/modules/products/features/get_product_detail/domain.py:29-47`) | поля нет | **схема** | колонку удалила миграция (`backend/alembic/versions/a1b2c3d4e5f6_phase_15_product_uom_restructure.py:99`), а подпись собирается на чужом языке. Поле уходит из ответа |
-| `GET /:id` | вложенный `category` с `level` (`backend/app/modules/products/features/get_product_detail/schemas.py:17-22`) | плоские `categoryId` + `categoryName` | **оба, по эндпоинту** | карточка рисует ссылку — ей вложенный объект; список рисует колонку — ему два плоских поля, и такой список уже собран (`frontend_vue/src/types/product.ts:37-54`). `level` из ответа товара уходит: он производное категории (П68), и фронт товара его не читает |
+| `GET /:id` | вложенный `category` с `level` (`backend/app/modules/products/features/get_product_detail/schemas.py:17-22`) | плоские `categoryId` + `categoryName` | **оба, по эндпоинту** | карточка рисует ссылку — ей вложенный объект; список рисует колонку — ему два плоских поля, и такой список уже собран (`frontend_vue/src/types/product.ts:37-88`). `level` из ответа товара уходит: он производное категории (П68), и фронт товара его не читает |
 | `GET /:id` | `field_values` из трёх полей, `field_name` — заглушка `str(fv.field_id)` (`backend/app/modules/products/features/get_product_detail/domain.py:73`) | шесть полей, имя `TranslatedString` (`frontend_vue/src/types/product.ts:9-16`) | **контракт по ответу, схема по хранению** | нарисовать поле без имени и типа нельзя, а хранить их у значения незачем: §8 велит серверу читать из значения только `fieldId` и `value`. Сервер собирает четыре справочных поля из определения категории, а присланные — игнорирует (БАГ-04) |
 | `GET /:id` | `updated_at` отдаётся (`backend/app/modules/products/features/get_product_detail/schemas.py:25-54`) | поля нет | **схема** | отметка есть у всех таблиц через `TimestampMixin` (`backend/app/core/base.py:42`), и прятать её дороже, чем показать. Версией записи она при этом не становится: §11 оставляет версию только заказам |
-| `PATCH` | колонки нет вовсе (`grep -rn "weight_per_warehouse" backend/` пуст) | `weightPerWarehouseUnitKg` ездит и держит вывод веса (`frontend_vue/src/types/product.ts:103`) | **контракт** | величину читает домен резки; без колонки бэкенд обнуляет её на первом же Save (БАГ-09) |
+| `PATCH` | колонки нет вовсе (`grep -rn "weight_per_warehouse" backend/` пуст) | `weightPerWarehouseUnitKg` ездит и держит вывод веса (`frontend_vue/src/types/product.ts:137`) | **контракт** | величину читает домен резки; без колонки бэкенд обнуляет её на первом же Save (БАГ-09) |
 | `GET /:id` | нет `avgCostPrice`, `avgSalePrice`, `linkedSuppliers`, `auditLog` | все четыре объявлены | **контракт** | первые две — колонки-копии с обновлением событием (П72), связь с поставщиком — своя таблица (правило домена 11), журнал — общая `audit_entries` (П38) |
 | `DELETE` | три политики FK на товар: `RESTRICT`, `SET NULL`, `CASCADE` (`backend/app/modules/warehouse/shared/models.py:22-27`, `:148-152`, `:179-183`) | удаление строки | **ни один** | П44 отменяет сам вопрос: строка не удаляется, а помечается архивной, и ни одна политика не срабатывает |
 | `PATCH` | `product_field_values.field_id` — `ondelete="RESTRICT"` (`backend/app/modules/products/shared/models.py:194-199`) | значения переживают снятие определения | **схема остаётся, операция меняется** | П73: определение не удаляется, а помечается снятым; `RESTRICT` при этом верен и дальше — он запрещает именно то, чего больше не делают |
@@ -172,7 +172,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 | **1. Права (§6)** | [сводка](../general/сквозное-сводка.md), правило 1; три таблицы — подраздел «Права домена» ниже. Раздел `## Права домена` заводит четыре элемента: `products.entity` (карточка и список), `products.cost` (средняя себестоимость — величина §6.7), `products.supplier-links` (сегодня гейтится фича-флагом `productSupplierLinks`, а флаг — тариф, не право), `products.audit` (журнал товара). Эндпоинт → элемент и действие: `GET` списка и карточки → `read`, `POST` → `create`, `PATCH` → `edit`, `DELETE` → `delete`, `DELETE /:id/audit/:id` → **только `owner`** (П8, П37). Вырезаемое — `avgCostPrice` (см. раздел 8, вопрос 5) |
 | **2. Мультиарендность (§4)** | [сводка](../general/сквозное-сводка.md), правило 2. Тенантских таблиц у домена две — `products` (`backend/app/modules/products/shared/models.py:92-97`) и `product_field_values` (`:191-196`); в том же файле модуля лежат ещё две, `categories` (`:17-24`) и `category_fields` (`:59-70`) — это таблицы домена `categories`, но карточка товара читает `categories`, поэтому функция, которая её читает, стоит в разборе ниже. **Разбор по каждой функции — врезка «Семь функций, читающих тенантские таблицы» сразу под этой таблицей**: несужённых две, обе — дефект `KNOWN_GAPS` под номером БАГ-14, обе чинятся в С4; строки `TENANTLESS` домен не заводит ни одной. Арендатор приходит из токена, а не из тела: сегодня в обоих роутах он захардкожен заглушкой (`backend/app/modules/products/features/create_product/action.py:34`, `backend/app/modules/products/features/get_product_detail/action.py:35`), схемы и роуты слайсов `tenant_id` не принимают, сервис `tenantId`/`X-Tenant` не шлёт (`grep -c "tenantId\|X-Tenant" frontend_vue/src/services/productsService.ts` → **0**). Уникальность: `uq_product_field_value` объявлен по `(product_id, field_id)` без арендатора (`backend/app/modules/products/shared/models.py:200-205`, [`сквозное-tenancy-план.md`](../general/сквозное-tenancy-план.md) §2.6) — пересобирается парой с арендатором миграцией в С3; уникальность `sku`, если она появится, объявляется парой с арендатором сразу |
 | **3. Аудит-лог (§9)** | [сводка](../general/сквозное-сводка.md), правило 3, и план темы — [`сквозное-audit-log-план.md`](../general/сквозное-audit-log-план.md), раздел 4 (одиннадцать пунктов, копируются в доменный план целиком). Все одиннадцать разобраны в подразделе «Журнал домена — операции, свойства и доставка» ниже: мутирующие операции ссылками, свойства с подписью на три языка, непишущие операции со случаем, `SupplierAuditEntry` → общая строка, `sensitive` «ни одного», журнал эндпоинтом со страницами с умолчанием сортировки, удаление правом владельца, чистка записей при удалении сущности, отсутствие своей таблицы, отсутствие событий серверного яруса, три вещи текстом в разделе контракта |
-| **4. Уведомления (§10)** | [сводка](../general/сквозное-сводка.md), правило 4. Строка домена — `Событий домена нет.`: из семи эмиттеров проекта товара касается один, и рождает его склад — `notifyStockDeficit` (`services/mocks/warehouse.ts:1721`). Оговорка одна и она обязанность, а не событие: правка `minStock` обязывает сервер пересчитать нехватку **сразу** (П57), переход же и эмиттер принадлежат складу. Уникальный `eventKey` помнит база, а не процесс (П56) |
+| **4. Уведомления (§10)** | [сводка](../general/сквозное-сводка.md), правило 4. Строка домена — `Событий домена нет.`: из семи эмиттеров проекта товара касается один, и рождает его склад — `notifyStockDeficit` (`services/mocks/warehouse.ts:1754`). Оговорка одна и она обязанность, а не событие: правка `minStock` обязывает сервер пересчитать нехватку **сразу** (П57), переход же и эмиттер принадлежат складу. Уникальный `eventKey` помнит база, а не процесс (П56) |
 | **5. Идемпотентность (§11)** | [сводка](../general/сквозное-сводка.md), правило 5, и план темы — [`сквозное-idempotency-план.md`](../general/сквозное-idempotency-план.md), раздел 4 (Д1–Д6). Своих формулировок домен не заводит: четыре дословные строки — подраздел «Идемпотентность домена — дословные строки Д1–Д5» ниже. Перечень доменов с атомарным Save закрыт (`orders`, `warehouse`), перечень ведущих версию записи — из одного `orders`, и домен себя ни в один не дописывает. П46: ключ домену не требуется — необратимой операции нет ни одной. П47 во фронте домена уже исполнен обеими формами (`views/admin/products/ProductsPage.vue:540`, `views/admin/products/ProductCardPage.vue:285`); расхождение клиента с формой Save вынесено вопросом 8 раздела 8 и адресовано плану идемпотентности, а не владельцу |
 | **6. Кастомные поля (§8)** | [сводка](../general/сквозное-сводка.md), правило 6, и ссылка на план, которой требует сама формулировка правила: [`сквозное-custom-fields-план.md`](../general/сквозное-custom-fields-план.md) — оттуда же берутся имена четырёх кодов `FIELD_VALUE_*`. Строка файла — `Кастомные поля: да.` Сервер читает из значения **только** `fieldId` и `value`, четыре справочных поля присланного массива игнорирует (правило домена 9) и валидирует значение по определению четырьмя кодами `FIELD_VALUE_*`. П73: значение переживает снятие определения — по снятому полю не отдаётся и не принимается, при возврате поля отдаётся прежним. Снятие определения и его код подтверждения — работа домена `categories`, не этого |
 
@@ -200,7 +200,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 
 Правило требует от домена **три** таблицы, и третья — дефолт по семи строчным ролям
 ([сводка](../general/сквозное-сводка.md), правило 1). Перечень ролей не доменный: `UserRole`,
-семь значений, строчными (`frontend_vue/src/types/settings.ts:185-192`). Критерий выдачи — П7:
+семь значений, строчными (`frontend_vue/src/types/settings.ts:208-215`). Критерий выдачи — П7:
 нужно ли это роли для её работы; у каждой непустой клетки причина стоит под таблицей.
 Матрица строится из элементов и ролей (П2), поверх — переопределения на пользователя;
 многоролевость берётся из `user_roles` (`backend/app/modules/auth/shared/models.py:109-131`), а не
@@ -217,7 +217,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 | Элемент | Тип | Родитель | Что закрывает |
 |---|---|---|---|
 | `products.entity` | `entity` | — | сущность каталога: список, карточка, создание, правка, архивирование |
-| `products.cost` | `field` | `products.entity` | средняя себестоимость `avgCostPrice` (`frontend_vue/src/types/product.ts:45`, `:69`) — величина §6.7 |
+| `products.cost` | `field` | `products.entity` | средняя себестоимость `avgCostPrice` (`frontend_vue/src/types/product.ts:45`, `:103`) — величина §6.7 |
 | `products.supplier-links` | `section` | `products.entity` | связи с поставщиками и **закупочная цена на связи** — `LinkedSupplier` (`frontend_vue/src/types/product.ts:18-32`), таблица `product_suppliers` (С8) |
 | `products.audit` | `section` | `products.entity` | журнал товара — строки общей `audit_entries` (П38): чтение страниц и удаление записи |
 
@@ -285,7 +285,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
   прямо из заказа. `delete` у него нет: архивирование убирает товар из **всех** выборов (П44), и
   это решение каталога, а не одной продажи.
 - `products.cost` `read` у `owner`, `admin`, `accounting` — тот же состав, что у сегодняшнего
-  `seeCost` (`frontend_vue/src/services/mocks/settings.ts:65`): бухгалтерия себестоимость сверяет.
+  `seeCost` (`frontend_vue/src/services/mocks/settings.ts:67`): бухгалтерия себестоимость сверяет.
   Совпадение состава не делает права одним — разойтись они должны уметь (Р7).
 - `products.supplier-links`: полные права у `owner` и `admin`, потому что связь несёт закупочную
   цену — ту же породу величины, что и себестоимость; `read` у `accounting` по той же причине, что
@@ -445,7 +445,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 | `DELETE /api/products/:id/audit/:entryId` | событие без формы строки: след остаётся в серверном ярусе и во фронт не отдаётся (П40) |
 
 **4. Свой тип записи убирается.** Поле `auditLog` карточки типизировано чужим
-`SupplierAuditEntry` (`frontend_vue/src/types/product.ts:108`) — алиас уступает общей строке.
+`SupplierAuditEntry` (`frontend_vue/src/types/product.ts:157`) — алиас уступает общей строке.
 Значения `sensitive` и `userId` домен не выдумывает, а получает из общей формы (АЛ-3).
 
 **5. `sensitive`-записи — «ни одного».** Ни одно свойство таблицы выше не раскрывает вырезаемое по
@@ -454,7 +454,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 (раздел 8, вопрос 5).
 
 **6. Доставка — свой эндпоинт со страницами, умолчание сортировки `timestamp DESC`.** Сегодня
-журнал приезжает полем внутри карточки (`frontend_vue/src/types/product.ts:108`) и рисуется в том
+журнал приезжает полем внутри карточки (`frontend_vue/src/types/product.ts:157`) и рисуется в том
 порядке, в каком лежит в сиде: сортировки в шаблоне нет
 (`frontend_vue/src/views/admin/products/ProductCardPage.vue:700`). Умолчание берётся не с потолка —
 это тот же порядок, которым уже сшивается общая лента: `rows.sort` по `auditTimestampValue`
@@ -585,31 +585,31 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 «расхождение, которое ничем не видно». Перечень ниже собран не из здравого смысла, а из мест
 записи в источники: `avgCostPrice` выводится из остатка и цены партий
 (`frontend_vue/src/services/mocks/products.ts:13874-13882`, выборка —
-`registerProductBatchLookup` (`frontend_vue/src/services/mocks/warehouse.ts:1377-1383`)), `avgSalePrice` — из отгруженного нетто
+`registerProductBatchLookup` (`frontend_vue/src/services/mocks/warehouse.ts:1410-1416`)), `avgSalePrice` — из отгруженного нетто
 строк заказов, что засчитываются продажей
-(`frontend_vue/src/services/mocks/orders.ts:1314-1328`). Значит копию двигает **каждое** место,
+(`frontend_vue/src/services/mocks/orders.ts:1317-1331`). Значит копию двигает **каждое** место,
 меняющее слагаемое, а не только четыре очевидных.
 
 | № | событие | где записано сегодня | что двигает |
 |---|---|---|---|
-| 1 | создание партии (приход) | `batchStore.push` — `frontend_vue/src/services/mocks/warehouse.ts:788` | `avgCostPrice` |
-| 2 | удаление партии | `mockDeleteBatch` — `frontend_vue/src/services/mocks/warehouse.ts:816-820` | `avgCostPrice` |
-| 3 | правка партии: `unitPrice` или `quantity` | `frontend_vue/src/services/mocks/warehouse.ts:792-814` | `avgCostPrice` — цена входит в среднюю напрямую, **без движения** |
-| 4 | движение, уносящее металл с партии (`takesFromBatch` — семь исходящих типов, кроме хода обрезка) | `frontend_vue/src/services/mocks/warehouse.ts:1268-1270`, набор `:355-363` | `avgCostPrice` |
-| 5 | движение `receipt` — добор остатка | `frontend_vue/src/services/mocks/warehouse.ts:1271-1276` | `avgCostPrice` |
-| 6 | движение `return`, не двигающее обрезок | `frontend_vue/src/services/mocks/warehouse.ts:1277-1279` | `avgCostPrice` |
-| 7 | коррекция прихода (`correction` с `referenceType === 'receipt'`) — выставляет остаток **напрямую** | `frontend_vue/src/services/mocks/warehouse.ts:1280-1284` | `avgCostPrice` |
-| 8 | пересчёт остатков из журнала (`syncBatchQuantities`) | `frontend_vue/src/services/mocks/warehouse.ts:397-410` | `avgCostPrice` — на бэкенде это старт с сохранённого журнала, и копия обязана пережить его так же |
-| 9 | отгрузка строки заказа | `shippedQuantity` — `frontend_vue/src/services/mocks/orders.ts:3333` | `avgSalePrice` |
-| 10 | **отмена отгрузки** | `frontend_vue/src/services/mocks/orders.ts:3439` | `avgSalePrice` — `shippedQuantity` уменьшается, возврата при этом нет |
-| 11 | возврат строки заказа | `returnedQuantity` — `frontend_vue/src/services/mocks/orders.ts:3817` | `avgSalePrice` |
-| 12 | смена статуса заказа через границу `countsAsSale` — подтверждение черновика, аннулирование, полный возврат и обратный переход | предикат `frontend_vue/src/domain/orderStatus.ts:121-123`, отсечка `frontend_vue/src/services/mocks/orders.ts:1318` | `avgSalePrice` — ни отгрузки, ни возврата строки при этом не происходит |
-| 13 | правка ценообразования строки (`unitCost`, `costSource`, `marginPercent`, `discountPercent`, `manualUnitPrice`/`namedUnitPrice`) | `frontend_vue/src/services/mocks/orders.ts:2232`, состав слагаемого — `frontend_vue/src/services/orderLines.ts:36-51` | `avgSalePrice` — количество то же, нетто другое |
-| 14 | коррекция строки после документа (`unitPrice`/`unitCost`) | `frontend_vue/src/services/mocks/orders.ts:2626-2643` | `avgSalePrice` |
-| 15 | добавление строки с этим товаром | `mockAddOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2094` | `avgSalePrice` |
-| 16 | удаление строки заказа | `mockDeleteOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2361-2374` | `avgSalePrice` |
-| 17 | деление строки при частичной отгрузке | `frontend_vue/src/services/mocks/orders.ts:2780`, `:2809` | `avgSalePrice` — сумма слагаемых сохраняется, но строк становится две; обработчик обязан **пересчитать заново**, а не подвинуть дельтой |
-| 18 | удаление заказа целиком | `frontend_vue/src/services/mocks/orders.ts:2062`, `:2078` | `avgSalePrice` — все его строки перестают быть слагаемыми |
+| 1 | создание партии (приход) | `batchStore.push` — `frontend_vue/src/services/mocks/warehouse.ts:821` | `avgCostPrice` |
+| 2 | удаление партии | `mockDeleteBatch` — `frontend_vue/src/services/mocks/warehouse.ts:849-853` | `avgCostPrice` |
+| 3 | правка партии: `unitPrice` или `quantity` | `frontend_vue/src/services/mocks/warehouse.ts:825-847` | `avgCostPrice` — цена входит в среднюю напрямую, **без движения** |
+| 4 | движение, уносящее металл с партии (`takesFromBatch` — семь исходящих типов, кроме хода обрезка) | `frontend_vue/src/services/mocks/warehouse.ts:1301-1303`, набор `:383-391` | `avgCostPrice` |
+| 5 | движение `receipt` — добор остатка | `frontend_vue/src/services/mocks/warehouse.ts:1304-1309` | `avgCostPrice` |
+| 6 | движение `return`, не двигающее обрезок | `frontend_vue/src/services/mocks/warehouse.ts:1310-1312` | `avgCostPrice` |
+| 7 | коррекция прихода (`correction` с `referenceType === 'receipt'`) — выставляет остаток **напрямую** | `frontend_vue/src/services/mocks/warehouse.ts:1313-1317` | `avgCostPrice` |
+| 8 | пересчёт остатков из журнала (`syncBatchQuantities`) | `frontend_vue/src/services/mocks/warehouse.ts:425-438` | `avgCostPrice` — на бэкенде это старт с сохранённого журнала, и копия обязана пережить его так же |
+| 9 | отгрузка строки заказа | `shippedQuantity` — `frontend_vue/src/services/mocks/orders.ts:3348` | `avgSalePrice` |
+| 10 | **отмена отгрузки** | `frontend_vue/src/services/mocks/orders.ts:3454` | `avgSalePrice` — `shippedQuantity` уменьшается, возврата при этом нет |
+| 11 | возврат строки заказа | `returnedQuantity` — `frontend_vue/src/services/mocks/orders.ts:3832` | `avgSalePrice` |
+| 12 | смена статуса заказа через границу `countsAsSale` — подтверждение черновика, аннулирование, полный возврат и обратный переход | предикат `frontend_vue/src/domain/orderStatus.ts:121-123`, отсечка `frontend_vue/src/services/mocks/orders.ts:1321` | `avgSalePrice` — ни отгрузки, ни возврата строки при этом не происходит |
+| 13 | правка ценообразования строки (`unitCost`, `costSource`, `marginPercent`, `discountPercent`, `manualUnitPrice`/`namedUnitPrice`) | `frontend_vue/src/services/mocks/orders.ts:2242`, состав слагаемого — `frontend_vue/src/services/orderLines.ts:37-52` | `avgSalePrice` — количество то же, нетто другое |
+| 14 | коррекция строки после документа (`unitPrice`/`unitCost`) | `frontend_vue/src/services/mocks/orders.ts:2635-2652` | `avgSalePrice` |
+| 15 | добавление строки с этим товаром | `mockAddOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2096` | `avgSalePrice` |
+| 16 | удаление строки заказа | `mockDeleteOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2370-2383` | `avgSalePrice` |
+| 17 | деление строки при частичной отгрузке | `frontend_vue/src/services/mocks/orders.ts:2789`, `:2818` | `avgSalePrice` — сумма слагаемых сохраняется, но строк становится две; обработчик обязан **пересчитать заново**, а не подвинуть дельтой |
+| 18 | удаление заказа целиком | `frontend_vue/src/services/mocks/orders.ts:2064`, `:2080` | `avgSalePrice` — все его строки перестают быть слагаемыми |
 
 **Что из этого следует для С11.** Обработчик копии не складывает дельты: событий, выставляющих
 величину напрямую (7) и пересобирающих состав слагаемых (17, 18), достаточно, чтобы дельтовый
@@ -698,7 +698,7 @@ cd backend && python3 -m unittest discover -s tests -t .
 | С9 | после `DELETE` товар отсутствует в списке и отдаётся картой с признаком архива; строка в таблице на месте |
 | С10 | `DELETE` записи под не-владельцем → 403 `FORBIDDEN`; под владельцем → 204 и запись исчезает; неизвестный `entryId` → `AUDIT_ENTRY_NOT_FOUND`; правка одного свойства даёт ровно одну строку журнала, правка трёх — ровно три (П36); `GET /:id/audit` без параметров отдаёт первую страницу в порядке `timestamp DESC` — утверждение спеки, а не комментарий; у каждой подписи `property` в ответе непусты все три языка, и ни одна подпись не расходится с ключом i18n: `grep -c "property: { ru: 'Мин. запас'" frontend_vue/src/services/mocks/products.ts` → **0** после приведения сидов (сегодня — больше нуля); поля `auditLog` в ответе `GET /api/products/:id` нет: `grep -c "auditLog" frontend_vue/src/types/product.ts` → **0** |
 | С11 | спека перечисляет **все восемнадцать** событий подраздела «Восемнадцать событий» — по тесту на событие, восемнадцать тестов, каждый вида «событие произошло → колонка сдвинулась»; перечень заперт счётом мест записи в источники: `grep -c "quantityRemaining = " frontend_vue/src/services/mocks/warehouse.ts` → **5** и `grep -cE "shippedQuantity = \|returnedQuantity = " frontend_vue/src/services/mocks/orders.ts` → **3** — числа зашиты в спеку, и появление девятнадцатого места записи красит её, а не проходит молча; обработчик пересчитывает копию из источника, что доказывается тестом «коррекция прихода выставила остаток напрямую → колонка равна пересчёту, а не прежнему значению плюс дельта» |
-| С13 | **зависимость:** спека `rights-contract-conformance.spec.ts` сегодня не существует (`find frontend_vue/src backend -name 'rights-contract-conformance*'` → пусто) и пишется задачей Р-0 сквозного плана прав; пока её нет, критерий ниже проходит вакуумно, и С13 не считается принятым. После Р-0: `cd frontend_vue && npm run test:unit` — `rights-contract-conformance.spec.ts` зелёная, домен `products` стоит в её списке `RIGHTS_DONE`; в разделе `## Права домена` файла контракта ровно три таблицы, и шапка каждой сверяется отдельно — первой `| Элемент | Тип | Родитель | Что закрывает |`, второй `| Эндпоинт | Элемент | Действие | Почему не умолчание |`, третьей ровно семь столбцов ролей в порядке объявления `UserRole` (`frontend_vue/src/types/settings.ts:185-192`); у каждого элемента таблицы 1 тип из трёх (`entity`, `section`, `field`) и родитель — `—` только у `entity`; каждый из восьми эндпоинтов домена встречается в таблице 2 **ровно раз**, и четвёртый столбец пуст ровно там, где действие совпадает с умолчанием по методу (П-10, оба направления); идентификатор каждого элемента подчиняется `^[a-z][a-z0-9-]*$` — двумя грепами **по строкам самой таблицы 1**, а не по всему файлу (врезка «Критерий имени элемента» сразу под этой таблицей); раздел помечен `**Статус:** спроектировано`; роли только строчные и только из перечня |
+| С13 | **зависимость:** спека `rights-contract-conformance.spec.ts` сегодня не существует (`find frontend_vue/src backend -name 'rights-contract-conformance*'` → пусто) и пишется задачей Р-0 сквозного плана прав; пока её нет, критерий ниже проходит вакуумно, и С13 не считается принятым. После Р-0: `cd frontend_vue && npm run test:unit` — `rights-contract-conformance.spec.ts` зелёная, домен `products` стоит в её списке `RIGHTS_DONE`; в разделе `## Права домена` файла контракта ровно три таблицы, и шапка каждой сверяется отдельно — первой `| Элемент | Тип | Родитель | Что закрывает |`, второй `| Эндпоинт | Элемент | Действие | Почему не умолчание |`, третьей ровно семь столбцов ролей в порядке объявления `UserRole` (`frontend_vue/src/types/settings.ts:208-215`); у каждого элемента таблицы 1 тип из трёх (`entity`, `section`, `field`) и родитель — `—` только у `entity`; каждый из восьми эндпоинтов домена встречается в таблице 2 **ровно раз**, и четвёртый столбец пуст ровно там, где действие совпадает с умолчанием по методу (П-10, оба направления); идентификатор каждого элемента подчиняется `^[a-z][a-z0-9-]*$` — двумя грепами **по строкам самой таблицы 1**, а не по всему файлу (врезка «Критерий имени элемента» сразу под этой таблицей); раздел помечен `**Статус:** спроектировано`; роли только строчные и только из перечня |
 | С12 | `cd frontend_vue && npm run verify`; каждый код раздела 4 имеет ключ перевода в трёх языках |
 
 **Три вакуумные команды С4, и чем они заменены.** Приёмка слайса, у которого команда выдаёт
@@ -775,7 +775,7 @@ cd frontend_vue && CONTRACT_REFS=roo_code/plans/products/products-backend-plan.m
    вырезать `avgCostPrice` в списке и карточке, записей журнала с пометкой `sensitive` не
    заводить ни одной. Подтвердить или отклонить.
 6. **Кто автор записи журнала товара.** Форма записи сегодня несёт отображаемое имя, а не
-   идентификатор пользователя (`frontend_vue/src/types/warehouse.ts:526-534`); под одной общей
+   идентификатор пользователя (`frontend_vue/src/types/warehouse.ts:545-553`); под одной общей
    таблицей (П38) автором естественно становится пользователь токена. Нужен ли при этом показ
    прежнего имени у старых записей после переименования пользователя?
 7. **Адресат — не владелец, а сквозной план соглашений.** Правило §2 «ни один код не является
@@ -794,7 +794,7 @@ cd frontend_vue && CONTRACT_REFS=roo_code/plans/products/products-backend-plan.m
    закрытый перечень — решает тот план, не этот.
 9. **Средняя цена продажи — выручка или нет?** §6.7 вырезает себестоимость, П16 отдаёт выручку
    составу `owner`, `admin`, `accounting`. `avgSalePrice`
-   (`frontend_vue/src/types/product.ts:47`, `:70`) не то и не другое дословно: это цена, а не
+   (`frontend_vue/src/types/product.ts:47`, `:104`) не то и не другое дословно: это цена, а не
    сумма. План своего элемента матрицы ей не заводит и отдаёт её всякому, кто читает карточку.
    Если владелец считает её величиной породы выручки — нужен пятый элемент
    `products.revenue` со строкой, которую заполняет владелец, а не домен.

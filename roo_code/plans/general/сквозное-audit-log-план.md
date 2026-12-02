@@ -145,13 +145,13 @@
   `entryId`, `timestamp`, `user`, `userInitials`, `property`, `oldValue`, `newValue` — и **не
   несёт `sensitive`**.
 - Ключ строки — тройка, функция `auditRowKey` (`:86-92`).
-- Запись сущности — `StockAuditEntry` (`frontend_vue/src/types/warehouse.ts:526-534`): семь
+- Запись сущности — `StockAuditEntry` (`frontend_vue/src/types/warehouse.ts:545-553`): семь
   полей, **без `userId` и без `sensitive`**. `sensitive` есть только у заказа, расширением:
-  `OrderAuditEntry` (`frontend_vue/src/types/order.ts:591`), поле `sensitive` (`:605`).
+  `OrderAuditEntry` (`frontend_vue/src/types/order.ts:627`), поле `sensitive` (`:641`).
 
 ### 2.3. Фронт: пишет ровно один домен из девяти
 
-- Заказы пишут через `appendHistory` (`frontend_vue/src/services/mocks/orders.ts:1884`), единственный
+- Заказы пишут через `appendHistory` (`frontend_vue/src/services/mocks/orders.ts:1887`), единственный
   `push` в журнал — `order.auditLog.push(stored)` (`:1893`). Мест вызова семь: прямой у смены
   статуса (`:1834`) и шесть через `recordInHistory` (`:1903`) — `:2268`, `:2331`, `:2707`, `:2722`,
   `:3454`, `:3829`. Замер владельца в П36: мутирующих операций у заказа **24**, след оставляют
@@ -162,7 +162,7 @@
   `mocks/products.ts:14239`, `mocks/suppliers.ts:467`, `mocks/warehouse.ts:1888`, `:1908`,
   `:1924`, `:1957`. То есть запись удалить можно, а появиться ей неоткуда.
 - Журналы этих доменов **засеяны** и отдаются в ленту как источники: пять функций
-  `*AuditSources` — `mocks/products.ts:14251`, `mocks/orders.ts:4698`, `mocks/clients.ts:1180`,
+  `*AuditSources` — `mocks/products.ts:14251`, `mocks/orders.ts:4713`, `mocks/clients.ts:1180`,
   `mocks/suppliers.ts:552`, `mocks/warehouse.ts:1970`; сшивает их `allSources`
   (`frontend_vue/src/services/mocks/auditFeed.ts:23-31`).
 
@@ -177,12 +177,12 @@
   через `switch` по `row.entityType`.
 - **Права владельца (П8) не проверяет ни одно из мест.** Карточка клиента:
   `deleteAuditEntry` (`frontend_vue/src/composables/useClientCard.ts:228-236`) — ни одной проверки роли;
-  канонический перечень ролей `UserRole` (`frontend_vue/src/types/settings.ts:184-191`) содержит
+  канонический перечень ролей `UserRole` (`frontend_vue/src/types/settings.ts:207-214`) содержит
   `'owner'`, но в удалении журнала он не упоминается.
 - Неизвестный `entryId` — отказ, а не тихий no-op, и это уже сделано. **Но кодов два:**
   `AUDIT_ENTRY_NOT_FOUND` у восьми видов (`mocks/clients.ts:1142`, `mocks/suppliers.ts:466`,
   `mocks/products.ts:14238`, `mocks/warehouse.ts:1885`, `:1887`, `:1905`, `:1907`, `:1921`,
-  `:1923`, `:1937`) и свой у заказа — `ORDER_AUDIT_ENTRY_NOT_FOUND` (`mocks/orders.ts:2494`,
+  `:1923`, `:1937`) и свой у заказа — `ORDER_AUDIT_ENTRY_NOT_FOUND` (`mocks/orders.ts:2503`,
   словарь `services/orderLineEdits.ts:360`, каталог §6 контракта заказов —
   `roo_code/plans/orders/orders-backend-contract.md:442`).
 
@@ -258,9 +258,9 @@
 | `sensitive` | перечень или `null`, **колонка обязательна и заполняется всегда** | П5 требует вырезать помеченные записи; чтобы вырезать — надо пометить |
 | `timestamp` | timestamptz | уже так (`:256-258`) |
 
-**Провод — это те же поля.** `StockAuditEntry` (`frontend_vue/src/types/warehouse.ts:526-534`)
+**Провод — это те же поля.** `StockAuditEntry` (`frontend_vue/src/types/warehouse.ts:545-553`)
 дополняется `userId` и `sensitive`; `sensitive` перестаёт быть свойством одного заказа
-(`frontend_vue/src/types/order.ts:605`) и переезжает в общую запись. Домен **не заводит свою**
+(`frontend_vue/src/types/order.ts:641`) и переезжает в общую запись. Домен **не заводит свою**
 структуру записи: одна на проект.
 
 **`entity_id` берётся у сущности, а не изобретается.** У сущности со своей строкой в БД это её
@@ -270,7 +270,7 @@
 ### В. Кто и как удаляет
 
 1. **Удаляет владелец, и только он.** Проверка — роль `owner` в ролях запросившего;
-   канонический перечень `UserRole` (`frontend_vue/src/types/settings.ts:184-191`), регистр строчный.
+   канонический перечень `UserRole` (`frontend_vue/src/types/settings.ts:207-214`), регистр строчный.
    Отказ — `FORBIDDEN`, статус 403 (`backend/app/core/exceptions.py:37-41`), §2 соглашений.
    *Прочтение, а не слова владельца:* право удалять запись журнала **не заводится элементом
    CRUD-матрицы** §6.2, потому что П8 не оставляет его настраиваемым — «только владелец» и
@@ -291,7 +291,7 @@
    равенством, `errorMessageKey` (`frontend_vue/src/services/apiErrorCode.ts:64-74`), сравнение
    `candidate` (`:71`). То есть живой опасности нет; запрет держится как записанное правило,
    а решает первый довод — один код на одно условие.
-   Снятие кода трогает три места: `frontend_vue/src/services/mocks/orders.ts:2494`,
+   Снятие кода трогает три места: `frontend_vue/src/services/mocks/orders.ts:2503`,
    `frontend_vue/src/services/orderLineEdits.ts:360` и каталог §6 контракта заказов
    (`roo_code/plans/orders/orders-backend-contract.md:442`), который **читает спека**
    `order-audit-contract-conformance.spec.ts`, — значит правится одной задачей, вместе.
@@ -370,7 +370,7 @@
 - [ ] **A3. Привести запись к общей форме** (правило Б): `userId` и `sensitive` добавляются к
       записи; своей структуры записи домен не заводит.
 - [ ] **A4. Заполнять `sensitive` всегда,** значением или `null`. Домен обязан назвать, какие
-      его свойства — чувствительные (у заказа это себестоимость, `types/order.ts:605`).
+      его свойства — чувствительные (у заказа это себестоимость, `types/order.ts:641`).
 - [ ] **A5. Удаление записи — правило В целиком:** роль `owner`, путь своей сущности, проверка
       принадлежности, код `AUDIT_ENTRY_NOT_FOUND`. Существующие девять эндпоинтов не переносятся
       и не переименовываются — они закрываются правом.
@@ -380,7 +380,7 @@
       свойства чувствительны, какой путь удаления. Ссылка на этот файл вместо копии правила.
 
 Дополнительно **только для `orders`:** снять `ORDER_AUDIT_ENTRY_NOT_FOUND` в трёх местах
-разом — `mocks/orders.ts:2494`, `services/orderLineEdits.ts:360`,
+разом — `mocks/orders.ts:2503`, `services/orderLineEdits.ts:360`,
 `roo_code/plans/orders/orders-backend-contract.md:442` — и поправить i18n-ключ, на который
 словарь ссылается. Замер отставания: мутирующих операций 24, пишут 6 (П36).
 
@@ -439,7 +439,7 @@
       ни `entityType`, ни `oldValue`, ни `newValue` (правило Г).
 - [ ] **D3. Мета-запись об удалении записи журнала** (П40) пишется сюда же, не в ленту.
 - [ ] **D4. Роль `owner`** — источник проверки правила В.1; канонический перечень
-      `UserRole` (`frontend_vue/src/types/settings.ts:184-191`), регистр строчный (§6.3).
+      `UserRole` (`frontend_vue/src/types/settings.ts:207-214`), регистр строчный (§6.3).
 
 ### Класс E — домены, не пишущие в ленту ничего (8 доменов)
 
@@ -473,8 +473,8 @@
       `domain.py` → `action.py`, внутри существующего модуля, без прямых импортов между модулями.
       Сегодня ни одного слайса журнала нет.
 - [ ] **S3. Общая структура записи на проводе:** `userId` и `sensitive` в
-      `StockAuditEntry` (`frontend_vue/src/types/warehouse.ts:526-534`), снятие `sensitive` из
-      `OrderAuditEntry` (`frontend_vue/src/types/order.ts:591-606`) как отдельного свойства заказа.
+      `StockAuditEntry` (`frontend_vue/src/types/warehouse.ts:545-553`), снятие `sensitive` из
+      `OrderAuditEntry` (`frontend_vue/src/types/order.ts:627-642`) как отдельного свойства заказа.
 - [ ] **S4. Починка §9 соглашений:** снять отменённое «Мета-записи об удалении не будет»
       (`roo_code/roo-context/api/00-conventions.md:695`), оставив П40 (`:699`); заголовок §9
       обновить с девяти видов на десять после П42 (`:591`, строка таблицы `:688` уже говорит
@@ -514,10 +514,10 @@ cd frontend_vue && CONTRACT_REFS=roo_code/plans/<домен>/<план>.md \
    Исключение допускается только строкой в списке **с причиной**; пустая причина — красный тест.
 3. **Ни одной операции класса E в журнале нет.**
 4. **Ни один `push` в `auditLog` не идёт мимо общего писателя** — у каждого домена ровно одна
-   функция-писатель, как `appendHistory` у заказов (`frontend_vue/src/services/mocks/orders.ts:1884`).
+   функция-писатель, как `appendHistory` у заказов (`frontend_vue/src/services/mocks/orders.ts:1887`).
 
 Стартовый замер, от которого спека вводится зелёной: пишет один домен из девяти, записей-писателей
-один (`frontend_vue/src/services/mocks/orders.ts:1896`). Порог поднимается каждой доменной задачей —
+один (`frontend_vue/src/services/mocks/orders.ts:1899`). Порог поднимается каждой доменной задачей —
 назад он не откатывается.
 
 ### 5.3. Форма записи и перечень видов
@@ -549,7 +549,7 @@ grep -rn "AUDIT_ENTRY_NOT_FOUND" frontend_vue/src --include=*.ts | wc -l      # 
 ```
 
 Сегодняшний замер: `ORDER_AUDIT_ENTRY_NOT_FOUND` — три места
-(`frontend_vue/src/services/mocks/orders.ts:2494`, `frontend_vue/src/services/orderLineEdits.ts:360`,
+(`frontend_vue/src/services/mocks/orders.ts:2503`, `frontend_vue/src/services/orderLineEdits.ts:360`,
 `roo_code/plans/orders/orders-backend-contract.md:442`). Третье читает спека
 `order-audit-contract-conformance.spec.ts`, поэтому все три правятся одной задачей.
 
@@ -601,7 +601,7 @@ grep -rn "AUDIT_ENTRY_NOT_FOUND" frontend_vue/src --include=*.ts | wc -l      # 
 
 Колонка обязательна и заполняется всегда (правило Б) — это механизм, он решён. **Какие
 значения в ней бывают, кроме `null`, — нет.** Сегодня значение ровно одно и ровно у одного
-домена: `'cost'` у заказа (`frontend_vue/src/types/order.ts:605`). Вопрос «что ещё домен прячет
+домена: `'cost'` у заказа (`frontend_vue/src/types/order.ts:641`). Вопрос «что ещё домен прячет
 от читателя без права» — это вопрос про права домена, а §6.6 соглашений прямо говорит, что
 содержание прав решается доменом, а не общим правилом.
 
@@ -717,7 +717,7 @@ settings), у `sales-crm` нет плана, остальные пять неп�
 
 | значение | домен | свойство | источник |
 |---|---|---|---|
-| `'cost'` | orders | себестоимость строки заказа; тип объявлен замкнутым уже сегодня | frontend_vue/src/types/order.ts:605 — `sensitive` |
+| `'cost'` | orders | себестоимость строки заказа; тип объявлен замкнутым уже сегодня | frontend_vue/src/types/order.ts:641 — `sensitive` |
 | `'cost'` | services | `costPrice` услуги; значение названо доменным планом дословно | roo_code/plans/services/services-backend-plan.md:140 |
 
 Дословное «`sensitive`-записей ни одного» написали **восемь** доменов, каждый со своим доводом:

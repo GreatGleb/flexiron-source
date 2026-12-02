@@ -157,7 +157,7 @@ return ApiResponse(success=True, data=[r.model_dump(mode="json", by_alias=True) 
 
 ## БАГ-05 — фронт не может создать валюту: сервер требует `exchangeRate`, клиент его не знает
 
-**File:** `backend/app/modules/settings/features/crud/schemas.py:120`, `frontend_vue/src/types/settings.ts:22-28`, `frontend_vue/src/views/admin/settings/SettingsLayout.vue:355-359`
+**File:** `backend/app/modules/settings/features/crud/schemas.py:120`, `frontend_vue/src/types/settings.ts:45-51`, `frontend_vue/src/views/admin/settings/SettingsLayout.vue:355-359`
 **Severity:** High — единственный путь добавления валюты против настоящего сервера кончается 422.
 **Источник:** К4
 
@@ -182,8 +182,8 @@ addCurrency({ code: newCurrency.value.code.toUpperCase(),
 ```
 
 Поля нет и в типе: `Currency` — это `{ id, code, name, isDefault, updatedAt? }`
-(`frontend_vue/src/types/settings.ts:22-28`), курса во фронте нет нигде. Под моками
-создание работает (`mocks/settings.ts:500-507` кладёт что дали), против сервера — 422 Pydantic.
+(`frontend_vue/src/types/settings.ts:45-51`), курса во фронте нет нигде. Под моками
+создание работает (`mocks/settings.ts:502-509` кладёт что дали), против сервера — 422 Pydantic.
 
 ### Fix
 
@@ -285,7 +285,7 @@ to_uom_id:   … ForeignKey("uoms.id", ondelete="CASCADE")   # models.py:161
 :disabled="cur.isDefault"
 ```
 
-Мок не проверяет и этого (`mocks/settings.ts:515-519`).
+Мок не проверяет и этого (`mocks/settings.ts:517-521`).
 
 ### Fix
 
@@ -320,7 +320,7 @@ const cur = settings.currencies.find((c) => c.id === id)
 if (cur) updateConstants({ defaultCurrency: cur.code })
 ```
 
-По Save это превращается в PATCH каждой изменившейся валюты (`useSettings.ts:403-405`) плюс
+По Save это превращается в PATCH каждой изменившейся валюты (`useSettings.ts:410-412`) плюс
 PATCH констант (`:353-356`), и все они уходят одним `Promise.all` (`:518`).
 `update_currency_item` при этом просто пишет присланный `is_default`
 (`crud/domain.py:296-297`) — других валют не касается.
@@ -411,15 +411,15 @@ PATCH констант (`:353-356`), и все они уходят одним `P
 
 ## БАГ-13 — мок профиля принимает `role`, сервер её игнорирует
 
-**File:** `frontend_vue/src/services/mocks/settings.ts:718-721`, `frontend_vue/src/composables/useSettings.ts:514`
+**File:** `frontend_vue/src/services/mocks/settings.ts:720-723`, `frontend_vue/src/composables/useSettings.ts:521`
 **Severity:** Medium — под моками сохранение профиля способно переписать собственную роль пользователя; против сервера — нет.
 **Источник:** К2
 
 ### Problem
 
-Клиент шлёт профиль целиком — `saveProfile` со спредом всей секции (`useSettings.ts:545`), то
+Клиент шлёт профиль целиком — `saveProfile` со спредом всей секции (`useSettings.ts:552`), то
 есть вместе с `role` и `secretLink`
-(`frontend_vue/src/types/settings.ts:205-212`). Серверная схема принимает только четыре поля
+(`frontend_vue/src/types/settings.ts:228-235`). Серверная схема принимает только четыре поля
 (`profile/schemas.py:27-35`) и лишние отбрасывает. Мок же кладёт всё:
 
 ```ts
@@ -441,7 +441,7 @@ export function mockPatchProfile(patch: Partial<UserProfile>): UserProfile {
 
 ## БАГ-14 — мок статусов не знает про системные, сервер знает
 
-**File:** `frontend_vue/src/services/mocks/settings.ts:657-662`, `backend/app/modules/settings/features/crud/domain.py:616-618`
+**File:** `frontend_vue/src/services/mocks/settings.ts:659-664`, `backend/app/modules/settings/features/crud/domain.py:616-618`
 **Severity:** Medium — под моками удаляется то, что сервер запретит 403-м.
 **Источник:** К2
 
@@ -449,9 +449,9 @@ export function mockPatchProfile(patch: Partial<UserProfile>): UserProfile {
 
 Сервер отказывает: `if existing.is_system: raise ForbiddenError("Cannot delete a system-defined order status")`
 (`crud/domain.py:617-618`), роут отображает это в 403 (`crud/action.py:496-500`). Мок
-удаляет что угодно (`mocks/settings.ts:657-662` — единственная проверка это существование),
+удаляет что угодно (`mocks/settings.ts:659-664` — единственная проверка это существование),
 при том что все 15 сидовых статусов помечены `system: true`
-(`mocks/settings.ts:212-347`). Кнопка удаления в UI системные статусы не различает
+(`mocks/settings.ts:214-349`). Кнопка удаления в UI системные статусы не различает
 (`frontend_vue/src/views/admin/settings/OrderStatusesSettings.vue:13`).
 
 ### Fix
@@ -463,7 +463,7 @@ export function mockPatchProfile(patch: Partial<UserProfile>): UserProfile {
 
 ## БАГ-15 — подмена временного id статуса выбирает строку «первую не из снимка»
 
-**File:** `frontend_vue/src/composables/useSettings.ts:488-502`
+**File:** `frontend_vue/src/composables/useSettings.ts:495-509`
 **Severity:** Medium — при добавлении двух статусов за один Save оба ответа сервера перезапишут одну и ту же строку, вторая останется с временным id.
 **Источник:** К2
 
@@ -478,7 +478,7 @@ if (local && created?.id) { … splice(idx, 1, created …) }
 
 Предикат не зависит ни от `item`, ни от `created` — он всегда возвращает **первую** строку,
 которой нет в снимке. Соседние коллекции ищут по данным: валюты — по `code`
-(`useSettings.ts:389`), правила пересчёта — по паре единиц (`:447-449`). У статусов такого
+(`useSettings.ts:396`), правила пересчёта — по паре единиц (`:454-456`). У статусов такого
 ключа нет, поэтому и написан «первый попавшийся».
 
 ### Fix
@@ -490,7 +490,7 @@ if (local && created?.id) { … splice(idx, 1, created …) }
 
 ## БАГ-16 — подмена временного id единицы измерения сравнивает объекты, а не значения
 
-**File:** `frontend_vue/src/composables/useSettings.ts:417-428`
+**File:** `frontend_vue/src/composables/useSettings.ts:424-435`
 **Severity:** Low — работает случайно; любое копирование `code` перед отправкой ломает подстановку id.
 **Источник:** К2
 
@@ -500,9 +500,9 @@ if (local && created?.id) { … splice(idx, 1, created …) }
 const local = settings.uoms.find((u) => u.category === item.category && u.code === item.code)
 ```
 
-`code` — это `TranslatedString`, то есть объект (`frontend_vue/src/types/settings.ts:72`).
+`code` — это `TranslatedString`, то есть объект (`frontend_vue/src/types/settings.ts:95`).
 Сравнение `===` истинно только потому, что `addedData` собран деструктуризацией той же
-строки (`useSettings.ts:415`) и ссылка та же. Сравнение по значению здесь никогда не
+строки (`useSettings.ts:422`) и ссылка та же. Сравнение по значению здесь никогда не
 выполнялось.
 
 ### Fix
@@ -525,14 +525,14 @@ toast.error(code === 'MAIL_NOT_CONFIGURED' ? t('settingsMail.test_not_configured
 ```
 
 Под моками совпадает случайно: мок бросает `new Error('MAIL_NOT_CONFIGURED')` — код уходит в
-текст исключения (`frontend_vue/src/services/mocks/settings.ts:703`), а не в поле кода.
+текст исключения (`frontend_vue/src/services/mocks/settings.ts:705`), а не в поле кода.
 `unwrap()` собирает `ApiRequestError`, у которого `message` — человеческий текст сервера, а
 код лежит в поле `code` (`frontend_vue/src/services/api.ts:118-124`).
 
 Это единственный код домена, который вообще доходит до отдельного сообщения; остальные пять кодов мока
 (`CURRENCY_NOT_FOUND`, `UOM_NOT_FOUND`, `CONVERSION_NOT_FOUND`,
 `ORDER_STATUS_NOT_FOUND`, `MAP_NOT_AN_IMAGE` и коды ядра) не разбираются нигде — клиент
-показывает `e.message` как есть (`useSettings.ts:522`, `useWarehouseMap.ts:61`).
+показывает `e.message` как есть (`useSettings.ts:529`, `useWarehouseMap.ts:61`).
 
 ### Fix
 
@@ -558,7 +558,7 @@ reader.readAsDataURL(file)
 
 Настоящий URL приходит позже, обработчиком загрузки — `handleLogoUploaded`
 (`SettingsLayout.vue:344-349`), и
-подменяет превью. Но `updateCompany` помечает секцию грязной (`useSettings.ts:565`), и
+подменяет превью. Но `updateCompany` помечает секцию грязной (`useSettings.ts:572`), и
 Save, нажатый в промежутке, отправит PATCH с base64. Колонка это примет: `logo_url` — `Text`
 (`backend/app/modules/settings/shared/models.py:31`, расширена миграцией
 `backend/alembic/versions/15f2c7d4e9b0_enlarge_logo_url_to_text.py`). Старый контракт
@@ -587,7 +587,7 @@ factor=float(c.factor) if c.factor else None
 ```
 
 В Python `0` ложен, поэтому нулевой коэффициент превращается в `None`, а `None` во фронте
-означает отсутствие поля (`frontend_vue/src/types/settings.ts:83` — `factor?: number`).
+означает отсутствие поля (`frontend_vue/src/types/settings.ts:106` — `factor?: number`).
 Проверка должна быть `is not None`. Ноль как коэффициент бессмысленен, но записать его
 сейчас можно: валидации `factor > 0` нет ни в `create_conversion_item`
 (`crud/domain.py:439-469`), ни в форме (`SettingsLayout.vue:376-398`).
@@ -653,11 +653,11 @@ factor=float(c.factor) if c.factor else None
   показа страницы. Не баг, а необъявленная обязанность сервера; ушло в аудит, графа
   «Производные значения».
 - **`AppSettings.users` не заполняется ничем.** Поле есть в типе
-  (`frontend_vue/src/types/settings.ts:245`) и в сиде мока (`mocks/settings.ts:189-208`), но
-  эндпоинта нет и в `fetchAllSections` его нет (`useSettings.ts:244`). Это не дефект кода,
+  (`frontend_vue/src/types/settings.ts:268`) и в сиде мока (`mocks/settings.ts:191-210`), но
+  эндпоинта нет и в `fetchAllSections` его нет (`useSettings.ts:251`). Это не дефект кода,
   а отсутствующая функциональность — вопрос владельцу, не правка.
 - **`sort_order` статусов не нормализуется после удаления.** Сервер оставляет дыры в
-  нумерации (`crud/domain.py:611-623`), мок перенумеровывает (`mocks/settings.ts:661`).
+  нумерации (`crud/domain.py:611-623`), мок перенумеровывает (`mocks/settings.ts:663`).
   Порядок при чтении задаётся сортировкой (`crud/repository.py:284`), поэтому дыры не видны;
   расхождение записано в аудит, но багом не считается.
 

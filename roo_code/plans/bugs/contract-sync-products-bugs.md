@@ -117,7 +117,7 @@ await apiDelete<void>(`/api/products/${productId}/audit/${entryId}`)
 3. постраничный список экрана товаров (`frontend_vue/src/composables/useProducts.ts:31-34`).
 
 Второй и третий возвращают `ProductListItem` с одиннадцатью полями
-(`frontend_vue/src/types/product.ts:37-54`), первый — два. Никакой из них не инвалидируется
+(`frontend_vue/src/types/product.ts:37-88`), первый — два. Никакой из них не инвалидируется
 после создания или переименования товара.
 
 Тот же класс, что находка 3 у соседа (см.
@@ -529,7 +529,7 @@ saleUomId: data.saleUomId ?? null,
 (`frontend_vue/src/views/admin/products/ProductsPage.vue:118-127`), то есть под моками
 регулярно рождается товар без валюты и без единиц, а против сервера тот же товар получил бы
 валюту арендатора (`cur-eur` помечен `isDefault: true` —
-`frontend_vue/src/services/mocks/settings.ts:72-75`) и три одинаковые единицы.
+`frontend_vue/src/services/mocks/settings.ts:74-77`) и три одинаковые единицы.
 
 ### Fix
 

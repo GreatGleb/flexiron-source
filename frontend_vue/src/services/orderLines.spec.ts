@@ -10,6 +10,7 @@ import {
   toPricingLine,
 } from './orderLines'
 import type { OrderLineAllocation } from '@/types/order'
+import type { LineMeasure } from '@/domain/measure'
 import { calcLine, isPriceLocked, validateLine, round2 } from '@/domain/orderPricing'
 
 describe('marginFor', () => {
@@ -72,14 +73,33 @@ describe('buildOrderItem', () => {
         unitCost: 100,
         currency: 'cur-eur',
         source: 'stock',
+        // Партия, названная целиком, — не выбор по одной: её взял FIFO (Р9).
+        // Поле обязательное и приходит `false` всегда, поэтому ожидание его называет:
+        // иначе тест проверял бы половину формы раскладки.
+        pinned: false,
       },
     ])
     expect(item.batchId).toBe('batch-a')
   })
 
-  it('carries a weight when one is known, and null when none is', () => {
-    expect(buildOrderItem({ ...seed, weightPerUnitKg: 7.85 }).weightPerUnitKg).toBe(7.85)
-    expect(buildOrderItem(seed).weightPerUnitKg).toBeNull()
+  it('carries the measure and the price unit when they are given, and null otherwise', () => {
+    // Мера — снимок (Р3), единица цены — тоже (Р1): оба поля приходят от
+    // вызывающего и оба обязаны вернуться той же формой, в какой пришли.
+    const measure: LineMeasure = {
+      baseUomId: 'uom-kg',
+      perBase: { 'uom-kg': 1, 'uom-m': 1 / 11.71, 'uom-t': 1 / 1000 },
+      source: 'product',
+    }
+    const withMeasure = buildOrderItem({ ...seed, measure, priceUomId: 'uom-t' })
+    expect(withMeasure.measure).toEqual(measure)
+    expect(withMeasure.priceUomId).toBe('uom-t')
+
+    // Ни того, ни другого у строки без них — `null`, а не отсутствие ключа:
+    // значение «переводить нечего» обязано читаться через JSON так же, как в
+    // памяти (§3 контракта).
+    const bare = buildOrderItem(seed)
+    expect(bare.measure).toBeNull()
+    expect(bare.priceUomId).toBeNull()
   })
 
   it('applies a starting discount', () => {
@@ -275,6 +295,7 @@ describe('splitAllocations', () => {
       unitCost: 100,
       currency: 'cur-eur',
       source: 'stock',
+      pinned: false,
       ...over,
     }
   }

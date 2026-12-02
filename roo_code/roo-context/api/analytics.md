@@ -301,13 +301,13 @@ per-user» (`03-api-contract.md:717`) не реализовано ничем —
 `{{ rev.value.toLocaleString() }} €` (`StaffPage.vue:124`). И сам мок вкладывает знак в строку
 значения, причём непоследовательно: `'€248 000'` префиксом (`mocks/analytics.ts:159`) против
 `'26 000 €'` суффиксом (`:231`). Владелец валюты при этом — настройки:
-`AppSettings.currencies` ([`types/settings.ts:239`](../../../frontend_vue/src/types/settings.ts)) и
+`AppSettings.currencies` ([`types/settings.ts:262`](../../../frontend_vue/src/types/settings.ts)) и
 `constants.defaultCurrency` (`:17`, дефолт `'EUR'` в состоянии композабла
 [`useSettings.ts:27`](../../../frontend_vue/src/composables/useSettings.ts)). Аналитика к
 настройкам не обращается ни разу: `grep -rn "useSettings\|settings\."
 src/views/admin/analytics/ src/composables/useAnalytics.ts src/services/mocks/analytics.ts` —
 пусто. То же с единицами: `'т'`, `'шт.'`, `'поз.'`, `'дн.'` — литералы перевода
-(`i18n/admin/analytics.ts:6,7,42,111`) при справочнике `AppSettings.uoms` (`types/settings.ts:240`).
+(`i18n/admin/analytics.ts:6,7,42,111`) при справочнике `AppSettings.uoms` (`types/settings.ts:263`).
 Отдельная величина того же класса — период отчёта (правило домена №1).
 **Решено 2026-09-07:** период — текущий месяц с 1-го числа по сейчас, считает сервер (П27). Денежные числа отдаются **списком по валютам, по числу на валюту**, а не одним числом: курса в проекте нет, честно свести к одной валюте нечем (П24). Валютой и единицами владеют настройки (П19), литералы `EUR` в словаре переводов и в шаблонах — дефект.
 
@@ -318,7 +318,7 @@ src/services/mocks/analytics.ts` → `0`; ни один из семи эмитт
 чтения это ожидаемо, и обратная сторона тоже верна: домен **потребляет** те же события с другой
 стороны — «Запас листа 2 мм критически мал», `status: 'critical'` (`mocks/analytics.ts:88-97`)
 описывает ровно то, о чём складской мок шлёт `notifyStockDeficit`
-([`services/mocks/warehouse.ts:1710`](../../../frontend_vue/src/services/mocks/warehouse.ts)). Связи между
+([`services/mocks/warehouse.ts:1743`](../../../frontend_vue/src/services/mocks/warehouse.ts)). Связи между
 этими двумя источниками в коде нет: массив `alerts` — литерал (`mocks/analytics.ts:88-134`), из
 уведомлений он не строится. Правило «событие — это переход, повтор не пишет ничего» —
 `00-conventions.md`, §10.
@@ -352,7 +352,7 @@ src/services/mocks/analytics.ts` → `0` и `0`; разрезов по каст�
 типы**: `grep -c "^import " src/services/mocks/analytics.ts` → `2`, оба `import type`
 (`mocks/analytics.ts:1-23`), — то есть не читает ни `MOCK_SETTINGS`, ни один чужой стор, в отличие
 от складского мока, который `MOCK_SETTINGS` импортирует явно (`services/mocks/warehouse.ts:42`).
-Практическое следствие измеримо: ставка НДС (`vatRate`, `types/settings.ts:15`), маржа по
+Практическое следствие измеримо: ставка НДС (`vatRate`, `types/settings.ts:26`), маржа по
 умолчанию, валюта, единицы и набор статусов заказа меняются в настройках — числа аналитики не
 двигаются никогда. Под моками все данные домена литеральны, дат в них нет вовсе:
 `grep -c "new Date\|Date.now\|createdAt" src/services/mocks/analytics.ts` → `0`.

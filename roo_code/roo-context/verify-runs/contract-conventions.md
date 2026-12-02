@@ -46,11 +46,11 @@ cd frontend_vue && CONTRACT_REFS=roo_code/roo-context/api/00-conventions.md \
 | §21 | `useAuth.ts:101-108` | `getStoredCsrf` вместо `csrf_token` (в коде заголовок `X-CSRF-Token`) |
 
 Пять «глазами» проверены чтением и оставлены как есть — во всех пяти ссылка верна, а токен на
-строке принадлежит соседнему утверждению: `mocks/orders.ts:1861`
+строке принадлежит соседнему утверждению: `mocks/orders.ts:1864`
 (`'FORBIDDEN_' + right.toUpperCase()` — кода `FORBIDDEN_CORRECTION` дословно в файле нет),
 `router/index.ts:258-318` (восемь попаданий `adminWarehouse`), `types/config.ts:3`
 (`FieldType` из шести значений), `useAuditFeed.ts:68` (`page.value = result.page`),
-`services/mocks/warehouse.ts:724-726` (запрет чужой валюты партии).
+`services/mocks/warehouse.ts:752-754` (запрет чужой валюты партии).
 
 ## Итерация 2
 

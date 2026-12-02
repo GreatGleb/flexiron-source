@@ -129,18 +129,18 @@
 
 | Вызов | Условие |
 |---|---|
-| `frontend_vue/src/services/mocks/orders.ts:1847` | `oldStatus !== status` |
-| `frontend_vue/src/services/mocks/orders.ts:3944` | `wasReady` был ложью, заказ стал целиком под резерв |
-| `frontend_vue/src/services/mocks/orders.ts:4016` | `payment` положительный — возврат денег не «поступление» |
-| `frontend_vue/src/services/mocks/warehouse.ts:789` | создание партии |
-| `frontend_vue/src/services/mocks/warehouse.ts:1721` | только вновь открытая нехватка |
+| `frontend_vue/src/services/mocks/orders.ts:1850` | `oldStatus !== status` |
+| `frontend_vue/src/services/mocks/orders.ts:3959` | `wasReady` был ложью, заказ стал целиком под резерв |
+| `frontend_vue/src/services/mocks/orders.ts:4031` | `payment` положительный — возврат денег не «поступление» |
+| `frontend_vue/src/services/mocks/warehouse.ts:822` | создание партии |
+| `frontend_vue/src/services/mocks/warehouse.ts:1754` | только вновь открытая нехватка |
 | `frontend_vue/src/services/mocks/finance.ts:70` | первое обнаружение просрочки |
 | `frontend_vue/src/services/mocks/finance.ts:486` | `wasOverdue` был ложью |
 | `frontend_vue/src/services/mocks/bcc.ts:500` | приём ответа поставщика |
 
 **Ловушка для доменной фазы: адреса вызывающих в §10 соглашений устарели.** §10
 `roo_code/roo-context/api/00-conventions.md` называет те же восемь вызовов по состоянию до
-последних правок моков — `mocks/orders.ts:1840`, `:3929`, `:4001`, `mocks/warehouse.ts:1710`,
+последних правок моков — `mocks/orders.ts:1843`, `:3929`, `:4001`, `mocks/warehouse.ts:1710`,
 `mocks/bcc.ts:368`. Верны адреса таблицы выше (замер 2026-09-13). Домен, скопировавший адрес из
 §10 вместо собственного замера, получит у резолвера «нет токена в диапазоне» — **адреса берутся
 командой `grep -n "notify" frontend_vue/src/services/mocks/<домен>.ts`, а не копированием.**
@@ -212,7 +212,7 @@
 | `permissions_changed` | правка матрицы прав | config |
 
 Владение событием назначено по тому, где в коде лежит переход:
-`frontend_vue/src/services/mocks/orders.ts:4269` (создание счёта),
+`frontend_vue/src/services/mocks/orders.ts:4284` (создание счёта),
 `frontend_vue/src/services/ordersService.ts:328-329` (возвраты),
 `frontend_vue/src/domain/orderStatus.ts:20` (`shipped` — значение статуса заказа),
 `frontend_vue/src/services/mocks/suppliers.ts:451` (смена статуса поставщика),
@@ -531,7 +531,7 @@ cd frontend_vue && CONTRACT_REFS=roo_code/roo-context/api/<домен>.md \
 
 Мера расхождения, замеренная отдельно: канонический перечень ролей — `UserRole`, семь значений
 `owner`, `admin`, `manager`, `warehouse`, `accounting`, `viewer`, `user`
-(`frontend_vue/src/types/settings.ts:185-192`). «Бухгалтерия» и «склад» из графы «Кому» ложатся на
+(`frontend_vue/src/types/settings.ts:208-215`). «Бухгалтерия» и «склад» из графы «Кому» ложатся на
 `accounting` и `warehouse`; **«продажи» и «закупки» не ложатся ни на что** — §6.3 соглашений прямо
 говорит, что `Sales` в типизированный перечень не входит, а роли «закупки» нет ни в каком
 написании. То есть у `order_shipped`, `return_registered`, `service_price_changed` и
@@ -694,7 +694,7 @@ cd frontend_vue && CONTRACT_REFS=roo_code/roo-context/api/<домен>.md \
   Перевод этой прозы в клетки матрицы домен сознательно не делал: §6.6 запрещает.
 - **`suppliers` назвал адресатом «закупки»** — роли с таким именем в каноническом перечне нет, и
   строка в клетку не переводится — [`roo_code/plans/suppliers/suppliers-backend-plan.md:269`](../suppliers/suppliers-backend-plan.md);
-  канон — семь значений `UserRole` ([`frontend_vue/src/types/settings.ts:185-192`](../../../frontend_vue/src/types/settings.ts)).
+  канон — семь значений `UserRole` ([`frontend_vue/src/types/settings.ts:208-215`](../../../frontend_vue/src/types/settings.ts)).
   То есть вопрос 4 раздела 7 доменным проходом **не снят**.
 - **Два элемента матрицы у самого домена уведомлений** — `notifications.feed` и
   `notifications.subscriptions` — [`roo_code/plans/notifications/notifications-backend-plan.md:68`](../notifications/notifications-backend-plan.md).

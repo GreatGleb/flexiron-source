@@ -274,7 +274,7 @@ describe('the generated store', () => {
 
   it('invents no weight — the value stays hand-entered while products have none', () => {
     for (const order of orders) {
-      expect(order.items.every((i) => i.weightPerUnitKg === null)).toBe(true)
+      expect(order.items.every((i) => i.measure === null)).toBe(true)
       expect(order.totalWeight).toBe(0)
     }
   })
@@ -780,6 +780,7 @@ describe('reservations', () => {
             unitCost: 100,
             currency: 'cur-eur',
             source: 'stock',
+            pinned: false,
           },
         ],
       }),

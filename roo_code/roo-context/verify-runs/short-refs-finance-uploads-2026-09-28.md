@@ -144,7 +144,7 @@ roo_code/roo-context/api/finance.md: ссылок 344, битых 39, глаза
   roo_code/roo-context/api/finance.md:522 → mocks/index.ts:392-393 — нет токена в диапазоне: в 392-393 нет ни одного из: «finance_payments»
   roo_code/roo-context/api/finance.md:539 → mocks/config.ts:183-183 — нет токена в диапазоне: в 183-183 нет ни одного из: «Accounting», «description»
   roo_code/roo-context/api/finance.md:559 → types/finance.ts:64-64 — нет токена в диапазоне: в 64-64 нет ни одного из: «String(50)»
-  roo_code/roo-context/api/finance.md:569 → mocks/orders.ts:4715-4715 — нет токена в диапазоне: в 4715-4715 нет ни одного из: «tenant_id», «tenants.id», «ondelete="CASCADE"»
+  roo_code/roo-context/api/finance.md:569 → mocks/orders.ts:4730-4730 — нет токена в диапазоне: в 4715-4715 нет ни одного из: «tenant_id», «tenants.id», «ondelete="CASCADE"»
   roo_code/roo-context/api/finance.md:581 → mocks/finance.ts:426-427 — нет токена в диапазоне: в 426-427 нет ни одного из: «mockGetPayment»
   roo_code/roo-context/api/finance.md:582 → router/index.ts:326-326 — нет токена в диапазоне: в 326-326 нет ни одного из: «financeIncoming», «financeOutgoing»
   roo_code/roo-context/api/finance.md:599 → services/api.ts:258-264 — нет токена в диапазоне: в 258-264 нет ни одного из: «POST»
@@ -226,7 +226,7 @@ roo_code/roo-context/api/finance.md: ссылок 344, битых 39, глаза
   roo_code/roo-context/api/finance.md:522 → mocks/index.ts:392-393 — нет токена в диапазоне: в 392-393 нет ни одного из: «finance_payments»
   roo_code/roo-context/api/finance.md:539 → mocks/config.ts:183-183 — нет токена в диапазоне: в 183-183 нет ни одного из: «Accounting», «description»
   roo_code/roo-context/api/finance.md:559 → types/finance.ts:64-64 — нет токена в диапазоне: в 64-64 нет ни одного из: «String(50)»
-  roo_code/roo-context/api/finance.md:569 → mocks/orders.ts:4715-4715 — нет токена в диапазоне: в 4715-4715 нет ни одного из: «tenant_id», «tenants.id», «ondelete="CASCADE"»
+  roo_code/roo-context/api/finance.md:569 → mocks/orders.ts:4730-4730 — нет токена в диапазоне: в 4715-4715 нет ни одного из: «tenant_id», «tenants.id», «ondelete="CASCADE"»
   roo_code/roo-context/api/finance.md:581 → mocks/finance.ts:426-427 — нет токена в диапазоне: в 426-427 нет ни одного из: «mockGetPayment»
   roo_code/roo-context/api/finance.md:582 → router/index.ts:326-326 — нет токена в диапазоне: в 326-326 нет ни одного из: «financeIncoming», «financeOutgoing»
   roo_code/roo-context/api/finance.md:599 → services/api.ts:258-264 — нет токена в диапазоне: в 258-264 нет ни одного из: «POST»

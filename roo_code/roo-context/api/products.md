@@ -40,7 +40,7 @@ clean-slate против quick-action — §15; производные знач�
 между ними нет.** Серверные схемы —
 `backend/app/modules/products/features/create_product/schemas.py:8-31` и
 `backend/app/modules/products/features/get_product_detail/schemas.py:25-54`; клиент шлёт и читает
-camelCase (`services/productsService.ts:49-58`, `:86-111`, тип — `types/product.ts:56-109`).
+camelCase (`services/productsService.ts:49-58`, `:86-111`, тип — `types/product.ts:90-158`).
 Соседний модуль ту же задачу решил алиасами (`backend/app/modules/settings/features/crud/schemas.py:155`,
 `:157`, `:169` — `Field(alias="formulaType")`), products — нет. Следствий два, и оба тихие: тело
 `POST` теряет все camelCase-ключи как `extra` (модель без `extra="forbid"`, БАГ-11), а карточка
@@ -63,8 +63,8 @@ camelCase (`services/productsService.ts:49-58`, `:86-111`, тип — `types/pro
 пять файлов).
 
 Товар — **адресат чужих данных больше, чем источник своих**: `avgCostPrice` и `avgSalePrice`
-приходят регистрацией из склада и заказов (`services/mocks/warehouse.ts:1377`,
-`services/mocks/orders.ts:1314`), уведомление о дефиците рождает склад (`services/mocks/warehouse.ts:1710`),
+приходят регистрацией из склада и заказов (`services/mocks/warehouse.ts:1410`,
+`services/mocks/orders.ts:1317`), уведомление о дефиците рождает склад (`services/mocks/warehouse.ts:1743`),
 а определения кастомных полей — категория (§8 соглашений). Отсюда объём раздела «Обязанности
 сервера»: почти всё, что сервер обязан делать с товаром, во фронтенде не видно.
 
@@ -151,7 +151,7 @@ interface ProductListItem {
 }
 ```
 
-`types/product.ts:37-54`; элемент собирает `toListItem` (`services/mocks/products.ts:13922-13940`).
+`types/product.ts:37-88`; элемент собирает `toListItem` (`services/mocks/products.ts:13922-13940`).
 Три последних поля есть в списке ради подписи единицы в модалах заказа
 (`views/admin/products/ProductsPage.vue:158-165`, `productUnitLabel`), а `avgCostPrice` и
 `avgSalePrice` — производные, которые сервер обязан считать сам (графа 9 обязанностей).
@@ -331,13 +331,13 @@ query, ни заголовков. Сервер типизирует сегмен
 `backend/app/modules/products/features/get_product_detail/schemas.py:25-54`, вложенные схемы `:9-14`
 и `:17-22`, сборка — `backend/app/modules/products/features/get_product_detail/domain.py:88-111`.
 
-Фронт ждёт `Product` в camelCase (`types/product.ts:56-109`), и расхождений **шесть**, каждое
+Фронт ждёт `Product` в camelCase (`types/product.ts:90-158`), и расхождений **шесть**, каждое
 отдельное:
 
 1. **регистр всех составных имён** — общая беда домена, см. врезку выше;
 2. **категория**: у сервера вложенный `category` из живой выборки (`backend/app/modules/products/features/get_product_detail/schemas.py:17-22`, сборка
    `backend/app/modules/products/features/get_product_detail/domain.py:59-68`), у фронта два плоских поля `categoryId` + `categoryName`
-   (`types/product.ts:59-60`) — структура разная, но тип имени теперь совпадает: `category.name`
+   (`types/product.ts:93-94`) — структура разная, но тип имени теперь совпадает: `category.name`
    сервер отдаёт `TranslatedString` (`categories.name_translations`, ревизия
    `a7c1d4e90b21_categories_translated_names`), как и ждёт `categoryName: TranslatedString | null`;
    причём мок хранит имя **копией** внутри товара
@@ -348,9 +348,9 @@ query, ни заголовков. Сервер типизирует сегмен
    поля нет (`grep -c "priceUnit" frontend_vue/src/types/product.ts` → 0, есть лишь неиспользуемый
    алиас `PriceUnit` на `types/product.ts:7`);
 4. **`updated_at`** сервер отдаёт (`backend/app/modules/products/features/get_product_detail/schemas.py:54`), фронт хранит только `createdAt`
-   (`types/product.ts:105`);
+   (`types/product.ts:154`);
 5. **пяти полей фронта у сервера нет вовсе** — `avgCostPrice`, `avgSalePrice`, `linkedSuppliers`,
-   `auditLog`, `weightPerWarehouseUnitKg` (`types/product.ts:69-70`, `:103`, `:107-108`): ни в схеме
+   `auditLog`, `weightPerWarehouseUnitKg` (`types/product.ts:103-104`, `:137`, `:156-157`): ни в схеме
    ответа, ни в модели (`backend/app/modules/products/shared/models.py:87-174`);
 6. **элемент `field_values`** у сервера — три поля, у фронта шесть; `field_name` сервер резолвит
    настоящим именем из `category_fields.name_translations`, одним запросом по всем `field_id` через
@@ -560,7 +560,7 @@ Partial<{
 у числового поля (`:247`) и три NaN-заглушки в форме (`:238-241`).
 
 Версия не спрашивается: `If-Match` домен не шлёт (§11 соглашений), `updatedAt` в `Product` нет
-(`types/product.ts:56-109`) — то есть last-write-wins здесь не решение контракта, а следствие
+(`types/product.ts:90-158`) — то есть last-write-wins здесь не решение контракта, а следствие
 отсутствия механизма.
 
 Бэкенд: `backend/app/modules/products/features/patch_product/action.py` (`patch_product`) · схемы
@@ -681,8 +681,8 @@ query, ни заголовков: `apiDelete` кладёт только `options
 фича-флагом (единственный `useFeatureFlag` в карточке — `productSupplierLinks`,
 `views/admin/products/ProductCardPage.vue:35`). Строка владельцу, графа 7 обязанностей.
 
-Форма записи — `StockAuditEntry` (`types/warehouse.ts:526-534`), товар переиспользует её через
-алиас `SupplierAuditEntry` (`types/supplier.ts:81`, поле — `types/product.ts:108`).
+Форма записи — `StockAuditEntry` (`types/warehouse.ts:545-553`), товар переиспользует её через
+алиас `SupplierAuditEntry` (`types/supplier.ts:81`, поле — `types/product.ts:157`).
 
 Бэкенд: **не реализован** — и таблицы под журнал товара на схеме нет: модуль создаёт четыре
 таблицы (`backend/app/modules/products/shared/models.py:17`, `:62`, `:99`, `:189`), а единственные
@@ -708,15 +708,15 @@ query, ни заголовков: `apiDelete` кладёт только `options
 
 | значение | где задано | состояние |
 |---|---|---|
-| валюта нового товара | `backend/app/modules/products/features/create_product/domain.py:33-36` (валюта арендатора), реализация — `backend/app/modules/settings/internal_api/interface.py:44-56`; в моке настроек `cur-eur` помечен `isDefault: true` (`services/mocks/settings.ts:72-75`) | сервер подставляет, мок пишет `data.currencyId ?? null` (`services/mocks/products.ts:14085`) — БАГ-13 |
+| валюта нового товара | `backend/app/modules/products/features/create_product/domain.py:33-36` (валюта арендатора), реализация — `backend/app/modules/settings/internal_api/interface.py:44-56`; в моке настроек `cur-eur` помечен `isDefault: true` (`services/mocks/settings.ts:74-77`) | сервер подставляет, мок пишет `data.currencyId ?? null` (`services/mocks/products.ts:14085`) — БАГ-13 |
 | единицы нового товара | `backend/app/modules/products/features/create_product/domain.py:38-41` (каскад `warehouse ← sale`, `purchase ← warehouse`) | сервер каскадирует, мок пишет каждую как пришла (`services/mocks/products.ts:14087-14089`) — БАГ-13 |
 | `priceQuantity` | три экземпляра: `backend/app/modules/products/features/create_product/schemas.py:20`, `backend/app/modules/products/shared/models.py:123-125`, мок `services/mocks/products.ts:14084`, форма карточки `composables/useProductCard.ts:193` | значение одно (`1`), владельца нет |
 | размер страницы | `usePagination(25)` (`composables/useProducts.ts:23`) и дефолт ветки мока (`services/mocks/index.ts:435`) | константа фронта в двух местах, §13 соглашений |
 | перечень размеров страницы | `PAGE_SIZE_OPTIONS = 25/50/100` (`views/admin/products/ProductsPage.vue:37-41`) | справочника нет ни в настройках, ни на схеме |
-| перечень формул пересчёта | `CONVERSION_FORMULA_TYPES` — три имени со стражем (`types/settings.ts:55-67`); на схеме обе колонки — `String(30)` без `CHECK` (`backend/app/modules/products/shared/models.py:156-168`), у сервера в схеме входа `str | None` без валидации (`backend/app/modules/products/features/create_product/schemas.py:28-31`) | владелец — **нигде**, строка владельцу |
+| перечень формул пересчёта | `CONVERSION_FORMULA_TYPES` — три имени со стражем (`types/settings.ts:78-90`); на схеме обе колонки — `String(30)` без `CHECK` (`backend/app/modules/products/shared/models.py:156-168`), у сервера в схеме входа `str | None` без валидации (`backend/app/modules/products/features/create_product/schemas.py:28-31`) | владелец — **нигде**, строка владельцу |
 
 Отдельно: **валюта живёт в проекте тремя представлениями** — id у товара (`Product.currencyId`,
-`'cur-eur'` — `types/product.ts:67`, `services/mocks/products.ts:46`), код в снимке поставщика
+`'cur-eur'` — `types/product.ts:101`, `services/mocks/products.ts:46`), код в снимке поставщика
 (`LinkedSupplier.currency`, `'EUR'` — `types/product.ts:34`) и код в константах настроек
 (`constants.defaultCurrency: 'EUR'` — `composables/useSettings.ts:27`). Почему трижды — строка
 владельцу; общее правило «справочник принадлежит серверу» — §14 соглашений.
@@ -725,10 +725,10 @@ query, ни заголовков: `apiDelete` кладёт только `options
 `grep -n "notify" frontend_vue/src/services/mocks/products.ts` пуст. Из семи эмиттеров проекта
 (`grep -c "^export function notify" frontend_vue/src/services/mocks/notifications.ts` → 7) товара
 касается ровно один — `notifyStockDeficit` (`services/mocks/notifications.ts:637-654`), и рождает
-его **склад**, а не товар: единственный вызов — `services/mocks/warehouse.ts:1710`. Уведомление при
+его **склад**, а не товар: единственный вызов — `services/mocks/warehouse.ts:1743`. Уведомление при
 этом ссылается на карточку товара (`services/mocks/notifications.ts:650-652`), то есть товар —
 адресат чужого события и источник ни одного своего. Не рождает события и правка `minStock` —
-величины, относительно которой дефицит и считается (`types/product.ts:68`, редактирование —
+величины, относительно которой дефицит и считается (`types/product.ts:102`, редактирование —
 `composables/useProductCard.ts:194`).
 
 **Решено 2026-09-09 (П57): и это меняется — порог пересчитывает нехватку сразу.** `PATCH` товара с
@@ -741,13 +741,13 @@ query, ни заголовков: `apiDelete` кладёт только `options
 [§10.4](00-conventions.md)). Механика эмиттеров — §10 соглашений.
 
 **3. Запись в аудит-лог — лог у товара есть, и его никто не пишет.** Поле
-`auditLog: SupplierAuditEntry[]` объявлено (`types/product.ts:108`), засеяно у 114 товаров из 114
+`auditLog: SupplierAuditEntry[]` объявлено (`types/product.ts:157`), засеяно у 114 товаров из 114
 (`grep -c "auditLog: \[$" frontend_vue/src/services/mocks/products.ts` → 114), читается карточкой
 (`views/admin/products/ProductCardPage.vue:700`) и общей лентой
 (`services/mocks/products.ts:14247-14254`), удаляется эндпоинтом (`:14230-14236`) — и не пополняется
 ничем: `mockPatchProduct` переносит старый (`:14213`), `mockCreateProduct` кладёт пустой (`:14110`).
 То есть **удалить запись можно, а появиться ей неоткуда**. Автор в записи — отображаемое имя, а не
-id пользователя (`types/warehouse.ts:526-534`); понятия `sensitive` в записи нет
+id пользователя (`types/warehouse.ts:545-553`); понятия `sensitive` в записи нет
 (`grep -c "sensitive" frontend_vue/src/types/warehouse.ts` → 0). Таблицы под журнал товара на схеме
 нет (см. раздел `DELETE /api/products/:id/audit/:id`). Кто и когда пишет запись, кто её автор и что
 помечается чувствительным — строка владельцу; общая картина — §9 соглашений.
@@ -844,8 +844,8 @@ id пользователя (`types/warehouse.ts:526-534`); понятия `sens
 2. **`avgSalePrice`** — нетто отгруженного, делённое на отгруженное количество (`:13891-13895`).
    Обе повешены на товар геттерами, запись в них — no-op (`:13905-13918`, применение к хранилищу
    `:13920`, к созданному `:14112`, к пропатченному `:14215`), а данные приходят регистрацией из
-   чужих модулей: партии от склада (`services/mocks/warehouse.ts:1377`), продажи от заказов
-   (`services/mocks/orders.ts:1314`). Колонок под обе на схеме нет
+   чужих модулей: партии от склада (`services/mocks/warehouse.ts:1410`), продажи от заказов
+   (`services/mocks/orders.ts:1317`). Колонок под обе на схеме нет
    (`backend/app/modules/products/shared/models.py:87-174`), в ответе сервера их тоже нет
    (`backend/app/modules/products/features/get_product_detail/schemas.py:25-54`) — значит **сервер обязан считать их сам**, и это
    единственный способ: данные лежат в двух других модулях. Кто именно считает — строка владельцу;
@@ -906,7 +906,7 @@ id пользователя (`types/warehouse.ts:526-534`); понятия `sens
    Раздел `PATCH /api/products/:id`, абзац о `fieldValues`; общий механизм — §8 соглашений.
 10. **Дату создания выбирает сервер, и формат сегодня расходится.** Мок пишет
     `new Date().toISOString().slice(0, 10)` (`services/mocks/products.ts:14095`), сиды — те же десять
-    символов (`:55`), тип объявляет `createdAt: string` (`types/product.ts:105`); сервер отдаёт полный
+    символов (`:55`), тип объявляет `createdAt: string` (`types/product.ts:154`); сервер отдаёт полный
     `datetime` и вдобавок `updated_at`, которого во фронте нет
     (`backend/app/modules/products/features/get_product_detail/schemas.py:53-54`). Владелец времени — §14 соглашений.
 11. **Связь товара с поставщиком хранится снимком из трёх величин, и все три стареют молча.**
@@ -931,7 +931,7 @@ id пользователя (`types/warehouse.ts:526-534`); понятия `sens
     `GET /api/products/list`.
 15. **`weightPerWarehouseUnitKg` — величина, которой нет на бэкенде и нет в объявленной форме
     `PATCH`, но которая ездит и на которой держится вывод веса.** Поле объявлено
-    (`types/product.ts:103`), редактируется (`views/admin/products/ProductCardPage.vue:507-515`),
+    (`types/product.ts:137`), редактируется (`views/admin/products/ProductCardPage.vue:507-515`),
     читается доменом резки (`domain/cutting.ts:308`), принимается моком
     (`services/mocks/products.ts:14136`) — и отсутствует и в `Pick<>` клиента
     (`services/productsService.ts:63-83`), и во всём бэкенде
@@ -972,9 +972,9 @@ id пользователя (`types/warehouse.ts:526-534`); понятия `sens
 | `DELETE /api/products/:id` без `PRODUCT_NOT_FOUND` (`03-api-contract.md:1042-1046` — только `PRODUCT_IN_USE`) | второй код мок бросает (`services/mocks/products.ts:14222`), и до человека он не доходит (`composables/useProducts.ts:51-55`) — БАГ-01 |
 | `GET /api/products/:id`: «404 `PRODUCT_NOT_FOUND`» (`03-api-contract.md:1077`) | такого кода на этом пути нет ни у сервера, ни у мока: сервер отдаёт `NOT_FOUND` (`backend/app/modules/products/features/get_product_detail/domain.py:56`), мок — текст `Product ${id} not found` (`services/mocks/products.ts:13987`). `grep -rn "PRODUCT_NOT_FOUND" frontend_vue/src backend/app` даёт только ветку удаления — БАГ-06 |
 | пример `linkedSuppliers` без поля `currency` (`03-api-contract.md:1072`) | поле есть в типе и заполняется снимком валюты поставщика (`types/product.ts:34`, запись — `views/admin/products/ProductCardPage.vue:211`) |
-| ответ карточки без одиннадцати поздних полей — `priceQuantity`, `currencyId`, `avgCostPrice`, `avgSalePrice`, три `*UomId`, четыре поля пересчёта, `weightPerWarehouseUnitKg` (`03-api-contract.md:1057-1076`) | все объявлены (`types/product.ts:64-103`); формы сервера и фронта при этом сегодня несовместимы — раздел `GET /api/products/:id`, шесть расхождений |
+| ответ карточки без одиннадцати поздних полей — `priceQuantity`, `currencyId`, `avgCostPrice`, `avgSalePrice`, три `*UomId`, четыре поля пересчёта, `weightPerWarehouseUnitKg` (`03-api-contract.md:1057-1076`) | все объявлены (`types/product.ts:98-137`); формы сервера и фронта при этом сегодня несовместимы — раздел `GET /api/products/:id`, шесть расхождений |
 | `PATCH /api/products/:id`: дельта из семи ключей (`03-api-contract.md:1085-1091`) | объявленных шестнадцать (`services/productsService.ts:63-83`) плюс семнадцатый неявный — `weightPerWarehouseUnitKg` (БАГ-09) |
-| «Last-write-wins» у `PATCH` (`03-api-contract.md:1095`) | ничем в коде не выражено: ни `If-Match`, ни `updatedAt` в `Product` нет (`types/product.ts:56-109`). Это не наблюдение, а следствие отсутствия механизма — §11 соглашений |
+| «Last-write-wins» у `PATCH` (`03-api-contract.md:1095`) | ничем в коде не выражено: ни `If-Match`, ни `updatedAt` в `Product` нет (`types/product.ts:90-158`). Это не наблюдение, а следствие отсутствия механизма — §11 соглашений |
 | «Клиент пересчитывает `fieldValues` из `Record<fieldId,value>` обратно в массив перед отправкой» (`03-api-contract.md:1095`) | **подтверждено** и оставлено: `composables/useProductCard.ts:243-249`. Не описано было главное — что массив несёт копию определения и сервер обязан её игнорировать (раздел `PATCH`) |
 | «`linkedSuppliers` — администратор вручную добавляет/удаляет поставщиков из карточки товара; **BCC requests к этому списку не относятся**» (`03-api-contract.md:1095`) | **подтверждено кодом и остаётся в силе**: `linkedSuppliers` живёт только в товаре — 118 вхождений в `mocks/products.ts` и ни одного в `mocks/bcc.ts` (`grep -c linkedSuppliers frontend_vue/src/services/mocks/bcc.ts` → `0`). Заявка BCC связывает поставщика с товаром своей колонкой `bcc_events.product_id` (`backend/app/modules/bcc/shared/models.py:31-35`), а не списком поставщиков товара: два разных отношения, и сервер обязан держать их раздельно — правка одного не трогает другое |
 | раздел «Save UX — Products» (`03-api-contract.md:1099-1108`) целиком | не удалён, а разнесён: строка `Save-режим` стоит у каждого раздела эндпоинта, общая модель clean-slate против quick-action — §15 соглашений. Описание при этом было неполным: `linkedSuppliers` как третий независимый признак грязи в нём не назван (`composables/useProductCard.ts:101-107`) |

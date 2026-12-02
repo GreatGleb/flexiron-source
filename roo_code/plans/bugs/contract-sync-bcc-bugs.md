@@ -77,7 +77,7 @@ frontend_vue/src/components` даёт **четыре** файла, и все ч�
 - гейт `MAIL_NOT_CONFIGURED` оставлен **выше** создания строк (`:433`), поэтому отказ не
   оставляет ни письма, ни строк;
 - `requestId` и `id` присваивает сервер монотонными счётчиками (`:355-364`), начальное значение
-  снято с сидов через `maxSeq` (`:346-353`) — приём из `mocks/orders.ts:1356-1360`, а не вторая
+  снято с сидов через `maxSeq` (`:346-353`) — приём из `mocks/orders.ts:1359-1363`, а не вторая
   копия последнего номера сида рядом с сидами. Это же закрывает клиентскую половину БАГ-02;
 - каталог подписей источника переехал со страницы на сервер — `SOURCE_LABELS` (`:317-323`) плюс
   `resolveSource` (`:325-344`), сопоставляющий по любой локали. Без него строка ленты была бы
@@ -391,8 +391,8 @@ const UNIT_OPTIONS = ['kg', 'm', 'piece', 'ton']   // :333
 (`frontend_vue/src/services/bccService.ts:69-74`) и ложится в колонку `unit: String(20)`
 (`backend/app/modules/bcc/shared/models.py`).
 
-Единицами владеет домен `settings`: `AppSettings.uoms` (`frontend_vue/src/types/settings.ts:240`),
-сид — `uom-t`, `uom-kg`, … (`frontend_vue/src/services/mocks/settings.ts:91-103`), подпись
+Единицами владеет домен `settings`: `AppSettings.uoms` (`frontend_vue/src/types/settings.ts:263`),
+сид — `uom-t`, `uom-kg`, … (`frontend_vue/src/services/mocks/settings.ts:93-105`), подпись
 собирается единственной функцией `uomCode` (`frontend_vue/src/domain/uom.ts:27-32`). Склад свой
 список строит именно из справочника (`frontend_vue/src/views/admin/warehouse/WarehousePage.vue:423-437`,
 потребители `:440-444`).

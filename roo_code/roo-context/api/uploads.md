@@ -106,7 +106,7 @@ Idempotency-Key по-прежнему не обрабатывается загр
 `original_name`, `size`, `mime`, `uploaded_at` (`core/uploads/models.py:22-36`), — то есть выбор
 свободный, а не вынужденный. Насколько эта вера укоренилась, видно по комментарию в типах карты
 склада: «Поля повторяют ответ `POST /api/uploads` (`UploadedFile`): страница загружает файл штатным
-путём и кладёт сюда то, что вернул сервер, ничего не пересобирая» (`types/settings.ts:108-109`) —
+путём и кладёт сюда то, что вернул сервер, ничего не пересобирая» (`types/settings.ts:131-132`) —
 против настоящего сервера это неверно для четырёх полей из шести.
 
 Кто именно читает недостающие поля (все — через событие `uploaded` у `DropZone`):
@@ -209,8 +209,8 @@ Idempotency-Key по-прежнему не обрабатывается загр
 `upload_whitelist_mime` из пяти MIME (`:36-42`), `draft_ttl_hours: int = 24` (`:43`). Наружу
 сервер отдаёт их через `GET /api/uploads/limits`; **фронт их не спрашивает** — вызывающего кода
 нет, в типах настроек их нет
-(`types/settings.ts` — по слову `upload` только комментарий `types/settings.ts:108` и поле
-`uploadedAt` `types/settings.ts:118`).
+(`types/settings.ts` — по слову `upload` только комментарий `types/settings.ts:131` и поле
+`uploadedAt` `types/settings.ts:141`).
 Фронт вместо этого держит два несогласованных списка типов, и оба **шире** серверного:
 `CompanySettings.vue:74` — `'image/png,image/jpeg,image/svg+xml'` (SVG в белом списке нет),
 `WarehouseMapPage.vue:159` — `accept="image/*"`; у остальных десяти дропзон атрибута `accept` нет
@@ -319,7 +319,7 @@ header/query/form tenant_id игнорируются; загрузка акти�
 третья, `supplier_files`, держит только `file_id` и `name_translations`
 (`a8dd7d7ba74b_phase_6_suppliers.py:88-89`) и потому от смены хоста не страдает. Фронт копирует так
 же, как первые две (`OutgoingPaymentCardPage.vue:108-113`, `useWarehouseMap.ts:51-58`, тип
-`WarehouseMapFile` — `types/settings.ts:111-119`). `storage_path` при этом хранит абсолютный путь
+`WarehouseMapFile` — `types/settings.ts:134-142`). `storage_path` при этом хранит абсолютный путь
 машины (`core/uploads/action.py:74`). Общее правило — §17 соглашений. Открыто — п. 11 ниже.
 
 ---

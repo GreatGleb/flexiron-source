@@ -476,7 +476,7 @@ TBD — вынести разбор токена в общую зависимо�
 Сервер принимает пять MIME (`backend/app/core/config.py:36-42`: pdf, docx, xlsx, `image/png`,
 `image/jpeg`) и не больше 20 МБ (`config.py:35`, проверка — `core/uploads/action.py:96` и `:106-108`). Наружу
 эти значения не отдаются: эндпоинта настроек аплоада нет, в типах настроек их нет
-(`grep -in "upload" frontend_vue/src/types/settings.ts` → комментарий `:108` и поле `uploadedAt`
+(`grep -in "upload" frontend_vue/src/types/settings.ts` → комментарий `:131` и поле `uploadedAt`
 `:118`).
 
 Фронт вместо этого держит два несогласованных списка, и оба шире серверного:

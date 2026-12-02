@@ -106,7 +106,7 @@
 - [`useOrderCard.ts`](../../../frontend_vue/src/composables/useOrderCard.ts) — set on item add
 - [`useOrderCreate.ts`](../../../frontend_vue/src/composables/useOrderCreate.ts) — set on item add
 
-**New fields on [`OrderItem`](../../../frontend_vue/src/types/order.ts:27):**
+**New fields on [`OrderItem`](../../../frontend_vue/src/types/order.ts:28):**
 ```typescript
 export interface OrderItem {
   // ... existing

@@ -56,6 +56,8 @@ export const MOCK_SETTINGS: AppSettings = {
     defaultMargin: 15,
     defaultCurrency: 'EUR',
     defaultDiscountPercent: 0,
+    lowMarginPercent: 5,
+    weightBasis: 'theoretical',
   },
 
   // Model section 12. Accounting sees cost because it reconciles it; only the

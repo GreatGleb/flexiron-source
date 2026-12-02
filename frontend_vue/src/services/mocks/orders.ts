@@ -214,15 +214,13 @@ function recalcOrder(order: StoreOrder): void {
   order.paidPercent = paidPercent(order.totalWithVat, amounts)
   order.outstandingAmount = outstandingAmount(order.totalWithVat, amounts)
 
-  // Weight only from lines that actually carry one. No product has a weight yet,
-  // so in practice this leaves the hand-entered value alone — which beats the
-  // invented "quantity × 0.5" it replaces.
-  const weighed = order.items.filter((i) => i.weightPerUnitKg !== null)
-  if (weighed.length > 0) {
-    order.totalWeight = round2(
-      weighed.reduce((sum, i) => sum + i.quantity * (i.weightPerUnitKg ?? 0), 0),
-    )
-  }
+  // The order's `totalWeight` is NOT derived here. It was, from a per-line weight
+  // every line carried as null, so the block never ran and the hand-entered figure
+  // survived unchanged. That field is gone: a line now carries
+  // a whole measure (`OrderItem.measure`, Р3), and a measure knows several units —
+  // grams, metres, pieces — not one weight. Deriving the total from it is task 5
+  // of the stage plan (Р10) and a product decision of its own; until then the
+  // figure stays what was recorded on the order, exactly as before this edit.
 }
 
 /**
@@ -475,6 +473,8 @@ function generateOrders(): StoreOrder[] {
                 unitCost: a.unitCost,
                 currency: a.currency,
                 source: a.source,
+                // FIFO ничего не выбирает руками: он обходит полку по дате (Р9).
+                pinned: false,
               }))
             : undefined,
           ...pricingSeedFor(unitCost, prod.price),
@@ -922,6 +922,9 @@ function applyScenario(order: StoreOrder, index: number): void {
             unitCost: a.unitCost,
             currency: a.currency,
             source: a.source,
+            // Вторая дорога к FIFO — та же отметка, что у первой: сценарий не
+            // выбирал партию глазами, её выбрала очередь.
+            pinned: false,
           })),
         })
         order.items.push(extra)
@@ -2036,7 +2039,6 @@ function validateLineEdit(delta: LineEditPayload): void {
     marginPercent: delta.marginPercent,
     manualUnitCost: delta.manualUnitCost,
     unitCost: delta.unitCost,
-    weightPerUnitKg: delta.weightPerUnitKg,
   })
   // The batch breakdown is the warehouse's record of which batches this line
   // consumes, and warehouse data is not written through the orders API
@@ -2182,10 +2184,18 @@ export function mockAddOrderItem(
       ? { marginPercent: data.marginPercent, manualUnitPrice: null }
       : pricingSeedFor(unitCost, data.unitPrice)
 
+  // Мера строки — снимок со товара (Р3), а не с того, что прислал клиент:
+  // `MeasureProductInput` собирается из самого товара, и считать её графом будет
+  // задача 3. Здесь важно, что строка получает `null` осознанно — «переводить
+  // нечего», — а не потому, что поле забыли.
+  const measure = null
+  const priceUomId = fullProduct.priceUomId ?? null
   const item = buildItem({
     // A line the warehouse cannot fully cover is costed partly on a guess, and
     // says so — the covered part still carries its real batches.
     costSource,
+    measure,
+    priceUomId,
     id: `oi-${order._nextLineSeq}`,
     lineNumber: order._nextLineSeq,
     productId: data.productId,
@@ -2262,7 +2272,6 @@ export function mockUpdateOrderItem(
   // Non-pricing fields pass through untouched.
   if (delta.productName !== undefined) draft.productName = delta.productName
   if (delta.unit !== undefined) draft.unit = delta.unit
-  if (delta.weightPerUnitKg !== undefined) draft.weightPerUnitKg = delta.weightPerUnitKg
 
   order.items[idx] = draft
   if (actor && draft.unitCost !== before.unitCost) {
@@ -2964,6 +2973,9 @@ function topUpLadder(order: StoreOrder, item: OrderItem): OrderLineAllocation[] 
     unitCost: a.unitCost,
     currency: a.currency,
     source: a.source,
+    // Лестница добора — предложение очереди: выбором руками станет то, что
+    // клиент возьмёт с неё и запишет в `batchPicks` (Р9), а не сама лестница.
+    pinned: false,
   }))
 }
 
@@ -3002,6 +3014,9 @@ function coverFromStock(
         unitCost: a.unitCost,
         currency: a.currency,
         source: a.source,
+        // Добор недостающего — это FIFO по определению; выбор руками уже в
+        // `merged` и приходит со своей отметкой.
+        pinned: false,
       })
     }
   }

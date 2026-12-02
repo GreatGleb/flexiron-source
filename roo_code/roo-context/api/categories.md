@@ -447,7 +447,7 @@ Partial<{ name: TranslatedString; parentId: string | null; description: Translat
 
 **Запись в аудит-лог: нигде для самой категории.**
 `grep -n "auditLog" frontend_vue/src/services/mocks/categories.ts` — пусто. Аудит в проекте
-существует и лежит на товаре (`types/product.ts:108`) плюс отдельным доменом `audit-feed` (§9
+существует и лежит на товаре (`types/product.ts:157`) плюс отдельным доменом `audit-feed` (§9
 соглашений). Изменение полей категории меняет данные всех её товаров и не оставляет следа ни в
 одном журнале (осталось, строка 2).
 

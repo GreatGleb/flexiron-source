@@ -15,6 +15,7 @@ import type {
   CostSource,
   WholePieceRange,
 } from '@/types/order'
+import type { LineMeasure } from '@/domain/measure'
 import { resolveOffcutMaterial, type OffcutMaterialInput } from '@/domain/cutting'
 import {
   type PricingLine,
@@ -250,6 +251,10 @@ export function offcutAllocation(
     unitCost: batch.unitPrice ?? 0,
     currency: batch.currency,
     source: 'stock',
+    // Обрезок выбран РУКАМИ по определению — в автоматический FIFO он не попадает
+    // (`mockGetOffcutOffers`). Значит и доля раскладки, которую он породил, —
+    // выбранная: очередь из партий не вправе её вытеснить (Р9).
+    pinned: true,
   }
 }
 
@@ -341,7 +346,13 @@ export interface OrderItemSeed {
   /** The full FIFO breakdown, when it is known. Wins over `batchId`. */
   allocations?: OrderLineAllocation[]
   discountPercent?: number
-  weightPerUnitKg?: number | null
+  /** Снимок меры строки — что передал вызывающий; по умолчанию меры нет (Р3). */
+  measure?: LineMeasure | null
+  /**
+   * Единица цены строки (Р1). `null` — за единицу строки, то есть нынешнее
+   * поведение; так заведены все строки, у которых единицы цены нет в товаре.
+   */
+  priceUomId?: string | null
   /** 'estimate' when the cost was guessed rather than read off a batch. */
   costSource?: CostSource
   /** The price the line was given, if it was given one — see pricingSeedFor. */
@@ -362,6 +373,9 @@ export function buildOrderItem(seed: OrderItemSeed): OrderItem {
             unitCost: seed.unitCost,
             currency: seed.receivedCurrency,
             source: seed.costSource ?? 'stock',
+            // Партия, названная целиком, — не выбор по одной: её взял FIFO, и
+            // отметка «выбрано руками» ей не принадлежит (Р9).
+            pinned: false,
           },
         ]
       : []
@@ -385,7 +399,8 @@ export function buildOrderItem(seed: OrderItemSeed): OrderItem {
     shippedQuantity: 0,
     returnedQuantity: 0,
     documentIssued: false,
-    weightPerUnitKg: seed.weightPerUnitKg ?? null,
+    measure: seed.measure ?? null,
+    priceUomId: seed.priceUomId ?? null,
     unitPrice: 0,
     totalPrice: 0,
     discount: 0,

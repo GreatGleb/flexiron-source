@@ -105,7 +105,7 @@
 ### 2.2. Значения — одно место, и это товар
 
 `ProductFieldValue` ([`types/product.ts:9-16`](../../../frontend_vue/src/types/product.ts)),
-список у товара ([`types/product.ts:106`](../../../frontend_vue/src/types/product.ts)); на схеме —
+список у товара ([`types/product.ts:155`](../../../frontend_vue/src/types/product.ts)); на схеме —
 `field_id` с `ondelete="RESTRICT"`
 ([`products/shared/models.py:194-199`](../../../backend/app/modules/products/shared/models.py)),
 уникальность `uq_product_field_value`
@@ -149,7 +149,7 @@
 `frontend_vue/src` и `backend/app` → `0` совпадений; то же по бэкенду в змеином регистре
 (`confirmation_code|secret_code|security_code|pin_code`) → `0`. Настройки арендатора такого поля
 не знают: `GlobalConstants` держит ровно четыре константы
-([`types/settings.ts:14-19`](../../../frontend_vue/src/types/settings.ts)).
+([`types/settings.ts:25-42`](../../../frontend_vue/src/types/settings.ts)).
 
 Приём «сервер сам создаёт недостающую строку настроек» в проекте уже есть — `create_company`
 ([`settings/features/crud/domain.py:66-78`](../../../backend/app/modules/settings/features/crud/domain.py)).

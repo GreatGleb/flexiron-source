@@ -282,7 +282,7 @@ roo_code/roo-context/api/clients.md: ссылок 267, битых 50, глаза
   roo_code/roo-context/api/clients.md:710 → useClientCard.ts:273-304 — нет токена в диапазоне: в 273-304 нет ни одного из: «POST»
   roo_code/roo-context/api/clients.md:715 → types/client.ts:15-49 — нет токена в диапазоне: в 15-49 нет ни одного из: «If-Match»
   roo_code/roo-context/api/clients.md:718 → mocks/index.ts:605-605 — нет токена в диапазоне: в 605-605 нет ни одного из: «totalPages»
-  roo_code/roo-context/api/clients.md:730 → mocks/orders.ts:1626-1631 — нет токена в диапазоне: в 1626-1631 нет ни одного из: «clientPaymentTermsDays»
+  roo_code/roo-context/api/clients.md:730 → mocks/orders.ts:1629-1634 — нет токена в диапазоне: в 1626-1631 нет ни одного из: «clientPaymentTermsDays»
   roo_code/roo-context/api/clients.md:748 → domain/countries.ts:3-18 — нет токена в диапазоне: в 3-18 нет ни одного из: «null»
   roo_code/roo-context/api/clients.md:750 → ClientCreatePage.vue:73-80 — нет токена в диапазоне: в 73-80 нет ни одного из: «address»
 [ссылки] документов 1 · ссылок 267 · битых 50
@@ -327,7 +327,7 @@ roo_code/roo-context/api/suppliers.md: ссылок 270, битых 31, глаз
   roo_code/roo-context/api/suppliers.md:707 → mocks/suppliers.ts:456-456 — нет токена в диапазоне: в 456-456 нет ни одного из: «^/api/suppliers/([^/]+)/audit/([^/]+)$»
   roo_code/roo-context/api/suppliers.md:719 → backend/app/modules/suppliers/shared/models.py:29-31 — нет токена в диапазоне: в 29-31 нет ни одного из: «lead_time=0», «currency='EUR'»
   roo_code/roo-context/api/suppliers.md:722 → backend/app/modules/suppliers/shared/models.py:49-51 — нет токена в диапазоне: в 49-51 нет ни одного из: «payment_terms»
-  roo_code/roo-context/api/suppliers.md:755 → frontend_vue/src/types/warehouse.ts:526-534 — нет токена в диапазоне: в 526-534 нет ни одного из: «sensitive»
+  roo_code/roo-context/api/suppliers.md:755 → frontend_vue/src/types/warehouse.ts:545-553 — нет токена в диапазоне: в 526-534 нет ни одного из: «sensitive»
   roo_code/roo-context/api/suppliers.md:820 → frontend_vue/src/services/mocks/config.ts:13-108 — нет токена в диапазоне: в 13-108 нет ни одного из: «PermissionMatrix»
   roo_code/roo-context/api/suppliers.md:838 → frontend_vue/src/composables/useSupplierCreate.ts:68-68 — нет токена в диапазоне: в 68-68 нет ни одного из: «Idempotency-Key»
 [ссылки] документов 1 · ссылок 270 · битых 31
@@ -421,7 +421,7 @@ roo_code/roo-context/api/clients.md: ссылок 267, битых 50, глаза
   roo_code/roo-context/api/clients.md:710 → useClientCard.ts:273-304 — нет токена в диапазоне: в 273-304 нет ни одного из: «POST»
   roo_code/roo-context/api/clients.md:715 → types/client.ts:15-49 — нет токена в диапазоне: в 15-49 нет ни одного из: «If-Match»
   roo_code/roo-context/api/clients.md:718 → mocks/index.ts:605-605 — нет токена в диапазоне: в 605-605 нет ни одного из: «totalPages»
-  roo_code/roo-context/api/clients.md:730 → mocks/orders.ts:1626-1631 — нет токена в диапазоне: в 1626-1631 нет ни одного из: «clientPaymentTermsDays»
+  roo_code/roo-context/api/clients.md:730 → mocks/orders.ts:1629-1634 — нет токена в диапазоне: в 1626-1631 нет ни одного из: «clientPaymentTermsDays»
   roo_code/roo-context/api/clients.md:748 → domain/countries.ts:3-18 — нет токена в диапазоне: в 3-18 нет ни одного из: «null»
   roo_code/roo-context/api/clients.md:750 → ClientCreatePage.vue:73-80 — нет токена в диапазоне: в 73-80 нет ни одного из: «address»
 [ссылки] документов 1 · ссылок 267 · битых 50
@@ -466,7 +466,7 @@ roo_code/roo-context/api/suppliers.md: ссылок 270, битых 31, глаз
   roo_code/roo-context/api/suppliers.md:707 → mocks/suppliers.ts:456-456 — нет токена в диапазоне: в 456-456 нет ни одного из: «^/api/suppliers/([^/]+)/audit/([^/]+)$»
   roo_code/roo-context/api/suppliers.md:719 → backend/app/modules/suppliers/shared/models.py:29-31 — нет токена в диапазоне: в 29-31 нет ни одного из: «lead_time=0», «currency='EUR'»
   roo_code/roo-context/api/suppliers.md:722 → backend/app/modules/suppliers/shared/models.py:49-51 — нет токена в диапазоне: в 49-51 нет ни одного из: «payment_terms»
-  roo_code/roo-context/api/suppliers.md:755 → frontend_vue/src/types/warehouse.ts:526-534 — нет токена в диапазоне: в 526-534 нет ни одного из: «sensitive»
+  roo_code/roo-context/api/suppliers.md:755 → frontend_vue/src/types/warehouse.ts:545-553 — нет токена в диапазоне: в 526-534 нет ни одного из: «sensitive»
   roo_code/roo-context/api/suppliers.md:820 → frontend_vue/src/services/mocks/config.ts:13-108 — нет токена в диапазоне: в 13-108 нет ни одного из: «PermissionMatrix»
   roo_code/roo-context/api/suppliers.md:838 → frontend_vue/src/composables/useSupplierCreate.ts:68-68 — нет токена в диапазоне: в 68-68 нет ни одного из: «Idempotency-Key»
 [ссылки] документов 1 · ссылок 270 · битых 31

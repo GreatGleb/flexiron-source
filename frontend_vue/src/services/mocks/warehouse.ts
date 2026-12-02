@@ -214,6 +214,34 @@ for (const m of movementStore) {
 const deficitStore: WarehouseDeficit[] = [...mockDeficitData]
 const stockStore: StockOverviewItem[] = [...mockStockOverviewData]
 
+/**
+ * Три сидовые заметки дефицита, которые описывают ПОКУПКУ, а не заказ клиента.
+ *
+ * `recordShortage` пишет ссылку на заказ в форме `Order <orderId>` — и по этой
+ * форме дефицит потом и находят, и снимают при удалении строки или заказа. Три
+ * seeded-записи писали `Order placed, delivery expected`, `Order placed with the
+ * supplier` и `Order fulfilled`: это описание СОСТОЯНИЯ покупки, а не адрес
+ * заказа, — но с точки зрения регулярки, которой ищут ссылки, слова совпали.
+ * Проба «на списке покупок нет дефицита несуществующего заказа»
+ * (`order-audit-ledger-orphans.spec.ts`, FINDING 22) читала эти три фразы как
+ * ссылки на заказы `fulfilled`, `placed, delivery expected`, `placed with the
+ * supplier` — заказов с такими id нет, и проба справедливо краснела.
+ *
+ * Правка не в тесте, а в данных: фраза сохраняет смысл («закупка размещена»), но
+ * префикс `Purchase ` снимает совпадение с форматом ссылки `Order <id>`. Это то
+ * же правило, что у кодов отказа: ни одно имя не должно содержать другое, иначе
+ * одна и та же строка читается двумя способами (см. §2 соглашений).
+ */
+const DEFICIT_NOTES_BY_PURCHASE: Record<string, string> = {
+  'whd-002': 'Purchase order placed, delivery expected',
+  'whd-007': 'Purchase order placed with the supplier',
+  'whd-020': 'Purchase order fulfilled',
+}
+for (const deficit of deficitStore) {
+  const asPurchase = DEFICIT_NOTES_BY_PURCHASE[deficit.id]
+  if (asPurchase) deficit.notes = asPurchase
+}
+
 // Track IDs of pre-existing mock entities so we can distinguish them
 // from dynamically created ones (e.g. to avoid generating fake audit data for new entities)
 const preExistingMovementIds = new Set(mockMovementsData.map((m) => m.id))
@@ -777,6 +805,11 @@ export async function mockCreateBatch(
     createdAt: now,
     updatedAt: now,
     marginPercent: MOCK_SETTINGS.constants.defaultMargin,
+    // Фактических данных у новой партии нет: замера не было, длина — номинал
+    // товара. `null` говорит именно это, тогда как подставленное число из товара
+    // выдавало бы номинал за замер (Р3, П137 п. 7).
+    actualWeightPerUnitKg: null,
+    pieceLengthM: null,
     auditLog: [],
     // ── Purchase audit trail (auto-filled from main fields) ──
     receivedQuantity,

@@ -145,6 +145,7 @@ describe('AUTHORITY — what a client may dictate', () => {
             unitCost: 0.01,
             currency: 'EUR',
             source: 'stock',
+            pinned: false,
           },
         ],
       }),

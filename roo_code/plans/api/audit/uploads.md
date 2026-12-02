@@ -316,7 +316,7 @@
   `document_archive_items.url` (`:70`), плюс `size` и `mime` там же (`:55-56`, `:68-69`) — то есть
   копия метаданных файла, снятая в момент привязки. Фронт делает то же самое: кладёт `url`, `size`,
   `mime`, `uploadedAt` в сущность (`OutgoingPaymentCardPage.vue:119-120`,
-  `useWarehouseMap.ts:51-58`, тип `WarehouseMapFile` — `src/types/settings.ts:111-119`).
+  `useWarehouseMap.ts:51-58`, тип `WarehouseMapFile` — `src/types/settings.ts:134-142`).
   Что здесь источник истины — `uploaded_files` или копия в сущности — не решено нигде → владельцу.
 
 ## Правила домена, которых нет в контракте

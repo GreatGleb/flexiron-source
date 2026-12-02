@@ -167,14 +167,14 @@
   (`SalesPage.vue:84`), `{{ rev.value.toLocaleString() }} €` (`StaffPage.vue:124`). И сам мок
   вкладывает знак в строку значения — причём непоследовательно: `'€248 000'` префиксом
   (`mocks/analytics.ts:159`) против `'26 000 €'` суффиксом (`:231`). Владелец валюты при этом —
-  настройки: `AppSettings.currencies` (`frontend_vue/src/types/settings.ts:239`) и
+  настройки: `AppSettings.currencies` (`frontend_vue/src/types/settings.ts:262`) и
   `constants.defaultCurrency` (`:17`, дефолт `'EUR'` в состоянии композабла
   `src/composables/useSettings.ts:27`). Аналитика к настройкам не обращается ни разу:
   `grep -rn "useSettings\|settings\." frontend_vue/src/views/admin/analytics/
   frontend_vue/src/composables/useAnalytics.ts frontend_vue/src/services/mocks/analytics.ts` — пусто.
   То же с единицами измерения: `'т'`, `'шт.'`, `'поз.'`, `'дн.'` — литералы перевода
   (`i18n/admin/analytics.ts:6,7,42,111`), тогда как справочником единиц владеют настройки
-  (`AppSettings.uoms`, `types/settings.ts:240`). → владельцу.
+  (`AppSettings.uoms`, `types/settings.ts:263`). → владельцу.
 - События и уведомления: **домен не рождает ни одного.** `grep -c "notify" 
   frontend_vue/src/services/mocks/analytics.ts` → `0`; ни один из семи триггеров уведомлений
   (`frontend_vue/src/services/mocks/notifications.ts:542,566,592,616,637,657,684`) аналитики не
@@ -182,7 +182,7 @@
   ожидаемо для чтения, и обратная сторона тоже верна: домен **потребляет** те же события с другой
   стороны — «Запас листа 2 мм критически мал», `status: 'critical'`
   (`mocks/analytics.ts:90-97`) описывает ровно то, о чём складской мок шлёт `notifyStockDeficit`
-  (`frontend_vue/src/services/mocks/warehouse.ts:1710`). Связи между этими двумя источниками в коде
+  (`frontend_vue/src/services/mocks/warehouse.ts:1743`). Связи между этими двумя источниками в коде
   нет: массив `alerts` — литерал (`mocks/analytics.ts:88-134`), из уведомлений он не строится. Чем
   сервер обязан наполнять `alerts` — теми же событиями или отдельным правилом — не сказано нигде.
   → владельцу.
@@ -204,7 +204,7 @@
   `import type` (`:1-23`), — то есть не читает ни `MOCK_SETTINGS`, ни один чужой стор, в отличие от
   складского мока, который `MOCK_SETTINGS` импортирует явно
   (`frontend_vue/src/services/mocks/warehouse.ts:42`). Практическое следствие измеримо: ставка НДС
-  (`vatRate`, `types/settings.ts:15`), маржа по умолчанию, валюта, единицы, набор статусов заказа
+  (`vatRate`, `types/settings.ts:26`), маржа по умолчанию, валюта, единицы, набор статусов заказа
   меняются в настройках — числа аналитики не двигаются никогда. Под моками все 1044 строки домена
   — литералы, дат в них нет вообще (`grep -c "new Date\|Date.now\|createdAt"
   frontend_vue/src/services/mocks/analytics.ts` → `0`).
