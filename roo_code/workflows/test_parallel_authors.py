@@ -164,6 +164,26 @@ class ParallelRunTest(unittest.TestCase):
         self.assertEqual(self.state()["status"], "completed")
         self.assertEqual(len(self.state()["completed"]), 2)
 
+    def test_fix_round_runs_in_the_checkout_beside_the_pipeline_with_its_own_port(self):
+        """Доработка идёт в общем checkout, пока соседи пишут в своих worktree: ей нужен
+        свой порт playwright и свой TMPDIR, иначе она проверит чужой сервер."""
+        result = self.invoke(parallel=2, mode={"alpha": "reject-fix"}, sleeps={"alpha": 0.1, "beta": 2})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.state()["status"], "completed")
+        rounds = {item["task"]: item["fix_rounds"] for item in self.state()["completed"]}
+        self.assertEqual(rounds, {"alpha": 1, "beta": 0})
+        lines = (self.base / "calls").read_text().splitlines()
+        self.assertEqual(sum(line.startswith("start alpha ") for line in lines), 2)
+        fix_port = [int(line.split()[2]) for line in lines if line.startswith("port alpha ")][1]
+        beta_port = int(next(line for line in lines if line.startswith("port beta ")).split()[2])
+        # доработка шла, пока beta ещё писал: иначе тест ничего не говорит о соседстве
+        self.assertLess(lines.index("alpha-fix1:review"), next(i for i, line in enumerate(lines)
+                                                                if line.startswith("end beta ")), lines)
+        self.assertNotIn(fix_port, {0, 5173, 5174})
+        self.assertGreaterEqual(abs(fix_port - beta_port), 2, (fix_port, beta_port))
+        self.assertTrue((self.logs / "tmp-alpha-fix1").is_dir())
+        self.assertIn("ДОРАБОТКА, раунд 1", (self.logs / "alpha-fix1-work.prompt.txt").read_text())
+
     def test_batch_authors_get_their_own_playwright_ports(self):
         """Два автора с e2e в своих worktree на 5173: второй не поднимет сервер, а с
         reuseExistingServer молча проверит код соседа."""

@@ -43,8 +43,19 @@ task = json.loads(prompt.split('\nЗадание (JSON):\n', 1)[1])
 if mode.startswith('{'):
     mode = json.loads(mode).get(task['id'], '')
 work = args[args.index('--sandbox') + 1] == 'workspace-write'
+schema = pathlib.Path(args[args.index('--output-schema') + 1]).name
+assert schema == ('schema.json' if work else 'schema-review.json'), schema
+# Раунд доработки виден по имени файла результата: plan-fix1-work.json.
+stage = '-fix1' if '-fix1-' in pathlib.Path(args[args.index('--output-last-message') + 1]).name else ''
 with pathlib.Path(os.environ['NIGHT_TEST_CALLS']).open('a') as calls:
-    calls.write(task['id'] + (':work' if work else ':review') + '\n')
+    calls.write(task['id'] + stage + (':work' if work else ':review') + '\n')
+FINDING = {'lens': 'Л5', 'where': 'plan.md:1', 'problem': 'второй экземпляр правила'}
+if work and stage:
+    assert 'ДОРАБОТКА, раунд 1' in prompt and 'второй экземпляр правила' in prompt, 'автор не получил находки'
+if not work:
+    assert 'Находки.' in prompt
+    if stage:
+        assert 'повторная приёмка' in prompt and 'второй экземпляр правила' in prompt, 'приёмщик не получил прошлые находки'
 if os.environ.get('NIGHT_TEST_DBLOG'):
     with pathlib.Path(os.environ['NIGHT_TEST_DBLOG']).open('a') as seen:
         seen.write('%s:%s=%s\n' % (task['id'], 'work' if work else 'review',
@@ -54,11 +65,11 @@ if os.environ.get('NIGHT_TEST_DBLOG'):
 if work:
     if mode == 'must-not-repeat-author':
         sys.exit(55)
-    if mode not in ('no-edit-blocked', 'no-edit-done'):
+    if mode not in ('no-edit-blocked', 'no-edit-done') and not (stage and mode == 'reject-fix-refute'):
         for name in task['outputs']:
             path = pathlib.Path(name)
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text('prepared\n')
+            path.write_text('fixed\n' if stage else 'prepared\n')
     if mode == 'delete-source':
         pathlib.Path('plan.md').unlink()
     if mode == 'mixed-blocked':
@@ -67,7 +78,7 @@ if work:
         pathlib.Path('script.sh').chmod(0o755)
         pathlib.Path('link').unlink()
         pathlib.Path('link').symlink_to('new.bin')
-    if mode in ('outside', 'outside-blocked'):
+    if mode in ('outside', 'outside-blocked') or (stage and mode == 'reject-fix-outside'):
         pathlib.Path('unrelated.md').write_text('outside\n')
     if mode == 'timeout':
         time.sleep(30)
@@ -95,8 +106,18 @@ if mode.startswith('service-') and (not work or mode == 'service-writer'):
         sys.exit(1)
 blocked = (work and mode in ('work-blocked', 'no-edit-blocked', 'mixed-blocked', 'outside-blocked')) or (
     not work and mode in ('reject', 'review-writes-blocked'))
+findings = []
+if work and stage and mode == 'reject-fix-refute':
+    blocked = True   # как aider-runner: заход без правок — blocked
+if not work and stage and mode == 'reject-fix-refute':
+    assert 'автор при доработке' in prompt and prompt.count('Что УТВЕРЖДАЕТ') == 2, 'нет обоих отчётов автора'
+if not work and (mode == 'reject-twice' or (mode in ('reject-fix', 'reject-fix-outside', 'reject-fix-refute')
+                                             and not stage)):
+    blocked, findings = True, [FINDING]
 result = {'status': 'blocked' if blocked else 'done',
           'summary': 'test result', 'evidence': ['read plan.md']}
+if not work:
+    result['findings'] = findings
 pathlib.Path(args[args.index('--output-last-message') + 1]).write_text(json.dumps(result))
 print(json.dumps({'type': 'turn.completed', 'usage': {'input_tokens': 1}}))
 '''
@@ -153,8 +174,8 @@ class PilotTest(unittest.TestCase):
         return subprocess.check_output(["git", "-C", str(self.root), *args], text=True,
                                        stderr=subprocess.DEVNULL).strip()
 
-    def invoke(self, mode="", run=True, minutes="1", previous=None, max_tasks=1):
-        command = [sys.executable, str(RUNNER), "--workspace", str(self.root), "--queue", str(self.queue)]
+    def invoke(self, mode="", run=True, minutes="1", previous=None, max_tasks=1, extra=()):
+        command = [sys.executable, str(RUNNER), "--workspace", str(self.root), "--queue", str(self.queue), *extra]
         if run:
             command += ["--run", "--run-dir", str(self.logs), "--minutes", minutes, "--max-tasks", str(max_tasks)]
         if previous:
@@ -339,6 +360,83 @@ class PilotTest(unittest.TestCase):
         journal = (self.logs / "journal.jsonl").read_text().splitlines()
         self.assertEqual([json.loads(x)["event"] for x in journal],
                          ["start", "task-start", "task-done", "finish"])
+
+    # --- Доработка по находкам приёмщика ---
+
+    def calls(self):
+        return (self.base / "calls").read_text().splitlines()
+
+    def test_rejected_work_is_fixed_by_author_and_accepted_by_a_new_reviewer(self):
+        result = self.invoke("reject-fix")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["plan:work", "plan:review", "plan-fix1:work", "plan-fix1:review"])
+        self.assertEqual(self.state()["status"], "completed")
+        self.assertEqual(self.state()["completed"][0]["fix_rounds"], 1)
+        self.assertEqual(self.git("show", "HEAD:plan.md"), "fixed")
+        self.assertFalse(self.git("status", "--porcelain"))
+        # базовая проверка + проверки обоих раундов, у каждого раунда свои логи
+        self.assertEqual((self.base / "npm-count").read_text(), "3")
+        self.assertTrue((self.logs / "plan-fix1-check-verify.stdout.log").exists())
+        rows = [json.loads(x) for x in (self.logs / "review-findings.jsonl").read_text().splitlines()]
+        self.assertEqual([(r["round"], r["status"], len(r["findings"])) for r in rows],
+                         [(0, "blocked", 1), (1, "done", 0)])
+
+    def test_findings_not_closed_after_last_round_block_with_the_findings(self):
+        result = self.invoke("reject-twice")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["plan:work", "plan:review", "plan-fix1:work", "plan-fix1:review"])
+        blocked = self.state()["blocked"][0]
+        self.assertEqual(blocked["phase"], "review-fix1")
+        self.assertIn("[Л5] plan.md:1 — второй экземпляр правила", blocked["evidence"])
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.baseline)
+        self.assertIn("второй экземпляр правила", (self.logs / "report.md").read_text())
+
+    def test_author_refuting_without_edits_goes_to_the_new_reviewer(self):
+        result = self.invoke("reject-fix-refute")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["plan:work", "plan:review", "plan-fix1:work", "plan-fix1:review"])
+        self.assertEqual(self.state()["completed"][0]["fix_rounds"], 1)
+        self.assertEqual(self.git("show", "HEAD:plan.md"), "prepared")
+
+    def test_fix_rounds_zero_keeps_the_old_behaviour(self):
+        result = self.invoke("reject-fix", extra=("--fix-rounds", "0"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["plan:work", "plan:review"])
+        self.assertEqual(self.state()["blocked"][0]["phase"], "review")
+
+    def test_rejection_without_findings_is_not_sent_back_to_the_author(self):
+        result = self.invoke("reject")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["plan:work", "plan:review"])
+        self.assertEqual(self.state()["blocked"][0]["phase"], "review")
+
+    def test_fix_leaving_the_task_bounds_blocks_and_preserves_the_work(self):
+        result = self.invoke("reject-fix-outside")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["plan:work", "plan:review", "plan-fix1:work"])
+        blocked = self.state()["blocked"][0]
+        self.assertEqual(blocked["phase"], "fix")
+        self.assertIn("вне задачи", blocked["reason"])
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.baseline)
+        self.assertFalse(self.git("status", "--porcelain"))
+        manifest = json.loads((Path(blocked["archive"]) / "manifest.json").read_text())
+        self.assertEqual(sorted(manifest), ["plan.md", "unrelated.md"])
+
+    def test_review_lenses_follow_the_touched_files_and_the_skill_headings(self):
+        spec = importlib.util.spec_from_file_location("controller_lenses", RUNNER)
+        core = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(core)
+        skills = self.root / "roo_code/skills"
+        skills.mkdir(parents=True)
+        (skills / "verify.md").write_text("### Л3. Контракт и HTTP\n### Л5. Один источник правила\n"
+                                          "### Л1. Реактивность\n### Б2. Модель ↔ миграция\n")
+        (skills / "api-contract.md").write_text("### К3. Коды ошибок\n")
+        self.assertEqual(core.review_lenses(self.root, {"roo_code/plans/x.md"}), [])
+        self.assertEqual([lens for lens, *_ in core.review_lenses(self.root, {"backend/app/x.py"})],
+                         ["Б2", "Л3", "Л5"])
+        front = core.review_lenses(self.root, {"frontend_vue/src/a.vue", "roo_code/roo-context/api/orders.md"})
+        self.assertEqual([lens for lens, *_ in front], ["Л1", "Л3", "Л5", "К3"])
+        self.assertEqual(front[-1], ("К3", "Коды ошибок", "roo_code/skills/api-contract.md"))
 
     def test_previous_log_directory_never_overwritten(self):
         self.logs.mkdir()

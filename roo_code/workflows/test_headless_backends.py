@@ -306,6 +306,23 @@ print(f'[ссылки] документов 1 · ссылок 5 · битых {b
 '''
 
 
+class ReviewSchemaTest(unittest.TestCase):
+    """У приёмщика своя схема: находки идут автору на доработку (codex-night.py)."""
+
+    def test_codex_reviewer_is_held_to_the_review_schema(self):
+        codex = backends.CodexBackend({})
+        review = codex.build("review", Path("/repo"), Path("/run"), Path("/run/r.json"))
+        work = codex.build("work", Path("/repo"), Path("/run"), Path("/run/w.json"))
+        self.assertEqual(review[review.index("--output-schema") + 1], "/run/schema-review.json")
+        self.assertEqual(work[work.index("--output-schema") + 1], "/run/schema.json")
+
+    def test_prompted_backends_ask_the_reviewer_for_findings_only(self):
+        for backend in (backends.ClaudeBackend({}), backends.ZooBackend({})):
+            with self.subTest(backend=backend.name):
+                self.assertIn('"findings"', backend.result_instruction(Path("/r.json"), "review"))
+                self.assertNotIn('"findings"', backend.result_instruction(Path("/r.json"), "work"))
+
+
 class LinkGateTest(unittest.TestCase):
     """Проверка ссылок судит разницу, а не весь файл.
 

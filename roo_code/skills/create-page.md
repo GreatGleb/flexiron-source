@@ -21,7 +21,7 @@ Build a new admin page in `frontend_vue/` based on TZ specs. **Phase-by-phase di
 3. **NEVER guess data shapes or HTTP methods** — read TZ and api-contract first
 4. **После каждой фазы — машинная приёмка** (`npm run verify`): ошибка ловится там, где сделана, а не через пять фаз
 5. **ALWAYS use existing components** — never recreate what's in `src/components/admin/`
-6. **Готово ≠ typecheck+lint.** Готово = чистый свип цикла проверок из [`verify.md`](verify.md): машинная приёмка плюс линзы Л1–Л10, ни одной новой находки
+6. **Готово ≠ typecheck+lint.** Готово = чистый свип цикла проверок из [`verify.md`](verify.md): машинная приёмка плюс линзы Л1–Л10, ни одной новой находки уровня блокер или существенная
 7. **Режим сохранения неясен** — интерактивно спросить: clean-slate (Save-batch) или quick-action (immediate). Автономно — взять решение из плана; в плане его нет → задача падает с формулировкой «в плане не задан режим сохранения», а не с угаданным вариантом
 8. **Непонятно что-либо ещё** — интерактивно спросить. Автономно — то же правило: задача падает с указанием, чего именно не хватает в плане. Догадка в автономном прогоне дороже упавшей задачи: её никто не увидит
 9. **Verify every code claim** — before stating "X exists / is used / is named Y": state the Grep or Read query, run it, show the result, then conclude. Never from logic or memory alone.

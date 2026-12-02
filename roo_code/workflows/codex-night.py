@@ -45,6 +45,69 @@ SCHEMA = {
     "required": ["status", "summary", "evidence"],
     "additionalProperties": False,
 }
+# Приёмщик отвечает ещё и находками: их получает автор на доработку. Раньше отказ
+# приёмщика выбрасывал работу целиком, хотя он почти всегда называл одну-две
+# конкретные ошибки, — половина денег ночи уходила на задачи без коммита.
+FINDING = {
+    "type": "object",
+    "properties": {"lens": {"type": "string"}, "where": {"type": "string"}, "problem": {"type": "string"}},
+    "required": ["lens", "where", "problem"],
+    "additionalProperties": False,
+}
+REVIEW_SCHEMA = {
+    **SCHEMA,
+    "properties": {**SCHEMA["properties"], "findings": {"type": "array", "items": FINDING}},
+    "required": [*SCHEMA["required"], "findings"],
+}
+
+# Линзы берутся из заголовков скилов, а не переписываются сюда: второй список линз
+# разошёлся бы с verify.md при первой же правке (Л5).
+LENS_DOCS = ("roo_code/skills/verify.md", "roo_code/skills/api-contract.md")
+LENS_HEADING = re.compile(r"^### ([ЛБК]\d+)\. (.+?)\s*$", re.M)
+# Какие линзы смотреть, решают затронутые файлы. Бэкенд — Б1–Б5 и применимые к нему
+# фронтендовые (verify.md, «Бэкенд: приёмка и линзы»), контракт — К1–К7 (api-contract.md).
+LENS_AREAS = (
+    (lambda name: name.startswith("frontend_vue/") and not name.endswith(".md"),
+     [f"Л{n}" for n in range(1, 11)]),
+    (lambda name: name.startswith("backend/"),
+     [f"Б{n}" for n in range(1, 6)] + ["Л3", "Л5", "Л9", "Л10"]),
+    (lambda name: name.startswith("roo_code/roo-context/api/")
+     or name == "roo_code/plans/orders/orders-backend-contract.md",
+     [f"К{n}" for n in range(1, 8)]),
+)
+
+
+def review_lenses(root, paths):
+    """Линзы для правки: [(номер, название, где описана)] в порядке областей."""
+    catalog = {}
+    for doc in LENS_DOCS:
+        if (root / doc).is_file():
+            for match in LENS_HEADING.finditer((root / doc).read_text(errors="replace")):
+                catalog.setdefault(match.group(1), (match.group(2), doc))
+    wanted = []
+    for applies, lenses in LENS_AREAS:
+        if any(applies(name) for name in paths):
+            wanted.extend(lens for lens in lenses if lens not in wanted)
+    return [(lens, *catalog[lens]) for lens in wanted if lens in catalog]
+
+
+FIX_EXTRA = """
+ДОРАБОТКА, раунд {round} из {rounds}. Работа по задаче уже лежит в этом checkout — не начинай
+заново и не переписывай файлы целиком. Независимый приёмщик её не принял. Устрани КАЖДУЮ находку
+ниже и только их: другие места трогай, лишь если без этого находку не закрыть. Если находка неверна —
+не подчиняйся молча: не меняй это место и в summary или evidence объясни, чем она опровергается
+(файл, строка, команда). После тебя контроллер снова прогонит проверки, а работу посмотрит новый
+приёмщик.
+Находки (линза, место, что не так):
+{findings}"""
+
+
+def finding_line(finding):
+    return f'[{finding["lens"]}] {finding["where"]} — {finding["problem"]}'
+
+
+def findings_text(findings):
+    return "".join(f"- {finding_line(f)}\n" for f in findings)
 
 
 class CommandFailed(RuntimeError):
@@ -505,9 +568,10 @@ def service_error_kind(log):
     return None
 
 
-def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env=None):
+def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env=None, stage="", extra=""):
+    """stage — метка раунда доработки в именах файлов (`-fix1`); extra — добавка к промпту."""
     suffix = "" if attempt == 1 else f"-retry-{attempt}"
-    prefix = run_dir / f'{task["id"]}-{role}{suffix}'
+    prefix = run_dir / f'{task["id"]}{stage}-{role}{suffix}'
     result_path = prefix.with_suffix(".json")
     instruction = (
         "Ты запущен скриптом в автономном режиме. Прочитай ROO.md, "
@@ -540,22 +604,42 @@ def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env
         if len(diff) > DIFF_LIMIT:
             diff = diff[:DIFF_LIMIT] + f"\n… дифф обрезан на {DIFF_LIMIT} символах, полностью — git diff HEAD\n"
         instruction += "\n=== Дифф работы (git diff HEAD) ===\n" + diff + "\n"
-        logs = sorted(run_dir.glob(f'{task["id"]}-check*.stdout.log'))
+        logs = sorted(run_dir.glob(f'{task["id"]}{stage}-check*.stdout.log'))
         instruction += "\n=== Хвосты машинных проверок ===\n"
         for log in logs:
             tail = log.read_text(errors="replace")[-LOG_TAIL_LIMIT:]
             instruction += f"--- {log.name} ---\n{tail}\n"
-        full = sorted(run_dir.glob(f'{task["id"]}-check*.log'))
+        full = sorted(run_dir.glob(f'{task["id"]}{stage}-check*.log'))
         instruction += "Полные логи (включая stderr): " + ", ".join(str(p) for p in full) + "\n"
+        lenses = review_lenses(root, changed(root))
+        if lenses:
+            # Общий промпт «проверь всё» давал общий же отказ. Линза — направление поиска:
+            # приёмщик идёт по диффу каждой, и находка приходит с её номером.
+            instruction += ("\n=== Линзы этой правки (выбраны по затронутым файлам) ===\n"
+                            "Пройди по диффу КАЖДУЮ; что ищет линза — в указанном файле под её "
+                            "заголовком.\n")
+            instruction += "".join(f"  {lens} — {title} ({doc})\n" for lens, title, doc in lenses)
+        instruction += (
+            "\nНаходки. Всё, из-за чего работу нельзя принять, — в findings, по одной на дефект: "
+            "lens — номер линзы из списка выше, «критерий N» для невыполненного критерия задачи "
+            "или «ссылки»; where — файл:строка или файл и токен в бэктиках; problem — что не так "
+            "и как должно быть, так, чтобы автор починил без тебя. Только с доказательством из "
+            "диффа, логов или исходников; стиль и то, чего задача не требует, — не находки. "
+            "Находки уйдут автору на доработку, после неё работу проверит новый приёмщик. "
+            "status=blocked без находок — только когда доработка не поможет (нужно решение "
+            "владельца, задача противоречива); при status=done findings пуст.\n")
+        # После доработки — оба отчёта: мутации и коды возврата первого захода в отчёте
+        # доработки не повторяются, а без них повторный приёмщик бракует за «не подтверждено».
+        claims = [run_dir / f'{task["id"]}-work.json'] + ([run_dir / f'{task["id"]}{stage}-work.json'] if stage else [])
         # Отчёт автора кладётся целиком. Без него инструкция «не доверяй выводу автора»
         # бессмысленна: доверять или не доверять нечему, вывод до проверяющего не
         # доходил вовсе. Замер 2026-09-26: две задачи из четырёх забракованы именно
         # так — «мутация не подтверждена, отчёт автора мне не передан», при том что
         # правка по содержанию была верна. Это ЗАЯВЛЕНИЯ, а не доказательства:
         # проверяются по диффу и логам контроллера, которые лежат выше.
-        work_path = run_dir / f'{task["id"]}-work.json'
-        if work_path.is_file():
-            instruction += ("\n=== Что УТВЕРЖДАЕТ автор (непроверенные заявления) ===\n"
+        for work_path in (path for path in claims if path.is_file()):
+            heading = "автор при доработке" if "-fix" in work_path.name else "автор"
+            instruction += (f"\n=== Что УТВЕРЖДАЕТ {heading} (непроверенные заявления) ===\n"
                             + work_path.read_text()[:DIFF_LIMIT] + "\n"
                             "Заявление автора само по себе ничего не доказывает. Если критерий "
                             "требует того, что видно только из его прогона (мутация, код возврата, "
@@ -641,13 +725,22 @@ def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env
         instruction += (
             f"Временные файлы — только в `$TMPDIR` (`{env['TMPDIR']}`, уже в окружении), не в "
             "`/tmp`: одноимённый файл соседа затрёт твой.\n")
+    instruction += extra
     backend = backends[role]
-    instruction += backend.result_instruction(result_path)
+    instruction += backend.result_instruction(result_path, role)
     prompt = instruction + "\nЗадание (JSON):\n" + json.dumps(task, ensure_ascii=False, indent=2)
     prefix.with_suffix(".prompt.txt").write_text(prompt)
     execute(backend.build(role, root, run_dir, result_path), root, prefix, deadline, prompt, env=env)
     backend.finalize(role, prefix, result_path)
     result = json.loads(result_path.read_text())
+    if role == "review":
+        # Находки обязательны только у Codex (его держит схема). Приёмщик на другом
+        # бэкенде, забывший поле, не бракует работу — он просто не даёт доработки.
+        findings = result.pop("findings", [])
+        if (not isinstance(findings, list)
+                or not all(isinstance(f, dict) and set(f) == {"lens", "where", "problem"}
+                           and all(isinstance(v, str) and v.strip() for v in f.values()) for f in findings)):
+            raise RuntimeError(f"{task['id']} / {role}: находки не по схеме: {findings}")
     if (set(result) != {"status", "summary", "evidence"}
             or result["status"] not in ("done", "blocked")
             or not isinstance(result["summary"], str) or not result["summary"].strip()
@@ -663,26 +756,30 @@ def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env
         # решённой и больше не предлагает её оператору. Строку ставит обёртка исполнителя
         # по своему списку ошибок, а не модель: подделать её ответом нельзя.
         raise CommandFailed(f'{result["summary"]} (задача {task["id"]}, роль {role})')
+    if role == "review":
+        # Находки при «принято» — заметки, а не дефекты: держать по ним задачу нечего.
+        result["findings"] = findings if result["status"] == "blocked" else []
     return result
 
 
-def ask_agent(root, backends, task, role, run_dir, deadline, env=None):
+def ask_agent(root, backends, task, role, run_dir, deadline, env=None, stage="", extra=""):
     # A review has no write effects and can safely start a fresh session after
     # a recognized service failure. Never replay the author or alter access settings.
     before_git, before_files = git_state(root), file_snapshot(root)
+    name = f'{task["id"]}{stage}-{role}'
     for attempt in (1, 2):
         try:
-            result = ask_agent_once(root, backends, task, role, run_dir, deadline, attempt, env)
+            result = ask_agent_once(root, backends, task, role, run_dir, deadline, attempt, env, stage, extra)
             if attempt == 2:
-                first_result = run_dir / f'{task["id"]}-{role}.json'
+                first_result = run_dir / f'{name}.json'
                 if first_result.exists():
-                    first_result.rename(run_dir / f'{task["id"]}-{role}-failed-1.json')
-                shutil.copyfile(run_dir / f'{task["id"]}-{role}-retry-2.json',
+                    first_result.rename(run_dir / f'{name}-failed-1.json')
+                shutil.copyfile(run_dir / f'{name}-retry-2.json',
                                 first_result)
             return result
         except (CommandFailed, ValueError) as error:
             suffix = "" if attempt == 1 else "-retry-2"
-            prefix = run_dir / f'{task["id"]}-{role}{suffix}'
+            prefix = run_dir / f'{name}{suffix}'
             if isinstance(error, CommandFailed):
                 kind = (service_error_kind(prefix.with_suffix(".stdout.log"))
                         if backends[role].supports_service_retry else None)
@@ -707,10 +804,11 @@ def ask_agent(root, backends, task, role, run_dir, deadline, env=None):
                 os.fsync(stream.fileno())
             if attempt == 2:
                 result = {"status": "blocked", "summary": f"Сервис проверки недоступен после двух попыток: {kind}",
-                          "evidence": [str(run_dir / "service-retries.jsonl"), event["log"]]}
-                first_result = run_dir / f'{task["id"]}-{role}.json'
+                          "evidence": [str(run_dir / "service-retries.jsonl"), event["log"]],
+                          "findings": []}
+                first_result = run_dir / f'{name}.json'
                 if first_result.exists():
-                    first_result.rename(run_dir / f'{task["id"]}-{role}-failed-1.json')
+                    first_result.rename(run_dir / f'{name}-failed-1.json')
                 first_result.write_text(json.dumps(result, ensure_ascii=False, indent=2))
                 return result
             if deadline - time.monotonic() <= 2:
@@ -719,7 +817,7 @@ def ask_agent(root, backends, task, role, run_dir, deadline, env=None):
 
 
 def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous=None,
-        token_budget=None, parallel=1, databases=None, finish_minutes=0):
+        token_budget=None, parallel=1, databases=None, finish_minutes=0, fix_rounds=1):
     if run_dir.is_relative_to(root):
         raise ValueError("Каталог результатов должен находиться вне checkout")
     # Never reuse a directory: even a stopped run remains intact.
@@ -731,6 +829,7 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
         {role: {"backend": backends[role].name, **backends[role].options} for role in ROLES},
         ensure_ascii=False, indent=2))
     (run_dir / "schema.json").write_text(json.dumps(SCHEMA))
+    (run_dir / "schema-review.json").write_text(json.dumps(REVIEW_SCHEMA))
     (run_dir / "queue.json").write_text(json.dumps(queue, ensure_ascii=False, indent=2))
     state = {"status": "running", "tokens": 0, "token_budget": token_budget,
              "baseline": git(root, "rev-parse", "HEAD").strip(),
@@ -849,6 +948,7 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
             return deps[task["id"]] & {x["task"] for key in ("blocked", "waiting") for x in state[key]}
 
         writing = set()   # id авторов конвейера, которые ещё пишут
+        ports = {}        # порты playwright занятых авторов, включая автора доработки
 
         def budget_allows():
             # Потолок проверяется перед каждым автором: внутри задачи прерывать нечего —
@@ -915,6 +1015,68 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                 # здесь держало бы остановку до конца приёмки.
                 reviewer.shutdown(wait=False)
 
+        def note_findings(task, rnd, review):
+            """Журнал вердиктов по линзам: по нему видно, какие линзы ловят и чинится ли пойманное."""
+            with (run_dir / "review-findings.jsonl").open("a") as stream:
+                stream.write(json.dumps({"time": time.time(), "task": task["id"], "round": rnd,
+                                         "status": review["status"], "summary": review["summary"],
+                                         "findings": review["findings"]}, ensure_ascii=False) + "\n")
+
+        def fix(task, rnd, findings, expected_git, between):
+            """Раунд доработки: автор чинит названное приёмщиком прямо в checkout.
+
+            Возвращает результат-брак или None, если правка готова к проверкам. Границы те же,
+            что у первого захода: Git не трогать, вне outputs — брак задачи. Перенумерованные
+            контроллером документы лежат вне outputs, поэтому сравнивается снимок, а не
+            список изменённых путей.
+            """
+            stage = f"-fix{rnd}"
+            before = file_snapshot(root)
+            env = dict(databases.env_for(task["id"]))
+            if parallel > 1:
+                # Рядом пишут авторы конвейера: свой порт playwright и свой TMPDIR, как у них.
+                port = author_ports(1, taken={p + d for p in ports.values() for d in (-1, 0, 1)})[0]
+                ports[task["id"] + stage] = port
+                temp = run_dir / f'tmp-{task["id"]}{stage}'
+                temp.mkdir(exist_ok=True)
+                env.update(PW_PORT=str(port), TMPDIR=str(temp))
+            extra = FIX_EXTRA.format(round=rnd, rounds=fix_rounds, findings=findings_text(findings))
+            # Его лог дописывается, пока конвейер считает потолок: как у пишущих авторов,
+            # расход засчитается, когда он закончит (spent_tokens, unfinished).
+            writing.add(task["id"] + stage)
+            try:
+                work = while_waiting(lambda: ask_agent(root, backends, task, "work", run_dir, deadline,
+                                                       env or None, stage, extra), between)
+            except CommandFailed:
+                raise   # отказ среды — остановка ночи, как у первого захода
+            except (RuntimeError, ValueError) as error:
+                work = {"status": "blocked", "summary": f"Ответ автора доработки непригоден: {error}"[:500],
+                        "evidence": [str(run_dir / f'{task["id"]}{stage}-work.stdout.log')]}
+            finally:
+                ports.pop(task["id"] + stage, None)
+                writing.discard(task["id"] + stage)
+            if git_state(root) != expected_git:
+                raise RuntimeError("Исполнитель доработки изменил Git")
+            after = file_snapshot(root)
+            outside = sorted(name for name in set(before) | set(after) if name not in task["outputs"]
+                             and before.get(name, "unchanged") != after.get(name, "unchanged"))
+            if outside:
+                return {"status": "blocked",
+                        "summary": f'Доработка изменила файлы вне задачи: {outside}'[:500],
+                        "evidence": [str(run_dir / f'{task["id"]}{stage}-work.stdout.log'),
+                                     f'Разрешено было: {sorted(task["outputs"])}']}
+            if work["status"] == "blocked" and after == before:
+                # Ни одной правки — это возражение, а не брак: aider-runner ставит blocked
+                # любому заходу без правок («не изменил ни одного файла из outputs»), даже
+                # когда автор по FIX_EXTRA опроверг находку. Судит новый приёмщик — его
+                # объяснение лежит в отчёте доработки. Отказ провайдера сюда не доходит:
+                # это CommandFailed, остановка ночи.
+                return None
+            if work["status"] == "blocked":
+                return {**work, "evidence": [*work["evidence"], "Находки приёмщика:",
+                                             *map(finding_line, findings)]}
+            return None
+
         def accept(task, work, expected_git, links_before, patch=None, between=None):
             """После автора: применить, проверить, отдать приёмщику, закоммитить или забраковать."""
             if patch is not None and work["status"] != "blocked":
@@ -960,58 +1122,99 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
             # права трогать чужие документы, а держать в голове тысячи ссылок не может
             # никто. Молча правятся только дословно переехавшие строки; изменившиеся
             # уходят списком проверяющему — они могли стать ложью по существу.
-            renumbered, eyes = refs_shift.renumber(root)
-            if renumbered or eyes:
-                (run_dir / f'{task["id"]}-refs.json').write_text(json.dumps(
-                    {"перенумеровано": renumbered, "требуют_глаз": eyes}, ensure_ascii=False, indent=2))
-            touched = set(task["outputs"]) | {item["документ"] for item in renumbered}
-            if retry and task["id"] == retry["current"]:
-                touched |= carried_refs
-            if changed(root) - touched:
-                raise RuntimeError("Перенумерация ссылок вышла за пределы задачи и своих правок")
-            before_review = git(root, "diff", "HEAD")
-            files_before = file_snapshot(root)
-            check_failure = None
-            try:
-                execute(["npm", "run", "verify"], root / "frontend_vue", run_dir / f'{task["id"]}-check-verify', deadline)
-                execute_checks(root, task.get("checks", []), run_dir / f'{task["id"]}-check-extra', deadline,
-                               env=databases.env_for(task["id"]))
-                for n, doc in enumerate(link_documents(task)):
-                    if doc not in links_before:
-                        continue
-                    after = link_report(root, doc, run_dir / f'{task["id"]}-check-links-{n}', deadline)
-                    if after > links_before[doc]:
-                        raise CommandFailed(f"{doc}: битых ссылок стало больше — было "
-                                            f"{links_before[doc]}, стало {after}; см. "
-                                            f'{task["id"]}-check-links-{n}')
-            except CommandFailed as exc:
-                check_failure = {"summary": str(exc), "evidence": [str(p) for p in
-                                 sorted(run_dir.glob(f'{task["id"]}-check*.log'))]}
-            if git_state(root) != expected_git or file_snapshot(root) != files_before:
-                raise RuntimeError("Машинная проверка изменила проверенные файлы")
-            if check_failure:
-                block(task, "checks", check_failure, expected_git)
-                databases.release(task["id"])
-                state["current"] = None
-                return
-            try:
-                review = while_waiting(lambda: ask_agent(root, backends, task, "review", run_dir, deadline,
-                                                         databases.env_for(task["id"])), between)
-            except CommandFailed:
-                raise
-            except (RuntimeError, ValueError) as error:
-                # Ответ приёмщика, которым нельзя пользоваться (не JSON, не по схеме), —
-                # брак ОДНОЙ задачи, как у автора: ночь 2026-09-27-0224 простояла с 05:27
-                # до утра из-за одного такого ответа. Изменённый приёмщиком checkout
-                # по-прежнему останавливает прогон — проверка ниже.
-                review = {"status": "blocked",
-                          "summary": f"Ответ приёмщика непригоден: {error}"[:500],
-                          "evidence": [str(run_dir / f'{task["id"]}-review.stdout.log')]}
-            if (git_state(root) != expected_git or git(root, "diff", "HEAD") != before_review
-                    or file_snapshot(root) != files_before):
-                raise RuntimeError("Проверяющий изменил checkout")
+            carried = carried_refs if retry and task["id"] == retry["current"] else set()
+            renumbered_all = []
+            review, reviewed = None, 0   # reviewed — раунд последней приёмки
+            for rnd in range(fix_rounds + 1):
+                stage = f"-fix{rnd}" if rnd else ""
+                if rnd:
+                    # Отказ приёмщика с находками — не конец задачи: автор чинит названное
+                    # в том же checkout, затем проверки и НОВЫЙ приёмщик. Без находок или
+                    # на последнем раунде — брак, как раньше.
+                    if not review["findings"] or not budget_allows():
+                        break
+                    failed = fix(task, rnd, review["findings"], expected_git, between)
+                    if failed:
+                        block(task, "fix", failed, expected_git)
+                        databases.release(task["id"])
+                        state["current"] = None
+                        return
+                # Ссылки документов на сдвинутые строки чинит контроллер: автор не имеет
+                # права трогать чужие документы, а держать в голове тысячи ссылок не может
+                # никто. Молча правятся только дословно переехавшие строки; изменившиеся
+                # уходят списком проверяющему — они могли стать ложью по существу.
+                # После доработки — заново: строка, перенумерованная в прошлом раунде, уже
+                # отличается от HEAD и второй раз не сдвигается (refs_shift.authored_lines).
+                renumbered, eyes = refs_shift.renumber(root)
+                renumbered_all += [item for item in renumbered if item not in renumbered_all]
+                if renumbered_all or eyes:
+                    (run_dir / f'{task["id"]}-refs.json').write_text(json.dumps(
+                        {"перенумеровано": renumbered_all, "требуют_глаз": eyes}, ensure_ascii=False, indent=2))
+                touched = set(task["outputs"]) | {item["документ"] for item in renumbered_all} | carried
+                if changed(root) - touched:
+                    raise RuntimeError("Перенумерация ссылок вышла за пределы задачи и своих правок")
+                before_review = git(root, "diff", "HEAD")
+                files_before = file_snapshot(root)
+                check_failure = None
+                try:
+                    execute(["npm", "run", "verify"], root / "frontend_vue",
+                            run_dir / f'{task["id"]}{stage}-check-verify', deadline)
+                    execute_checks(root, task.get("checks", []), run_dir / f'{task["id"]}{stage}-check-extra',
+                                   deadline, env=databases.env_for(task["id"]))
+                    for n, doc in enumerate(link_documents(task)):
+                        if doc not in links_before:
+                            continue
+                        after = link_report(root, doc, run_dir / f'{task["id"]}{stage}-check-links-{n}', deadline)
+                        if after > links_before[doc]:
+                            raise CommandFailed(f"{doc}: битых ссылок стало больше — было "
+                                                f"{links_before[doc]}, стало {after}; см. "
+                                                f'{task["id"]}{stage}-check-links-{n}')
+                except CommandFailed as exc:
+                    check_failure = {"summary": str(exc), "evidence": [str(p) for p in
+                                     sorted(run_dir.glob(f'{task["id"]}{stage}-check*.log'))]}
+                if git_state(root) != expected_git or file_snapshot(root) != files_before:
+                    raise RuntimeError("Машинная проверка изменила проверенные файлы")
+                if check_failure:
+                    block(task, f"checks{stage}", check_failure, expected_git)
+                    databases.release(task["id"])
+                    state["current"] = None
+                    return
+                extra = ""
+                if rnd:
+                    # Повторный приёмщик — свежий, но не слепой: прошлые находки ему
+                    # список того, что обязано быть закрыто.
+                    extra = ("\nЭто повторная приёмка после доработки. Прошлый приёмщик не принял "
+                             "работу с находками ниже. По каждой проверь, закрыта ли она; незакрытую "
+                             "верни в findings с той же линзой. Если автор опроверг находку в своём "
+                             "отчёте — суди по доказательствам, а не по тому, кто прав.\n"
+                             + findings_text(review["findings"]))
+                try:
+                    review = while_waiting(lambda: ask_agent(root, backends, task, "review", run_dir, deadline,
+                                                             databases.env_for(task["id"]), stage, extra), between)
+                except CommandFailed:
+                    raise
+                except (RuntimeError, ValueError) as error:
+                    # Ответ приёмщика, которым нельзя пользоваться (не JSON, не по схеме), —
+                    # брак ОДНОЙ задачи, как у автора: ночь 2026-09-27-0224 простояла с 05:27
+                    # до утра из-за одного такого ответа. Изменённый приёмщиком checkout
+                    # по-прежнему останавливает прогон — проверка ниже.
+                    review = {"status": "blocked",
+                              "summary": f"Ответ приёмщика непригоден: {error}"[:500],
+                              "evidence": [str(run_dir / f'{task["id"]}{stage}-review.stdout.log')],
+                              "findings": []}
+                if (git_state(root) != expected_git or git(root, "diff", "HEAD") != before_review
+                        or file_snapshot(root) != files_before):
+                    raise RuntimeError("Проверяющий изменил checkout")
+                review.setdefault("findings", [])
+                reviewed = rnd
+                note_findings(task, rnd, review)
+                if review["status"] == "done":
+                    break
             if review["status"] == "blocked":
-                block(task, "review", review, expected_git)
+                block(task, f"review-fix{reviewed}" if reviewed else "review",
+                      {**review, "evidence": [*review["evidence"],
+                                              *map(finding_line, review["findings"])]},
+                      expected_git)
                 databases.release(task["id"])
                 state["current"] = None
                 return
@@ -1023,7 +1226,8 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
             if (git(root, "rev-parse", "HEAD^{tree}").strip() != expected_tree or changed(root)
                     or git(root, "branch", "--show-current") != expected_git[1]):
                 raise RuntimeError("Коммит или hook изменил проверенное дерево; результат не принят")
-            state["completed"].append({"task": task["id"], "commit": git(root, "rev-parse", "HEAD").strip()})
+            state["completed"].append({"task": task["id"], "commit": git(root, "rev-parse", "HEAD").strip(),
+                                       "fix_rounds": reviewed})
             databases.release(task["id"])
             save("task-done")
             if changed(root):
@@ -1081,7 +1285,7 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
             # Инварианты прежние: Git и checkout меняет только главный поток, коммит — по
             # одной задаче, авторы в своих worktree.
             # accepting — задача на проверках и приёмке: её файлы заняты, как у пишущих.
-            running, finished, ports, accepting = {}, [], {}, []
+            running, finished, accepting = {}, [], []
             pool = pools[0] = concurrent.futures.ThreadPoolExecutor(max_workers=parallel)
 
             def in_flight():
@@ -1216,6 +1420,8 @@ def main():
     parser.add_argument("--finish-minutes", type=float, default=0,
                         help="Запас сверх --minutes начатым задачам на доделку; 0 — обрыв на сроке")
     parser.add_argument("--max-tasks", type=int)
+    parser.add_argument("--fix-rounds", type=int, default=1,
+                        help="Сколько раз автор дорабатывает задачу по находкам приёмщика; 0 — отказ сразу брак")
     parser.add_argument("--retry-review", type=Path, help="Каталог остановленного прогона: повторить проверки и приёмку сохранённой работы")
     args = parser.parse_args()
     root = args.workspace.resolve()
@@ -1231,6 +1437,8 @@ def main():
         parser.error("Для --run обязательны --run-dir, положительные --minutes и --max-tasks")
     if not math.isfinite(args.finish_minutes) or args.finish_minutes < 0:
         parser.error("--finish-minutes — неотрицательное число")
+    if args.fix_rounds < 0:
+        parser.error("--fix-rounds — неотрицательное число")
     # Shared git directory lock prevents two controllers using the same repository.
     common = Path(git(root, "rev-parse", "--git-common-dir").strip())
     common = (root / common).resolve()
@@ -1250,7 +1458,8 @@ def main():
         retry = retry_checkpoint(root, queue, previous) if previous else None
         preflight(root, queue, backends, retry)
         return run(root, queue, backends, args.run_dir.resolve(), args.minutes, args.max_tasks,
-                   retry, previous, args.token_budget, args.parallel, databases, args.finish_minutes)
+                   retry, previous, args.token_budget, args.parallel, databases, args.finish_minutes,
+                   args.fix_rounds)
 
 
 if __name__ == "__main__":
