@@ -33,6 +33,21 @@ SCHEMA_INSTRUCTION = (
     '"evidence": ["<строка>", ...]}. '
     "evidence — всегда массив строк, даже если доказательство одно; при status=done он непустой.\n"
 )
+# У приёмщика в ответе ещё и находки: по ним автор дорабатывает задачу (codex-night.py,
+# раунд доработки), поэтому каждая — с линзой, местом и тем, что не так.
+REVIEW_SCHEMA_INSTRUCTION = (
+    "Верни ровно один JSON-объект: "
+    '{"status": "done" | "blocked", "summary": "<строка, одно предложение>", '
+    '"evidence": ["<строка>", ...], '
+    '"findings": [{"lens": "<линза>", "where": "<файл:строка или файл + токен>", '
+    '"problem": "<что не так и как должно быть>"}, ...]}. '
+    "evidence — всегда массив строк, при status=done непустой; findings — всегда массив, "
+    "при status=done пустой.\n"
+)
+
+
+def schema_instruction(role):
+    return REVIEW_SCHEMA_INSTRUCTION if role == "review" else SCHEMA_INSTRUCTION
 
 
 # Отказ провайдера, который повторится у следующей задачи слово в слово: кончились
@@ -102,7 +117,7 @@ class Backend:
         """Поднять ValueError, если бэкенд не может работать. Зовётся из preflight."""
         raise NotImplementedError
 
-    def result_instruction(self, result_path):
+    def result_instruction(self, result_path, role="work"):
         """Добавка к промпту, если результат не забирается командой автоматически."""
         return ""
 
@@ -135,7 +150,7 @@ class CodexBackend(Backend):
     def build(self, role, root, run_dir, result_path):
         return [self.binary, "-a", "never", "exec", "--sandbox",
                 "read-only" if role == "review" else "workspace-write", "--json",
-                "--output-schema", str(run_dir / "schema.json"),
+                "--output-schema", str(run_dir / ("schema-review.json" if role == "review" else "schema.json")),
                 "--output-last-message", str(result_path), "-"]
 
 
@@ -174,8 +189,8 @@ class ClaudeBackend(Backend):
         if not shutil.which(self.binary):
             raise ValueError(f"Claude Code CLI не найден: {self.binary}")
 
-    def result_instruction(self, result_path):
-        return SCHEMA_INSTRUCTION + "Это твой последний вывод: ни пояснений вокруг, ни разметки.\n"
+    def result_instruction(self, result_path, role="work"):
+        return schema_instruction(role) + "Это твой последний вывод: ни пояснений вокруг, ни разметки.\n"
 
     def build(self, role, root, run_dir, result_path):
         argv = [self.binary, "--print", "--output-format", "json", "--add-dir", str(root)]
@@ -251,8 +266,8 @@ class ZooBackend(Backend):
             raise ValueError(f"Сокет Zoo Code недоступен: {self.socket}. "
                              "VS Code должен быть запущен с ROO_CODE_IPC_SOCKET_PATH")
 
-    def result_instruction(self, result_path):
-        return SCHEMA_INSTRUCTION + "Отдай его через attempt_completion, без текста вокруг.\n"
+    def result_instruction(self, result_path, role="work"):
+        return schema_instruction(role) + "Отдай его через attempt_completion, без текста вокруг.\n"
 
     def build(self, role, root, run_dir, result_path):
         argv = [self.options.get("node", "node"), str(HERE / "zoo-ipc-client.mjs"),
@@ -290,7 +305,7 @@ class AiderBackend(Backend):
         if env_file and not Path(env_file).expanduser().is_file():
             raise ValueError(f"Файл ключей aider не найден: {env_file}")
 
-    def result_instruction(self, result_path):
+    def result_instruction(self, result_path, role="work"):
         return ("Ты работаешь через aider. JSON-результат не пиши — его соберёт обёртка по "
                 "изменённым файлам. Править можно только файлы, открытые тебе для правки (outputs "
                 "задания). Нужен другой файл — назови его путь в ответе, и он откроется для чтения. "

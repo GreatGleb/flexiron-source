@@ -306,6 +306,23 @@ print(f'[ссылки] документов 1 · ссылок 5 · битых {b
 '''
 
 
+class ReviewSchemaTest(unittest.TestCase):
+    """У приёмщика своя схема: находки идут автору на доработку (codex-night.py)."""
+
+    def test_codex_reviewer_is_held_to_the_review_schema(self):
+        codex = backends.CodexBackend({})
+        review = codex.build("review", Path("/repo"), Path("/run"), Path("/run/r.json"))
+        work = codex.build("work", Path("/repo"), Path("/run"), Path("/run/w.json"))
+        self.assertEqual(review[review.index("--output-schema") + 1], "/run/schema-review.json")
+        self.assertEqual(work[work.index("--output-schema") + 1], "/run/schema.json")
+
+    def test_prompted_backends_ask_the_reviewer_for_findings_only(self):
+        for backend in (backends.ClaudeBackend({}), backends.ZooBackend({})):
+            with self.subTest(backend=backend.name):
+                self.assertIn('"findings"', backend.result_instruction(Path("/r.json"), "review"))
+                self.assertNotIn('"findings"', backend.result_instruction(Path("/r.json"), "work"))
+
+
 class LinkGateTest(unittest.TestCase):
     """Проверка ссылок судит разницу, а не весь файл.
 
@@ -954,6 +971,26 @@ class DeepseekCostTest(unittest.TestCase):
         self.assertEqual(tariff.next_change(at("2026-09-28T04:10:00+00:00")), at("2026-09-28T06:00:00+00:00"))
         # Пятница после пика — следующий пик в понедельник.
         self.assertEqual(tariff.next_change(at("2026-10-02T11:00:00+00:00")), at("2026-10-05T01:00:00+00:00"))
+
+    def test_china_holidays_are_off_peak_by_beijing_date(self):
+        """Праздники КНР дешёвые целиком; день — пекинский, а не UTC и не вильнюсский."""
+        peak = lambda at: tariff.peak(datetime.fromisoformat(at))
+        # 2027-02-08 — понедельник Весеннего праздника, 2027-06-09 — среда Дуаньу.
+        for at in ("2027-02-08T02:00:00+00:00", "2027-02-08T07:00:00+00:00", "2027-06-09T09:59:59+00:00",
+                   "2027-10-01T01:00:00+00:00"):
+            self.assertFalse(peak(at), at)
+        # Соседние будни остаются пиковыми: 2027-06-08 и 2027-06-10, 2027-02-15 после праздника.
+        for at in ("2027-06-08T07:00:00+00:00", "2027-06-10T02:00:00+00:00", "2027-02-15T01:00:00+00:00"):
+            self.assertTrue(peak(at), at)
+        # Тот же момент, записанный по Вильнюсу, — тот же ответ: сравнение идёт по Пекину.
+        self.assertFalse(peak("2027-06-09T10:00:00+03:00"))
+        # Рабочее воскресенье 2027-01-31 — выходной по тарифу («Monday through Friday»).
+        self.assertFalse(peak("2027-01-31T02:00:00+00:00"))
+
+    def test_next_change_crosses_the_spring_festival(self):
+        at = lambda text: datetime.fromisoformat(text)
+        # Четверг 2027-02-04 после пика — следующий пик в понедельник 2027-02-15, через 11 дней.
+        self.assertEqual(tariff.next_change(at("2027-02-04T11:00:00+00:00")), at("2027-02-15T01:00:00+00:00"))
 
     def test_mode_file_missing_means_no_night_and_garbage_means_pause(self):
         with tempfile.TemporaryDirectory() as folder:
