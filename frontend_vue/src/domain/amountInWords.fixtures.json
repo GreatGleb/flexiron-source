@@ -1,0 +1,134 @@
+[
+  {
+    "amount": "0",
+    "currency": "EUR",
+    "lt": "nulis eurų 00 ct",
+    "en": "zero euro and 00 cents"
+  },
+  {
+    "amount": "0.01",
+    "currency": "EUR",
+    "lt": "nulis eurų 01 ct",
+    "en": "zero euro and 01 cents"
+  },
+  {
+    "amount": "1",
+    "currency": "EUR",
+    "lt": "vienas euras 00 ct",
+    "en": "one euro and 00 cents"
+  },
+  {
+    "amount": "2",
+    "currency": "EUR",
+    "lt": "du eurai 00 ct",
+    "en": "two euro and 00 cents"
+  },
+  {
+    "amount": "10",
+    "currency": "EUR",
+    "lt": "dešimt eurų 00 ct",
+    "en": "ten euro and 00 cents"
+  },
+  {
+    "amount": "11",
+    "currency": "EUR",
+    "lt": "vienuolika eurų 00 ct",
+    "en": "eleven euro and 00 cents"
+  },
+  {
+    "amount": "19",
+    "currency": "EUR",
+    "lt": "devyniolika eurų 00 ct",
+    "en": "nineteen euro and 00 cents"
+  },
+  {
+    "amount": "20",
+    "currency": "EUR",
+    "lt": "dvidešimt eurų 00 ct",
+    "en": "twenty euro and 00 cents"
+  },
+  {
+    "amount": "21",
+    "currency": "EUR",
+    "lt": "dvidešimt vienas euras 00 ct",
+    "en": "twenty-one euro and 00 cents"
+  },
+  {
+    "amount": "100",
+    "currency": "EUR",
+    "lt": "šimtas eurų 00 ct",
+    "en": "one hundred euro and 00 cents"
+  },
+  {
+    "amount": "101",
+    "currency": "EUR",
+    "lt": "šimtas vienas euras 00 ct",
+    "en": "one hundred one euro and 00 cents"
+  },
+  {
+    "amount": "111",
+    "currency": "EUR",
+    "lt": "šimtas vienuolika eurų 00 ct",
+    "en": "one hundred eleven euro and 00 cents"
+  },
+  {
+    "amount": "1000",
+    "currency": "EUR",
+    "lt": "tūkstantis eurų 00 ct",
+    "en": "one thousand euro and 00 cents"
+  },
+  {
+    "amount": "1001",
+    "currency": "EUR",
+    "lt": "vienas tūkstantis vienas euras 00 ct",
+    "en": "one thousand one euro and 00 cents"
+  },
+  {
+    "amount": "21000",
+    "currency": "EUR",
+    "lt": "dvidešimt vienas tūkstantis eurų 00 ct",
+    "en": "twenty-one thousand euro and 00 cents"
+  },
+  {
+    "amount": "1000000",
+    "currency": "EUR",
+    "lt": "vienas milijonas eurų 00 ct",
+    "en": "one million euro and 00 cents"
+  },
+  {
+    "amount": "1234567.89",
+    "currency": "EUR",
+    "lt": "vienas milijonas du šimtai trisdešimt keturi tūkstančiai penki šimtai šešiasdešimt septyni eurai 89 ct",
+    "en": "one million two hundred thirty-four thousand five hundred sixty-seven euro and 89 cents"
+  },
+  {
+    "amount": "5.1",
+    "currency": "EUR",
+    "lt": "penki eurai 10 ct",
+    "en": "five euro and 10 cents"
+  },
+  {
+    "amount": "22",
+    "currency": "EUR",
+    "lt": "dvidešimt du eurai 00 ct",
+    "en": "twenty-two euro and 00 cents"
+  },
+  {
+    "amount": "1",
+    "currency": "USD",
+    "lt": "vienas USD 00/100",
+    "en": "one USD 00/100"
+  },
+  {
+    "amount": "12000",
+    "currency": "EUR",
+    "lt": "dvylika tūkstančių eurų 00 ct",
+    "en": "twelve thousand euro and 00 cents"
+  },
+  {
+    "amount": "2000",
+    "currency": "EUR",
+    "lt": "du tūkstančiai eurų 00 ct",
+    "en": "two thousand euro and 00 cents"
+  }
+]
