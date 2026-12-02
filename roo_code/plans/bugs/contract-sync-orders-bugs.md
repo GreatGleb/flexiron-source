@@ -98,7 +98,7 @@ await deleteOrder(id)
 вовсе: `useOrders.ts` берёт из `getOrders` только `OrderListItem`
 (`frontend_vue/src/composables/useOrders.ts:33-35`), а в `OrderListItem` поля `version` нет
 (`frontend_vue/src/types/order.ts:17-38`). §3 контракта домена требует версию на каждой мутации
-(`roo_code/plans/orders/orders-backend-contract.md:97`), и удаление — сильнейшая из них.
+(`roo_code/plans/orders/orders-backend-contract.md:105`), и удаление — сильнейшая из них.
 
 ### Expected
 
@@ -161,7 +161,7 @@ grep -c "reserveOnTransition: false" frontend_vue/src/services/mocks/settings.ts
 поэтому `mockPatchOrderStatus` никогда не заходит ни в ветку списания
 (`:1813-1822`), ни в ветку резерва (`:1823`), а `mockPlanStatusTransition` всегда отвечает
 `reserves: false, writesOff: false` (`:1780`, `:1782`). Между тем §4.5 контракта домена называет
-этот путь основным для обычного заказа (`roo_code/plans/orders/orders-backend-contract.md:234`),
+этот путь основным для обычного заказа (`roo_code/plans/orders/orders-backend-contract.md:250`),
 а `STATUS_BLOCKED_BY_STOCK` (`mocks/orders.ts:1822`) недостижим.
 
 Рядом — вторая половина того же: статус, заведённый через настройки, получает id `st-<N>`
@@ -184,7 +184,7 @@ grep -c "reserveOnTransition: false" frontend_vue/src/services/mocks/settings.ts
 ### Problem
 
 §3 контракта домена формулирует правило дословно: «Одна принятая запись — один шаг, и ни шага на
-отказ» (`roo_code/plans/orders/orders-backend-contract.md:101`), и `bumpVersion` снабжён
+отказ» (`roo_code/plans/orders/orders-backend-contract.md:109`), и `bumpVersion` снабжён
 комментарием «called exactly once at the end of each endpoint»
 (`frontend_vue/src/services/mocks/orders.ts:1948-1958`). Фактически пять операций шагают
 многократно, потому что зовут другие эндпоинты внутри себя:
@@ -259,7 +259,7 @@ const allocations = splitAllocations(item.allocations, shippedQuantity)
 (`frontend_vue/src/services/orderLineEdits.ts:157-160`), и причина расписана там же
 (`:145-156`): усечённая аллокация выглядит целым куском для всего, что читает её дальше.
 §6 контракта домена сам перечисляет четыре места, где неделимость обязана стоять — добавление,
-правка количества, отгрузка, возврат (`roo_code/plans/orders/orders-backend-contract.md:414`), —
+правка количества, отгрузка, возврат (`roo_code/plans/orders/orders-backend-contract.md:430`), —
 и разделения среди них нет, при том что оно тоже меняет количество строки.
 
 ### Expected
@@ -278,7 +278,7 @@ const allocations = splitAllocations(item.allocations, shippedQuantity)
 ### Problem (до починки)
 
 Три POST домена ключ шлют, и §3 объясняет, почему: повтор не должен ни отправить вторую машину,
-ни зачесть деньги дважды (`roo_code/plans/orders/orders-backend-contract.md:93`).
+ни зачесть деньги дважды (`roo_code/plans/orders/orders-backend-contract.md:101`).
 
 ```ts
 apiPost(`/api/orders/${orderId}/shipments`, data, { headers: { 'Idempotency-Key': … } })  // :294-296

@@ -512,6 +512,19 @@ export const adminOrders = {
       error_quantity_splits_offcut:
         'Обрезок неделим: такое количество разрежет кусок. Возьмите весь кусок целиком или пересоберите строку без него',
       error_correction_exceeds_original: 'Корректировка больше, чем осталось по счёту',
+      // Единицы строки и выбор партии — этап 1 металлотрейдера.
+      error_unit_not_in_catalog: 'Такой единицы нет в справочнике — выберите единицу из списка',
+      error_unit_not_convertible:
+        'В эту единицу строку перевести нельзя: для неё нет пересчёта с единицей товара',
+      error_unit_change_after_shipment:
+        'Единицу нельзя менять после отгрузки — часть строки уже уехала клиенту',
+      error_quantity_not_whole: 'Штучный товар считается целыми единицами — округлите количество',
+      error_batch_pick_not_found: 'Выбранной партии больше нет на складе — выберите другую',
+      error_batch_product_mismatch: 'Эта партия от другого товара — строке нужна своя',
+      error_batch_pick_exceeds_free:
+        'В партии свободно меньше, чем вы выбрали, — уменьшите количество',
+      error_batch_picks_exceed_quantity:
+        'Выбранные партии не помещаются в количество строки — уменьшите выбор или добавьте количество',
       error_unknown_order_status: 'Неизвестный статус заказа',
     },
   },
@@ -1026,6 +1039,20 @@ export const adminOrders = {
       error_quantity_splits_offcut:
         'An offcut is one piece: this quantity would cut it. Keep the whole piece, or rebuild the line without it',
       error_correction_exceeds_original: 'The correction is larger than the invoice has left',
+      // Line units and batch picking — metal trader stage 1.
+      error_unit_not_in_catalog: 'No such unit in the catalogue — pick one from the list',
+      error_unit_not_convertible:
+        'The line cannot be expressed in that unit: there is no conversion to the product unit',
+      error_unit_change_after_shipment:
+        'The unit cannot change after shipping — part of the line has already gone to the client',
+      error_quantity_not_whole: 'A piece-counted product takes whole units — round the quantity',
+      error_batch_pick_not_found: 'That batch is no longer on the shelf — pick another',
+      error_batch_product_mismatch:
+        'That batch belongs to a different product — the line needs its own',
+      error_batch_pick_exceeds_free:
+        'The batch has less free than you picked — reduce the quantity',
+      error_batch_picks_exceed_quantity:
+        'The chosen batches do not fit into the line quantity — reduce them or raise the quantity',
       error_unknown_order_status: 'Unknown order status',
     },
   },
@@ -1541,6 +1568,20 @@ export const adminOrders = {
       error_quantity_splits_offcut:
         'Atraiža nedaloma: toks kiekis perpjautų gabalą. Palikite visą gabalą arba sudarykite eilutę iš naujo be jo',
       error_correction_exceeds_original: 'Korekcija didesnė, nei liko sąskaitoje',
+      // Eilutės vienetai ir partijų pasirinkimas — metalo prekiautojo 1 etapas.
+      error_unit_not_in_catalog: 'Tokio vieneto žinyne nėra — pasirinkite vienetą iš sąrašo',
+      error_unit_not_convertible:
+        'Šiuo vienetu eilutės išreikšti negalima: nėra perskaičiavimo į prekės vienetą',
+      error_unit_change_after_shipment:
+        'Vieneto keisti po išsiuntimo negalima — dalis eilutės jau išvyko klientui',
+      error_quantity_not_whole:
+        'Vienetais skaičiuojama prekė imama sveikais vienetais — suapvalinkite kiekį',
+      error_batch_pick_not_found: 'Pasirinktos partijos sandėlyje nebėra — pasirinkite kitą',
+      error_batch_product_mismatch: 'Ši partija iš kitos prekės — eilutei reikia savos',
+      error_batch_pick_exceeds_free:
+        'Partijoje laisva mažiau, nei pasirinkote, — sumažinkite kiekį',
+      error_batch_picks_exceed_quantity:
+        'Pasirinktos partijos netelpa į eilutės kiekį — sumažinkite pasirinkimą arba padidinkite kiekį',
       error_unknown_order_status: 'Nežinoma užsakymo būsena',
     },
   },

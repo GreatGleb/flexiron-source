@@ -459,6 +459,17 @@ describe('every refusal reaches the admin as a sentence', () => {
     ['NEGATIVE_QUANTITY', 'orders.error_negative_value'],
     ['NEGATIVE_PRICE', 'orders.error_negative_value'],
     ['NEGATIVE_COST', 'orders.error_negative_value'],
+    // Единицы строки и выбор партии — этап 1 металлотрейдера. Каждый код обязан
+    // доходить до человека фразой, а не кодом: иначе экран скажет «не удалось
+    // сохранить» ровно там, где человеку нужно знать, что именно поправить.
+    ['UNIT_NOT_IN_CATALOG', 'orders.error_unit_not_in_catalog'],
+    ['UNIT_NOT_CONVERTIBLE', 'orders.error_unit_not_convertible'],
+    ['UNIT_CHANGE_AFTER_SHIPMENT', 'orders.error_unit_change_after_shipment'],
+    ['QUANTITY_NOT_WHOLE', 'orders.error_quantity_not_whole'],
+    ['BATCH_PICK_NOT_FOUND', 'orders.error_batch_pick_not_found'],
+    ['BATCH_PRODUCT_MISMATCH', 'orders.error_batch_product_mismatch'],
+    ['BATCH_PICK_EXCEEDS_FREE', 'orders.error_batch_pick_exceeds_free'],
+    ['BATCH_PICKS_EXCEED_QUANTITY', 'orders.error_batch_picks_exceed_quantity'],
   ])('%s', (code, key) => {
     expect(lineEditErrorKey(new Error(code))).toBe(key)
   })

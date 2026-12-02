@@ -657,7 +657,7 @@ ImportJob\|HistoricalSale" src`), Л10.
   'order-shipment', shipmentId))` (`services/mocks/warehouse.ts:1386`; `domain/shipmentBatches.ts` —
   Р4а-13: есть — взять, нет — завести со спекой, этап 3 потом зовёт её же), отказы
   `ORDER_NOT_FOUND`, `SHIPMENT_NOT_FOUND` — оба уже есть (`services/mocks/orders.ts:3393`,
-  каталог `api/orders.md:813`), новых кодов не заводить.
+  каталог `api/orders.md:828`), новых кодов не заводить.
 - Маршрут в `index.ts`; `getShipmentCertificates` в `ordersService.ts`.
 
 Спека `services/mocks/order-shipment-certificates.spec.ts`: отгрузка стальной партии без

@@ -406,6 +406,19 @@ const ERROR_KEYS: Array<[string, string]> = [
   ['OFFCUT_PRODUCT_MISMATCH', 'orders.error_offcut_product_mismatch'],
   ['OFFCUT_NOT_AVAILABLE', 'orders.error_offcut_not_available'],
   ['OFFCUT_SIZE_NOT_EXPRESSIBLE', 'orders.error_offcut_size_not_expressible'],
+  // Единицы строки и выбор партии — этап 1 металлотрейдера (решения П138–П149,
+  // `roo_code/plans/orders/metal-trader-stage1-plan.md`). Коды называются по §2
+  // соглашений: ни один не является подстрокой другого, поэтому «партии нет» здесь
+  // `BATCH_PICK_NOT_FOUND`, а не `BATCH_NOT_FOUND` — второй занят складом и целиком
+  // лежит внутри `SHIPMENT_BATCH_NOT_FOUND`.
+  ['UNIT_NOT_IN_CATALOG', 'orders.error_unit_not_in_catalog'],
+  ['UNIT_NOT_CONVERTIBLE', 'orders.error_unit_not_convertible'],
+  ['UNIT_CHANGE_AFTER_SHIPMENT', 'orders.error_unit_change_after_shipment'],
+  ['QUANTITY_NOT_WHOLE', 'orders.error_quantity_not_whole'],
+  ['BATCH_PICK_NOT_FOUND', 'orders.error_batch_pick_not_found'],
+  ['BATCH_PRODUCT_MISMATCH', 'orders.error_batch_product_mismatch'],
+  ['BATCH_PICK_EXCEEDS_FREE', 'orders.error_batch_pick_exceeds_free'],
+  ['BATCH_PICKS_EXCEED_QUANTITY', 'orders.error_batch_picks_exceed_quantity'],
   // Internal invariants — a bug in the server, not something the person did. They
   // are here so the sentence is honest rather than absent; on a real server they
   // are a 500 and the code itself must not travel outwards.

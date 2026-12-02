@@ -243,7 +243,7 @@
 
 - Редактор матрицы: `roo_code/roo-context/api/config.md:433` и PUT там же
   (`roo_code/roo-context/api/config.md:506`).
-- Переходная матрица трёх прав заказа: `roo_code/roo-context/api/settings.md:1283`.
+- Переходная матрица трёх прав заказа: `roo_code/roo-context/api/settings.md:1294`.
 - Раздела «Права домена» нет **ни в одном** из семнадцати доменных файлов:
   `grep -c "^## Права домена" roo_code/roo-context/api/*.md` → 0 везде.
 

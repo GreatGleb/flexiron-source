@@ -720,9 +720,9 @@ cd frontend_vue && npm run test:unit
 
 | эндпоинт | что создаёт повтор | источник обоснования |
 |---|---|---|
-| `POST /api/orders/:id/shipments` | две отгрузки, 6 единиц с полки на запрос о 3, два движения `sale`, `shippedQuantity` 6 | `roo_code/plans/orders/orders-backend-contract.md:93` |
-| `POST /api/orders/:id/payments` | два платежа по 500 дают `paid 1000` | `roo_code/plans/orders/orders-backend-contract.md:93` |
-| `POST /api/orders/:id/returns` | товар возвращается на полку дважды и выписываются две корректировки | `roo_code/plans/orders/orders-backend-contract.md:248` |
+| `POST /api/orders/:id/shipments` | две отгрузки, 6 единиц с полки на запрос о 3, два движения `sale`, `shippedQuantity` 6 | `roo_code/plans/orders/orders-backend-contract.md:101` |
+| `POST /api/orders/:id/payments` | два платежа по 500 дают `paid 1000` | `roo_code/plans/orders/orders-backend-contract.md:101` |
+| `POST /api/orders/:id/returns` | товар возвращается на полку дважды и выписываются две корректировки | `roo_code/plans/orders/orders-backend-contract.md:264` |
 | `POST /api/warehouse/batches` | вторая партия: уникальности номера нет ни в моке, ни на схеме (`backend/app/modules/warehouse/shared/models.py:33` — просто `String(100)`) | `roo_code/plans/warehouse/warehouse-backend-plan.md:93` |
 | `POST /api/auth/register` | второй арендатор с пользователем, ролью, сессией и карточкой компании (`backend/app/modules/auth/features/register/domain.py:97-151`), а удаления арендатора из интерфейса нет | `roo_code/plans/auth/auth-backend-plan.md:187` |
 

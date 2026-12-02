@@ -184,7 +184,7 @@
   `mocks/products.ts:14238`, `mocks/warehouse.ts:1885`, `:1887`, `:1905`, `:1907`, `:1921`,
   `:1923`, `:1937`) и свой у заказа — `ORDER_AUDIT_ENTRY_NOT_FOUND` (`mocks/orders.ts:2494`,
   словарь `services/orderLineEdits.ts:360`, каталог §6 контракта заказов —
-  `roo_code/plans/orders/orders-backend-contract.md:422`).
+  `roo_code/plans/orders/orders-backend-contract.md:442`).
 
 ### 2.5. Десятого вида нет ни в одном виде
 
@@ -293,7 +293,7 @@
    а решает первый довод — один код на одно условие.
    Снятие кода трогает три места: `frontend_vue/src/services/mocks/orders.ts:2494`,
    `frontend_vue/src/services/orderLineEdits.ts:360` и каталог §6 контракта заказов
-   (`roo_code/plans/orders/orders-backend-contract.md:422`), который **читает спека**
+   (`roo_code/plans/orders/orders-backend-contract.md:442`), который **читает спека**
    `order-audit-contract-conformance.spec.ts`, — значит правится одной задачей, вместе.
 5. **Удаление записи оставляет мета-след в серверном логе** (П40) и **не показывается на
    фронте**. Ни в одном домене мета-запись в ленту не попадает.
@@ -381,7 +381,7 @@
 
 Дополнительно **только для `orders`:** снять `ORDER_AUDIT_ENTRY_NOT_FOUND` в трёх местах
 разом — `mocks/orders.ts:2494`, `services/orderLineEdits.ts:360`,
-`roo_code/plans/orders/orders-backend-contract.md:422` — и поправить i18n-ключ, на который
+`roo_code/plans/orders/orders-backend-contract.md:442` — и поправить i18n-ключ, на который
 словарь ссылается. Замер отставания: мутирующих операций 24, пишут 6 (П36).
 
 Дополнительно **только для `suppliers`:** внутренние заметки (П35) журналом **не являются** —
@@ -550,7 +550,7 @@ grep -rn "AUDIT_ENTRY_NOT_FOUND" frontend_vue/src --include=*.ts | wc -l      # 
 
 Сегодняшний замер: `ORDER_AUDIT_ENTRY_NOT_FOUND` — три места
 (`frontend_vue/src/services/mocks/orders.ts:2494`, `frontend_vue/src/services/orderLineEdits.ts:360`,
-`roo_code/plans/orders/orders-backend-contract.md:422`). Третье читает спека
+`roo_code/plans/orders/orders-backend-contract.md:442`). Третье читает спека
 `order-audit-contract-conformance.spec.ts`, поэтому все три правятся одной задачей.
 
 ### 5.5. Существующие проверки, которые обязаны остаться зелёными
