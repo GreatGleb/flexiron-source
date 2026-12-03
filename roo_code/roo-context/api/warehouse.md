@@ -72,7 +72,7 @@
 код лежит в поле `code`, статус — по таблице §2 общих соглашений (`*_NOT_FOUND` → 404,
 `BATCH_LINKED_TO_ORDER`/`OFFCUT_LINKED_TO_ORDER` → 409, остальное → 422), а `message` остаётся тем же
 текстом, что раньше нёс голый `Error` (`frontend_vue/src/types/api.ts:25-48`, помощник `deny()` —
-`frontend_vue/src/services/mocks/warehouse.ts:2160-2162`). До 2026-09-23 здесь стоял голый
+`frontend_vue/src/services/mocks/warehouse.ts:2160-2236`). До 2026-09-23 здесь стоял голый
 `Error(<код>)`, державший код в `message`, а не в `ApiRequestError.code` — и против настоящего сервера
 это было живым дефектом: `OFFCUT_LINKED_TO_ORDER` читался бы только из `message` (БАГ-18). Мок
 переведён на `ApiRequestError`, и дефект снят: `errorCode()` находит `error.code` первым же условием

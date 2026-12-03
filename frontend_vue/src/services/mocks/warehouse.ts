@@ -54,7 +54,7 @@ import {
   type FifoBatch,
   type FifoResult,
 } from '@/domain/orderPricing'
-import { reservedOn } from './reservations'
+import { reservedOn, reservedForLineOnBatch } from './reservations'
 import { offcutAllocation } from '@/services/orderLines'
 import type { OrderLineAllocation } from '@/types/order'
 import { compareDocumentNumbers } from '@/services/documentNumbers'
@@ -2159,4 +2159,78 @@ type WarehouseRefusalCode =
  */
 function deny(status: number, code: WarehouseRefusalCode | string): ApiRequestError {
   return new ApiRequestError({ status, message: code, code })
+}
+
+// Импорт типа — здесь же, а не в общем блоке наверху файла: верхний блок читают
+// 144 ссылки `файл:строка` из документов контракта на *нижележащие* строки, и
+// лишняя строка там сдвинула бы их все разом (та же причина, что у позиции
+// `deny()`). Новый тип нужен только этому блоку, и граница импорта/вызова здесь
+// внутри модуля не значит ничего — `import` поднимается, как и `function`.
+import type { BatchOffer } from '@/types/warehouse'
+
+/**
+ * Партии, из которых СТРОКА ЗАКАЗА может выбрать себе доли (Р9, contract
+ * `GET /api/warehouse/batches/offers`).
+ *
+ * Блок — в самом конце файла, тем же приёмом и по той же причине, что у
+ * `deny()` чуть выше: вставка где угодно раньше сдвинула бы разом все 144
+ * ссылки `файл:строка`, которые документы контракта держат на это место.
+ *
+ * Свободное — тем же `computeAvailable` и тем же `reservedOn`, какими FIFO
+ * (`mockFifoAllocation` выше) считает `availableQuantity`: второй расчёт
+ * одного и того же числа расходится с первым молча, и расхождение
+ * обнаруживается только на списании. `heldByLine` — отдельный вопрос к тому
+ * же хранилищу удержаний (`reservedForLineOnBatch`, построен на тех же
+ * `RESERVATIONS`, что и `findReservations`), а не вычитание одного числа из
+ * другого: своя доля входит в `free`, но строке нужно видеть её и отдельно.
+ *
+ * `orderId`/`lineId` — опциональны: у ещё не сохранённой строки их нет, а
+ * удержание может возникнуть только из разбивки уже сохранённой строки —
+ * значит своего хвата у неё по построению нет. Без них `heldByLine` — 0, а
+ * `free` не исключает ничьего резерва (исключать нечего — это и есть «нет
+ * своего»).
+ *
+ * Партия без цены приходит с `unitCost: null` — в отличие от FIFO, где
+ * неизвестная цена подставляется нулём (причина названа там), здесь выбор
+ * делает человек и должен увидеть пробел, а не выдуманную бесплатность.
+ *
+ * Склад не хранит заказы и не имеет права их спрашивать (модуль `orders.ts`
+ * сам импортирует этот файл — обратный импорт был бы циклом), поэтому
+ * принадлежность `orderId` вызывающему заказу эта функция не проверяет:
+ * `orderId`/`lineId` здесь — только пара для `exceptLine`, не предмет
+ * проверки прав. Эта обязанность контракта остаётся на вызывающем — записано
+ * в журнале цикла проверок, а не обойдено придуманным импортом.
+ */
+export function mockGetBatchOffers(
+  productId: string,
+  options?: { orderId?: string; lineId?: string },
+): BatchOffer[] {
+  if (!PRODUCTS_STORE.find((p) => p.id === productId)) {
+    throw deny(404, 'CATALOG_PRODUCT_NOT_FOUND')
+  }
+
+  const exceptLine =
+    options?.orderId != null && options?.lineId != null
+      ? { orderId: options.orderId, lineId: options.lineId }
+      : undefined
+
+  return batchesForProduct(productId).map((b) => ({
+    batchId: b.id,
+    batchNumber: b.batchNumber,
+    lotCode: b.lotCode,
+    productId: b.productId,
+    receivedAt: b.receivedAt,
+    supplierName: b.supplierName,
+    location: b.location,
+    certificateRef: b.certificateRef,
+    uomId: b.uomId,
+    free: computeAvailable(b.quantityRemaining, reservedOn(b.id, { exceptLine })),
+    heldByLine: exceptLine
+      ? reservedForLineOnBatch(exceptLine.orderId, exceptLine.lineId, b.id)
+      : 0,
+    unitCost: b.unitPrice,
+    currency: b.currency,
+    actualWeightPerUnitKg: b.actualWeightPerUnitKg,
+    pieceLengthM: b.pieceLengthM,
+  }))
 }
