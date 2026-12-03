@@ -82,8 +82,13 @@ export function orderLineUnit(uomId: string | null | undefined): string {
 export function uomIdFromOrderLineUnit(unit: string): string {
   return unit.startsWith('uom-') ? unit : `uom-${unit}`
 }
+
+/** id единицы по коду из файла: сравнение без регистра и с trim с id и с code.en / code.ru / code.lt.
+ *  Не нашлось или совпало с несколькими разными единицами → null. Пустой код → null: иначе он
+ *  совпал бы с единицей, у которой не заполнен какой-то перевод. */
 export function uomIdFromCode(code: string, uoms: Uom[]): string | null {
   const trimmed = code.trim().toLowerCase()
+  if (trimmed === '') return null
   const matches = uoms.filter((u) => {
     const codes = [u.id, u.code.ru, u.code.en, u.code.lt].map((c) => c.toLowerCase())
     return codes.includes(trimmed)

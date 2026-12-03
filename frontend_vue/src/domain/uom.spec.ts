@@ -164,3 +164,22 @@ describe('uomIdFromCode', () => {
     expect(uomIdFromCode('dup', dup)).toBeNull()
   })
 })
+
+describe('uomIdFromCode — дописано приёмкой', () => {
+  it('совпадение по code.lt в другом регистре', () => {
+    expect(uomIdFromCode('VNT', uoms)).toBe('uom-pcs')
+  })
+
+  it('пустой код → null, даже если у единицы есть пустой перевод', () => {
+    const partial: Uom[] = [
+      {
+        id: 'uom-x',
+        code: { ru: 'x', en: '', lt: '' },
+        name: { ru: '', en: '', lt: '' },
+        category: 'quantity',
+      },
+    ]
+    expect(uomIdFromCode('   ', partial)).toBeNull()
+    expect(uomIdFromCode('', partial)).toBeNull()
+  })
+})

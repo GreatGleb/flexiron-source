@@ -353,6 +353,71 @@ describe('weightPerWarehouseUnitFromProfile', () => {
   })
 })
 
+describe('отказы и округление — дописано приёмкой', () => {
+  const bar = (dimsMm: ProductProfile['dimsMm'], shape: ProductProfile['shape'] = 'round_bar') =>
+    ({ shape, dimsMm, gradeId: null, weightSource: 'formula' }) satisfies ProductProfile
+  const sheet = bar({ t: 3 }, 'sheet')
+  const angle = bar({ a: 50, b: 50, t: 5 }, 'angle')
+  const reason = (r: ReturnType<typeof theoreticalKgPerM>) => (r.ok ? `ok ${r.value}` : r.reason)
+  const perUnit = (
+    profile: ProductProfile,
+    warehouseUomId: string,
+    piece: { len?: number | null; area?: number | null; density?: number | null } = {},
+  ) =>
+    weightPerWarehouseUnitFromProfile({
+      profile,
+      densityKgM3: piece.density === undefined ? 7850 : piece.density,
+      warehouseUomId,
+      pieceLengthM: piece.len ?? null,
+      pieceAreaM2: piece.area ?? null,
+    })
+
+  test('итоговый вес округляется до 6 знаков: π·20²/4 мм² × 7850e-6 = 2.4661502… → 2.46615', () => {
+    expect(theoreticalKgPerM(bar({ d: 20 }), 7850)).toEqual({ ok: true, value: 2.46615 })
+  })
+
+  test('округляется только итог штуки: 2.4661502330… × 6 = 14.7969013… → 14.796901, не 2.46615 × 6', () => {
+    expect(perUnit(bar({ d: 20 }), 'uom-pcs', { len: 6 })).toEqual({ ok: true, value: 14.796901 })
+  })
+
+  test('плотность 0 → no_density', () => {
+    expect(reason(theoreticalKgPerM(bar({ d: 20 }), 0))).toBe('no_density')
+    expect(reason(sheetKgPerM2(sheet, 0))).toBe('no_density')
+  })
+
+  test('sheetKgPerM2 у формы не sheet → no_formula', () => {
+    expect(reason(sheetKgPerM2(bar({ d: 20 }), 7850))).toBe('no_formula')
+  })
+
+  test('стенка трубы ≥ половины габарита → dimension_missing', () => {
+    // круглая: 2·5 ≥ 10; профильная: 2·10 ≥ min(40, 20)
+    expect(reason(sectionAreaMm2(bar({ d: 10, t: 5 }, 'round_tube')))).toBe('dimension_missing')
+    expect(reason(sectionAreaMm2(bar({ a: 40, b: 20, t: 10 }, 'rect_tube')))).toBe(
+      'dimension_missing',
+    )
+    // чуть тоньше границы — считается: π·(10−4.9)·4.9 > 0
+    expect(sectionAreaMm2(bar({ d: 10, t: 4.9 }, 'round_tube')).ok).toBe(true)
+  })
+
+  test('uom-t → no_formula', () => {
+    expect(reason(perUnit(bar({ d: 20 }), 'uom-t'))).toBe('no_formula')
+  })
+
+  test('uom-pcs: формулы нет раньше, чем нет длины — уголок без длины → no_formula', () => {
+    expect(reason(perUnit(angle, 'uom-pcs'))).toBe('no_formula')
+  })
+
+  test('uom-pcs: размер раньше плотности — нет ни длины, ни плотности → dimension_missing', () => {
+    expect(reason(perUnit(bar({ d: 20 }), 'uom-pcs', { density: null }))).toBe('dimension_missing')
+    expect(reason(perUnit(bar({ d: 20 }), 'uom-pcs', { len: 6, density: null }))).toBe('no_density')
+  })
+
+  test('uom-pcs: длина или площадь штуки ≤ 0 → dimension_missing', () => {
+    expect(reason(perUnit(bar({ d: 20 }), 'uom-pcs', { len: 0 }))).toBe('dimension_missing')
+    expect(reason(perUnit(sheet, 'uom-pcs', { area: -3 }))).toBe('dimension_missing')
+  })
+})
+
 describe('gradeDensityKgM3', () => {
   const grades: Grade[] = [
     { id: 'g1', name: 'Grade 1', materialGroup: 'steel', densityKgM3: 7850 },

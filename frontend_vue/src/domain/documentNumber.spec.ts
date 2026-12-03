@@ -16,12 +16,14 @@ describe('formatDocumentNumber – token handling', () => {
 
   it('throws on unknown token', () => {
     expect(() => formatDocumentNumber('{foo}', { prefix: '', year: 2022, n: 1 })).toThrow(
-      RangeError,
+      /^PATTERN_INVALID: /,
     )
   })
 
   it('throws on unclosed brace', () => {
-    expect(() => formatDocumentNumber('{n', { prefix: '', year: 2022, n: 1 })).toThrow(RangeError)
+    expect(() => formatDocumentNumber('{n', { prefix: '', year: 2022, n: 1 })).toThrow(
+      /^PATTERN_INVALID: /,
+    )
   })
 
   // New token tests
@@ -51,12 +53,26 @@ describe('nextSeriesNumber – logic', () => {
 
   it('throws on past year ', () => {
     const series = { prefix: 'SF', pattern: '', resetYearly: false, lastNumber: 10, year: 2025 }
-    expect(() => nextSeriesNumber(series, 2024)).toThrow(RangeError)
+    expect(() => nextSeriesNumber(series, 2024)).toThrow(/^SERIES_YEAR_IN_PAST: /)
   })
 
   // New test: year advances but resetYearly is false – should return lastNumber + 1
   it('year advances with resetYearly false → returns lastNumber + 1', () => {
     const series = { prefix: 'SF', pattern: '', resetYearly: false, lastNumber: 99, year: 2025 }
     expect(nextSeriesNumber(series, 2026)).toBe(100)
+  })
+})
+
+describe('дописано приёмкой', () => {
+  it('тот же год при resetYearly: true → lastNumber + 1, а не сброс', () => {
+    const series = { prefix: 'SF', pattern: '', resetYearly: true, lastNumber: 41, year: 2026 }
+    expect(nextSeriesNumber(series, 2026)).toBe(42)
+  })
+
+  it('ширина {n:0K} — только K от 1 до 9', () => {
+    const v = { prefix: '', year: 2026, n: 7 }
+    expect(formatDocumentNumber('{n:09}', v)).toBe('000000007')
+    expect(() => formatDocumentNumber('{n:010}', v)).toThrow(/^PATTERN_INVALID: /)
+    expect(() => formatDocumentNumber('{n:00}', v)).toThrow(/^PATTERN_INVALID: /)
   })
 })

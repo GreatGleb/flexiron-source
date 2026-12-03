@@ -1,7 +1,8 @@
 export function parseImportNumber(raw: string, decimalSeparator: ',' | '.'): number | null {
-  // Trim and remove spaces / NBSP
-  const trimmed = raw.replace(/[\s\u00A0]/g, '').trim()
-  if (trimmed === '') return null
+  if (raw.trim() === '') return null
+  // Разряды — только пробел и неразрывный пробел U+00A0; таб или перевод строки внутри числа
+  // разрядом не считается, и такая строка не пройдёт проверку формата ниже.
+  const trimmed = raw.trim().replace(/[ \u00A0]/g, '')
 
   // Determine thousands separator
   const thousandsSep = decimalSeparator === ',' ? '.' : ','

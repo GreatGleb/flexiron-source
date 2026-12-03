@@ -1,30 +1,132 @@
 {
   "numbers": [
-    { "raw": "", "sep": ",", "expected": null },
-    { "raw": "  ", "sep": ",", "expected": null },
-    { "raw": "1,5", "sep": ",", "expected": 1.5 },
-    { "raw": ",", "sep": ",", "expected": null },
-    { "raw": "1.5", "sep": ".", "expected": 1.5 },
-    { "raw": ".", "sep": ".", "expected": null },
-    { "raw": "1 234,56", "sep": ",", "expected": 1234.56 },
-    { "raw": "1\u00A0234,56", "sep": ",", "expected": 1234.56 },
-    { "raw": "1.234,5", "sep": ",", "expected": 1234.5 },
-    { "raw": "1,234.5", "sep": ".", "expected": 1234.5 },
-    { "raw": "-3,2", "sep": ",", "expected": -3.2 },
-    { "raw": "abc", "sep": ",", "expected": null },
-    { "raw": "1,2,3", "sep": ".", "expected": 123 },
-    { "raw": "NaN", "sep": ",", "expected": null },
-    { "raw": "Infinity", "sep": ",", "expected": null }
+    {
+      "raw": "",
+      "sep": ",",
+      "expected": null
+    },
+    {
+      "raw": "  ",
+      "sep": ",",
+      "expected": null
+    },
+    {
+      "raw": "1,5",
+      "sep": ",",
+      "expected": 1.5
+    },
+    {
+      "raw": ",",
+      "sep": ",",
+      "expected": null
+    },
+    {
+      "raw": "1.5",
+      "sep": ".",
+      "expected": 1.5
+    },
+    {
+      "raw": ".",
+      "sep": ".",
+      "expected": null
+    },
+    {
+      "raw": "1 234,56",
+      "sep": ",",
+      "expected": 1234.56
+    },
+    {
+      "raw": "1 234,56",
+      "sep": ",",
+      "expected": 1234.56
+    },
+    {
+      "raw": "1.234,5",
+      "sep": ",",
+      "expected": 1234.5
+    },
+    {
+      "raw": "1,234.5",
+      "sep": ".",
+      "expected": 1234.5
+    },
+    {
+      "raw": "-3,2",
+      "sep": ",",
+      "expected": -3.2
+    },
+    {
+      "raw": "abc",
+      "sep": ",",
+      "expected": null
+    },
+    {
+      "raw": "1,2,3",
+      "sep": ".",
+      "expected": 123
+    },
+    {
+      "raw": "NaN",
+      "sep": ",",
+      "expected": null
+    },
+    {
+      "raw": "Infinity",
+      "sep": ",",
+      "expected": null
+    },
+    {
+      "raw": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "sep": ".",
+      "expected": null
+    },
+    {
+      "raw": "1\t234",
+      "sep": ",",
+      "expected": null
+    }
   ],
   "dates": [
-    { "raw": "2026-02-28", "expected": "2026-02-28" },
-    { "raw": "28.02.2026", "expected": "2026-02-28" },
-    { "raw": "29.02.2024", "expected": "2024-02-29" },
-    { "raw": "29.02.2026", "expected": null },
-    { "raw": "31.04.2026", "expected": null },
-    { "raw": "2026-13-01", "expected": null },
-    { "raw": "2026/01/01", "expected": null },
-    { "raw": "1.2.2026", "expected": null }
+    {
+      "raw": "2026-02-28",
+      "expected": "2026-02-28"
+    },
+    {
+      "raw": "28.02.2026",
+      "expected": "2026-02-28"
+    },
+    {
+      "raw": "29.02.2024",
+      "expected": "2024-02-29"
+    },
+    {
+      "raw": "29.02.2026",
+      "expected": null
+    },
+    {
+      "raw": "31.04.2026",
+      "expected": null
+    },
+    {
+      "raw": "2026-13-01",
+      "expected": null
+    },
+    {
+      "raw": "2026/01/01",
+      "expected": null
+    },
+    {
+      "raw": "1.2.2026",
+      "expected": null
+    },
+    {
+      "raw": "29.02.1900",
+      "expected": null
+    },
+    {
+      "raw": "29.02.2000",
+      "expected": "2000-02-29"
+    }
   ],
   "files": [
     {
@@ -69,6 +171,17 @@
         ["kodas", "kiekis"],
         ["X-1", "10"],
         ["X-2", "20"]
+      ]
+    },
+    {
+      "file": "src/domain/fixtures/import/windows-1257.csv",
+      "encoding": "windows-1257",
+      "expectedEncoding": "windows-1257",
+      "delimiter": ";",
+      "rows": [
+        ["kodas", "pavadinimas", "kiekis"],
+        ["LT-003", "Kampuotis ąčęėįšųūž", "3,5"],
+        ["LT-004", "Strypas žalvarinis", "8,75"]
       ]
     }
   ]

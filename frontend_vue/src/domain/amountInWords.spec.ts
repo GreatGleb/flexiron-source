@@ -15,6 +15,6 @@ describe('amountInWords – EN & LT', () => {
 describe('amountInWords – validation errors', () => {
   const invalid = ['-1', '1,5', '1.234', '', '1000000000']
   it.each(invalid)('throws on %s', (value) => {
-    expect(() => amountInWords(value, 'EUR', 'en')).toThrow(RangeError)
+    expect(() => amountInWords(value, 'EUR', 'en')).toThrow(/^AMOUNT_INVALID: /)
   })
 })

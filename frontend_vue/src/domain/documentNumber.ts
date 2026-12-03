@@ -32,8 +32,8 @@ export function formatDocumentNumber(
       result += String(v.year).slice(-2)
     } else if (token === 'n') {
       result += String(v.n)
-    } else if (/^n:0(\d+)$/.test(token)) {
-      const width = Number(/^n:0(\d+)$/.exec(token)![1])
+    } else if (/^n:0[1-9]$/.test(token)) {
+      const width = Number(token.slice(3))
       result += String(v.n).padStart(width, '0')
     } else {
       throw new RangeError(`PATTERN_INVALID: unknown token {${token}}`)

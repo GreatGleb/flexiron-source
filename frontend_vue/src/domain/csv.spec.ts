@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { decodeText, detectDelimiter, parseCsv } from './csv'
-import type { CsvDelimiter } from './csv'
+import type { CsvDelimiter, ImportEncoding } from './csv'
 import cases from './fixtures/import/cases.json'
 
 describe('decodeText', () => {
@@ -45,18 +45,47 @@ describe('detectDelimiter', () => {
   )
 })
 
+type FileCase = {
+  file: string
+  encoding: ImportEncoding | 'auto'
+  expectedEncoding: ImportEncoding
+  delimiter: CsvDelimiter
+  rows: string[][]
+}
+
 describe('parseCsv', () => {
-  it.each(cases.files as Array<{ file: string; delimiter: string; rows: string[][] }>)(
-    'parses $file correctly',
-    ({ file, delimiter, rows }: { file: string; delimiter: string; rows: string[][] }) => {
-      const bytes = readFileSync(file)
-      const { text } = decodeText(bytes, 'auto')
-      // Ensure the delimiter from the fixture is a valid CsvDelimiter
-      if (![';', ',', '\t'].includes(delimiter)) {
-        throw new Error(`Invalid delimiter ${delimiter}`)
-      }
-      const parsed = parseCsv(text, delimiter as CsvDelimiter)
-      expect(parsed).toEqual(rows)
+  it.each(cases.files as FileCase[])(
+    'parses $file ($encoding) correctly',
+    ({ file, encoding, expectedEncoding, delimiter, rows }: FileCase) => {
+      const decoded = decodeText(readFileSync(file), encoding)
+      expect(decoded.encoding).toBe(expectedEncoding)
+      expect(parseCsv(decoded.text, delimiter)).toEqual(rows)
     },
   )
+})
+
+describe('detectDelimiter — правила задачи (дописано приёмкой)', () => {
+  it.each([
+    ['ничья ; и , → ;', 'a;b,c', ';'],
+    ['ничья , и таб → ,', 'a,b\tc', ','],
+    ['разделители внутри кавычек не считаются', '"a;b;c",d', ','],
+    ['считается первая непустая строка', '\n\na;b', ';'],
+    ['ни одного разделителя → ,', 'abc', ','],
+  ] as const)('%s', (_name, text, expected) => {
+    expect(detectDelimiter(text)).toBe(expected)
+  })
+})
+
+describe('parseCsv — кавычки (дописано приёмкой)', () => {
+  it('кавычка посреди поля — обычный символ и не съедает остаток файла', () => {
+    expect(parseCsv('Vamzdis 1/2",3\nkitas,4', ',')).toEqual([
+      ['Vamzdis 1/2"', '3'],
+      ['kitas', '4'],
+    ])
+  })
+
+  it('пустое поле в кавычках в конце файла без перевода строки сохраняется', () => {
+    expect(parseCsv('a\n""', ',')).toEqual([['a'], ['']])
+    expect(parseCsv('a,""', ',')).toEqual([['a', '']])
+  })
 })

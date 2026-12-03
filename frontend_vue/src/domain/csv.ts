@@ -1,5 +1,7 @@
+// ВРЕМЕННО (local-llm): до задачи 2 этапа 4а — потом импорт из types/import.ts
 export type ImportEncoding = 'utf-8' | 'windows-1257' | 'windows-1251' | 'iso-8859-13'
 export type CsvDelimiter = ',' | ';' | '\t'
+// конец ВРЕМЕННО
 
 export function decodeText(
   bytes: Uint8Array,
@@ -63,11 +65,14 @@ export function parseCsv(text: string, delimiter: CsvDelimiter): string[][] {
   let row: string[] = []
   let field = ''
   let inQuotes = false
+  // Поле начиналось с кавычки: отличает пустое поле в кавычках `""` от отсутствия поля.
+  let quoted = false
   let i = 0
 
   const pushField = () => {
     row.push(field)
     field = ''
+    quoted = false
   }
   const pushRow = () => {
     rows.push(row)
@@ -95,8 +100,11 @@ export function parseCsv(text: string, delimiter: CsvDelimiter): string[][] {
       }
     }
 
-    if (ch === '"') {
+    // Кавычка открывает поле в кавычках только в начале поля. Посреди поля она — обычный символ:
+    // «Vamzdis 1/2"» — полдюйма, а не начало кавычек, которое съело бы остаток файла.
+    if (ch === '"' && field === '' && !quoted) {
       inQuotes = true
+      quoted = true
       i++
       continue
     }
@@ -125,16 +133,11 @@ export function parseCsv(text: string, delimiter: CsvDelimiter): string[][] {
     i++
   }
 
-  // handle last line (may not end with newline)
-  if (field !== '' || row.length > 0) {
+  // Последняя строка без перевода строки в конце. Перевод строки в конце файла её не создаёт:
+  // после него поле пустое, не в кавычках, и строка пуста — она отбрасывается.
+  if (field !== '' || quoted || row.length > 0) {
     pushField()
     pushRow()
-  }
-
-  // discard trailing empty row if present
-  if (rows.length > 0) {
-    const lastRow = rows[rows.length - 1]!
-    if (lastRow.length === 0) rows.pop()
   }
 
   return rows
