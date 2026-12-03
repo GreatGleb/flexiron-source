@@ -243,7 +243,7 @@ roo_code/roo-context/api/orders.md: ссылок 564, битых 84, глаза�
   roo_code/roo-context/api/orders.md:318 → services/ordersService.ts:92-97 — нет токена в диапазоне: в 92-97 нет ни одного из: «'new'»
   roo_code/roo-context/api/orders.md:327 → mocks/orders.ts:1778-1778 — нет токена в диапазоне: в 1775-1775 нет ни одного из: «ORDER_NOT_FOUND»
   roo_code/roo-context/api/orders.md:333 → domain/orderStatus.ts:15-31 — нет токена в диапазоне: в 15-31 нет ни одного из: «statusRules»
-  roo_code/roo-context/api/orders.md:335 → mocks/settings.ts:622-622 — нет токена в диапазоне: в 620-620 нет ни одного из: «isOrderStatus»
+  roo_code/roo-context/api/orders.md:335 → mocks/settings.ts:660-660 — нет токена в диапазоне: в 620-620 нет ни одного из: «isOrderStatus»
   roo_code/roo-context/api/orders.md:353 → mocks/orders.ts:2084-2084 — нет токена в диапазоне: в 2082-2082 нет ни одного из: «mockAddOrderItem»
   roo_code/roo-context/api/orders.md:358 → mocks/orders.ts:2158-2158 — нет токена в диапазоне: в 2156-2156 нет ни одного из: «refuseStatedCost»
   roo_code/roo-context/api/orders.md:386 → services/ordersService.ts:126-126 — нет токена в диапазоне: в 126-126 нет ни одного из: «unit»
@@ -347,7 +347,7 @@ roo_code/roo-context/api/orders.md: ссылок 564, битых 84, глаза�
   roo_code/roo-context/api/orders.md:318 → services/ordersService.ts:92-97 — нет токена в диапазоне: в 92-97 нет ни одного из: «'new'»
   roo_code/roo-context/api/orders.md:327 → mocks/orders.ts:1778-1778 — нет токена в диапазоне: в 1775-1775 нет ни одного из: «ORDER_NOT_FOUND»
   roo_code/roo-context/api/orders.md:333 → domain/orderStatus.ts:15-31 — нет токена в диапазоне: в 15-31 нет ни одного из: «statusRules»
-  roo_code/roo-context/api/orders.md:335 → mocks/settings.ts:622-622 — нет токена в диапазоне: в 620-620 нет ни одного из: «isOrderStatus»
+  roo_code/roo-context/api/orders.md:335 → mocks/settings.ts:660-660 — нет токена в диапазоне: в 620-620 нет ни одного из: «isOrderStatus»
   roo_code/roo-context/api/orders.md:353 → mocks/orders.ts:2084-2084 — нет токена в диапазоне: в 2082-2082 нет ни одного из: «mockAddOrderItem»
   roo_code/roo-context/api/orders.md:358 → mocks/orders.ts:2158-2158 — нет токена в диапазоне: в 2156-2156 нет ни одного из: «refuseStatedCost»
   roo_code/roo-context/api/orders.md:386 → services/ordersService.ts:126-126 — нет токена в диапазоне: в 126-126 нет ни одного из: «unit»

@@ -388,6 +388,12 @@ export const adminWarehouse = {
       field_received_at: 'Дата поступления',
       field_expires_at: 'Срок годности',
       field_expires_at_hint: 'Дата истечения срока годности партии',
+      field_actual_weight: 'Фактический вес единицы, кг',
+      field_actual_weight_hint:
+        'Замер одной складской единицы. Пусто — замер не снимали, вес берётся по номиналу товара',
+      field_piece_length: 'Фактическая длина хлыста, м',
+      field_piece_length_hint:
+        'Замер длины одного хлыста/листа. Пусто — длина берётся из карточки товара',
       field_location: 'Место хранения',
       field_certificate: 'Сертификат',
       field_certificate_hint: 'Номер сертификата качества или соответствия',
@@ -1070,6 +1076,12 @@ export const adminWarehouse = {
       field_received_at: 'Received at',
       field_expires_at: 'Expires at',
       field_expires_at_hint: 'Batch expiration date',
+      field_actual_weight: 'Actual unit weight, kg',
+      field_actual_weight_hint:
+        'Measured weight of one stock unit. Empty — not measured; the nominal product weight is used',
+      field_piece_length: 'Actual piece length, m',
+      field_piece_length_hint:
+        'Measured length of one piece/sheet. Empty — the length comes from the product card',
       field_location: 'Storage location',
       field_certificate: 'Certificate',
       field_certificate_hint: 'Quality or compliance certificate number',
@@ -1753,6 +1765,12 @@ export const adminWarehouse = {
       field_received_at: 'Gavimo data',
       field_expires_at: 'Galiojimo laikas',
       field_expires_at_hint: 'Partijos galiojimo pabaigos data',
+      field_actual_weight: 'Faktinis vieneto svoris, kg',
+      field_actual_weight_hint:
+        'Išmatuotas vieno atsargų vieneto svoris. Tuščia — nematuota; naudojamas nominalus prekės svoris',
+      field_piece_length: 'Faktinis gabalo ilgis, m',
+      field_piece_length_hint:
+        'Išmatuotas vieno gabalo/lakšto ilgis. Tuščia — ilgis imamas iš prekės kortelės',
       field_location: 'Laikymo vieta',
       field_certificate: 'Sertifikatas',
       field_certificate_hint: 'Kokybės arba atitikties sertifikato numeris',

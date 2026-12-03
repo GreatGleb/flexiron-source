@@ -11,7 +11,7 @@
 ### 1. Ссылка мимо строки (К7 «провалов 0» опровергнута)
 
 `api/warehouse.md:894`: «Созданный кусок получает `status: 'available'` (`:1018`)». В коде
-`status: 'available'` стоит на `frontend_vue/src/services/mocks/warehouse.ts:966`, а `:967` —
+`status: 'available'` стоит на `frontend_vue/src/services/mocks/warehouse.ts:1014`, а `:1015` —
 это `notes: data.notes ?? null,`. Сдвиг на единицу внутри того же объектного литерала, где
 соседние ссылки того же абзаца (`:937`, `:912`, `:920-923`, `:944-946`, `:947-956`) точны.
 Значит таблица «файл|от|до|токен» на 241 утверждение эту ссылку не покрыла, и заявление
@@ -29,7 +29,7 @@
 ### 3. Наблюдение аудита снято вместо пересчёта (К4 + «молча вычеркнутое запрещено»)
 
 `warehouse.md:1578-1582`: «единица по умолчанию — `'uom-kg'` в трёх местах
-(`useWarehouseBatch.ts:117`, `useWarehouseBatchCreate.ts:40`, `useWarehouseStockCard.ts:52`) и
+(`useWarehouseBatch.ts:119`, `useWarehouseBatchCreate.ts:40`, `useWarehouseStockCard.ts:52`) и
 `'uom-pcs'` ещё в трёх (`useWarehouseOffcutCreate.ts:48`, `:229`, мок `warehouse.ts:1746`)».
 В коде `'uom-kg'` в ЧЕТЫРЁХ местах композаблов (плюс `useWarehouseStockCard.ts:88`),
 `'uom-pcs'` — тоже в четырёх (плюс `useWarehouseOffcutCreate.ts:334`). Аудит оба места знал и

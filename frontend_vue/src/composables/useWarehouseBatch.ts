@@ -103,6 +103,8 @@ export function useWarehouseBatch(id: string) {
      */
     unitPrice: number | null
     marginPercent: number | null
+    actualWeightPerUnitKg: number | null
+    pieceLengthM: number | null
     currency: string
     locationRack: string
     locationRow: string
@@ -118,6 +120,8 @@ export function useWarehouseBatch(id: string) {
     uomId: 'uom-kg',
     unitPrice: 0,
     marginPercent: settings.constants.defaultMargin,
+    actualWeightPerUnitKg: null,
+    pieceLengthM: null,
     currency: 'EUR',
     locationRack: '',
     locationRow: '',
@@ -206,6 +210,8 @@ export function useWarehouseBatch(id: string) {
         uomId: data.uomId,
         unitPrice: data.unitPrice,
         marginPercent: data.marginPercent ?? settings.constants.defaultMargin,
+        actualWeightPerUnitKg: data.actualWeightPerUnitKg,
+        pieceLengthM: data.pieceLengthM,
         currency: data.currency,
         locationRack: parsed.locationRack,
         locationRow: parsed.locationRow,
@@ -289,6 +295,8 @@ export function useWarehouseBatch(id: string) {
         uomId: updated.uomId,
         unitPrice: updated.unitPrice,
         marginPercent: updated.marginPercent ?? settings.constants.defaultMargin,
+        actualWeightPerUnitKg: updated.actualWeightPerUnitKg,
+        pieceLengthM: updated.pieceLengthM,
         currency: updated.currency,
         locationRack: parsed.locationRack,
         locationRow: parsed.locationRow,
@@ -319,6 +327,8 @@ export function useWarehouseBatch(id: string) {
       uomId: batch.value.uomId,
       unitPrice: batch.value.unitPrice,
       marginPercent: batch.value.marginPercent ?? settings.constants.defaultMargin,
+      actualWeightPerUnitKg: batch.value.actualWeightPerUnitKg,
+      pieceLengthM: batch.value.pieceLengthM,
       currency: batch.value.currency,
       locationRack: parsed.locationRack,
       locationRow: parsed.locationRow,

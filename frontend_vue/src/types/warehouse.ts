@@ -197,6 +197,22 @@ export interface BatchCreatePayload {
   location?: string | null
   certificateRef?: string | null
   notes?: string | null
+  /**
+   * Фактический вес одной складской единицы, кг (Р3).
+   *
+   * `null`/не передан — замера не было: номинал берётся у товара. Ноль —
+   * это измерение, а не пустота; политику нуля решает форма, здесь она не
+   * навязывается, чтобы не подменять одно правило другим.
+   */
+  actualWeightPerUnitKg?: number | null
+  /**
+   * Фактическая длина одного хлыста/листа, м (Р3, Р9).
+   *
+   * `null`/не передан — номинал товара. Заводская партия штатно приходит
+   * 12 м против каталоговых 6, и строка, закреплённая за такой партией,
+   * обязана помнить именно 12.
+   */
+  pieceLengthM?: number | null
 
   // Purchase audit trail (optional for backward compat)
   receivedQuantity?: number | null
@@ -218,6 +234,10 @@ export interface BatchPatchPayload {
   certificateRef?: string | null
   status?: BatchStatus
   notes?: string | null
+  /** Фактический вес одной складской единицы, кг; `null` возвращает «не замерено» (Р3). */
+  actualWeightPerUnitKg?: number | null
+  /** Фактическая длина одного хлыста/листа, м; `null` возвращает номинал товара (Р3). */
+  pieceLengthM?: number | null
   /** File IDs to attach (replaces existing) */
   fileIds?: string[]
 }

@@ -269,7 +269,7 @@ to_uom_id:   … ForeignKey("uoms.id", ondelete="CASCADE")   # models.py:161
 
 ## БАГ-08 — валюту по умолчанию можно удалить
 
-**File:** `backend/app/modules/settings/features/crud/domain.py:328-339`, `frontend_vue/src/views/admin/settings/FinanceSettings.vue:111-114`
+**File:** `backend/app/modules/settings/features/crud/domain.py:328-339`, `frontend_vue/src/views/admin/settings/FinanceSettings.vue:158-161`
 **Severity:** High — арендатор остаётся с `constants.defaultCurrency`, указывающим в никуда.
 **Источник:** К5
 
@@ -285,7 +285,7 @@ to_uom_id:   … ForeignKey("uoms.id", ondelete="CASCADE")   # models.py:161
 :disabled="cur.isDefault"
 ```
 
-Мок не проверяет и этого (`mocks/settings.ts:517-521`).
+Мок не проверяет и этого (`mocks/settings.ts:555-559`).
 
 ### Fix
 
@@ -411,7 +411,7 @@ PATCH констант (`:353-356`), и все они уходят одним `P
 
 ## БАГ-13 — мок профиля принимает `role`, сервер её игнорирует
 
-**File:** `frontend_vue/src/services/mocks/settings.ts:720-723`, `frontend_vue/src/composables/useSettings.ts:521`
+**File:** `frontend_vue/src/services/mocks/settings.ts:758-761`, `frontend_vue/src/composables/useSettings.ts:521`
 **Severity:** Medium — под моками сохранение профиля способно переписать собственную роль пользователя; против сервера — нет.
 **Источник:** К2
 
@@ -441,7 +441,7 @@ export function mockPatchProfile(patch: Partial<UserProfile>): UserProfile {
 
 ## БАГ-14 — мок статусов не знает про системные, сервер знает
 
-**File:** `frontend_vue/src/services/mocks/settings.ts:659-664`, `backend/app/modules/settings/features/crud/domain.py:616-618`
+**File:** `frontend_vue/src/services/mocks/settings.ts:697-702`, `backend/app/modules/settings/features/crud/domain.py:616-618`
 **Severity:** Medium — под моками удаляется то, что сервер запретит 403-м.
 **Источник:** К2
 
@@ -449,7 +449,7 @@ export function mockPatchProfile(patch: Partial<UserProfile>): UserProfile {
 
 Сервер отказывает: `if existing.is_system: raise ForbiddenError("Cannot delete a system-defined order status")`
 (`crud/domain.py:617-618`), роут отображает это в 403 (`crud/action.py:496-500`). Мок
-удаляет что угодно (`mocks/settings.ts:659-664` — единственная проверка это существование),
+удаляет что угодно (`mocks/settings.ts:697-702` — единственная проверка это существование),
 при том что все 15 сидовых статусов помечены `system: true`
 (`mocks/settings.ts:214-349`). Кнопка удаления в UI системные статусы не различает
 (`frontend_vue/src/views/admin/settings/OrderStatusesSettings.vue:13`).
@@ -525,7 +525,7 @@ toast.error(code === 'MAIL_NOT_CONFIGURED' ? t('settingsMail.test_not_configured
 ```
 
 Под моками совпадает случайно: мок бросает `new Error('MAIL_NOT_CONFIGURED')` — код уходит в
-текст исключения (`frontend_vue/src/services/mocks/settings.ts:705`), а не в поле кода.
+текст исключения (`frontend_vue/src/services/mocks/settings.ts:743`), а не в поле кода.
 `unwrap()` собирает `ApiRequestError`, у которого `message` — человеческий текст сервера, а
 код лежит в поле `code` (`frontend_vue/src/services/api.ts:118-124`).
 
@@ -657,7 +657,7 @@ factor=float(c.factor) if c.factor else None
   эндпоинта нет и в `fetchAllSections` его нет (`useSettings.ts:251`). Это не дефект кода,
   а отсутствующая функциональность — вопрос владельцу, не правка.
 - **`sort_order` статусов не нормализуется после удаления.** Сервер оставляет дыры в
-  нумерации (`crud/domain.py:611-623`), мок перенумеровывает (`mocks/settings.ts:663`).
+  нумерации (`crud/domain.py:611-623`), мок перенумеровывает (`mocks/settings.ts:701`).
   Порядок при чтении задаётся сортировкой (`crud/repository.py:284`), поэтому дыры не видны;
   расхождение записано в аудит, но багом не считается.
 

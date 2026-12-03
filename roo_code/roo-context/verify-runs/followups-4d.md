@@ -39,7 +39,7 @@ $ git show HEAD:frontend_vue/src/mocks/warehouse-batches.ts | grep -o "unit: '[^
 
 ```
 $ git grep -n "u.code.en === code\|code.en === code" HEAD -- frontend_vue/src
-useWarehouseBatchCreate.ts:398   resolveUnitLabel — подпись по code.en
+useWarehouseBatchCreate.ts:410   resolveUnitLabel — подпись по code.en
 services/mocks/warehouse.ts:77   _resolveUomId — код → id по code.en/ru/lt
 WarehouseBatchCard.vue:59        resolveUnitLabel — вторая копия той же подписи
 ```
@@ -229,7 +229,7 @@ activeSales      3 distinct: uom-kg                            | unknown: []
 
 ```
 $ grep -rn "code.en === \|u.code.en ||" src/ --include=*.ts --include=*.vue
-useWarehouseBatchCreate.ts:198   label опций (value = u.id) — подпись, не сопоставление
+useWarehouseBatchCreate.ts:205   label опций (value = u.id) — подпись, не сопоставление
 ProductCardPage/ProductsPage/WarehousePage — сборка label опций, value = u.id
 services/mocks/warehouse.ts:77   _resolveUomId
 ```

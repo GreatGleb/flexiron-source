@@ -360,7 +360,7 @@ interface Client {
 у эндпоинта нет ни в клиенте, ни в моке.
 
 Ответ: `ApiResponse<StockAuditEntry[]>` — **плоский массив, без конверта пагинации**
-(`mocks/clients.ts:1236-1239`). Форма записи (`types/warehouse.ts:545-553`):
+(`mocks/clients.ts:1236-1239`). Форма записи (`types/warehouse.ts:565-573`):
 
 ```ts
 interface StockAuditEntry {
@@ -392,7 +392,7 @@ interface StockAuditEntry {
   для поиска и замороженные `user_name_translations` с `user_initials` для правдивого показа
   задним числом. Схема это **уже умеет** (`warehouse/shared/models.py:303-309`, дословно то же в
   `suppliers/shared/models.py:188-194`) — открытым вопросом это не было. Остаётся дефект провода:
-  `StockAuditEntry` несёт только переводимое имя (`types/warehouse.ts:545-553`), в посеве
+  `StockAuditEntry` несёт только переводимое имя (`types/warehouse.ts:565-573`), в посеве
   буквально `{ ru: 'Система', en: 'System', lt: 'Sistema' }` (`mocks/clients.ts:79`), а `user_id`
   на проводе нет. Признак `sensitive` заводится всем девяти видам единообразно ([§9](00-conventions.md)).
 
@@ -656,7 +656,7 @@ interface ClientUnassignedPayment {
 → `0`: ни создание (`:1083-1142`), ни правка (`:1144-1164`), ни удаление (`:1182-1194`) следа не
 оставляют — весь лог посевной (`:76`, `:116`, `:148`, `:210`, `:270`, `:332`, `:386`, `:530`, `:676`,
 `:962`). Автор в посеве — переводимая строка `{ ru: 'Система', en: 'System', lt: 'Sistema' }` (`:79`)
-при типе `user: TranslatedString` (`types/warehouse.ts:548`), а не ссылка на пользователя; признака
+при типе `user: TranslatedString` (`types/warehouse.ts:568`), а не ссылка на пользователя; признака
 `sensitive` у записи нет (`:526-534`). Что писать, кто автор и что помечать — строка владельцу.
 
 **4. Кастомные поля.** **У клиента их нет и хранить их негде.** `Client` — фиксированные

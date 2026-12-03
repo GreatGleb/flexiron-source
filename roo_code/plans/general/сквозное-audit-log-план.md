@@ -145,7 +145,7 @@
   `entryId`, `timestamp`, `user`, `userInitials`, `property`, `oldValue`, `newValue` — и **не
   несёт `sensitive`**.
 - Ключ строки — тройка, функция `auditRowKey` (`:86-92`).
-- Запись сущности — `StockAuditEntry` (`frontend_vue/src/types/warehouse.ts:545-553`): семь
+- Запись сущности — `StockAuditEntry` (`frontend_vue/src/types/warehouse.ts:565-573`): семь
   полей, **без `userId` и без `sensitive`**. `sensitive` есть только у заказа, расширением:
   `OrderAuditEntry` (`frontend_vue/src/types/order.ts:627`), поле `sensitive` (`:641`).
 
@@ -258,7 +258,7 @@
 | `sensitive` | перечень или `null`, **колонка обязательна и заполняется всегда** | П5 требует вырезать помеченные записи; чтобы вырезать — надо пометить |
 | `timestamp` | timestamptz | уже так (`:256-258`) |
 
-**Провод — это те же поля.** `StockAuditEntry` (`frontend_vue/src/types/warehouse.ts:545-553`)
+**Провод — это те же поля.** `StockAuditEntry` (`frontend_vue/src/types/warehouse.ts:565-573`)
 дополняется `userId` и `sensitive`; `sensitive` перестаёт быть свойством одного заказа
 (`frontend_vue/src/types/order.ts:641`) и переезжает в общую запись. Домен **не заводит свою**
 структуру записи: одна на проект.
@@ -473,7 +473,7 @@
       `domain.py` → `action.py`, внутри существующего модуля, без прямых импортов между модулями.
       Сегодня ни одного слайса журнала нет.
 - [ ] **S3. Общая структура записи на проводе:** `userId` и `sensitive` в
-      `StockAuditEntry` (`frontend_vue/src/types/warehouse.ts:545-553`), снятие `sensitive` из
+      `StockAuditEntry` (`frontend_vue/src/types/warehouse.ts:565-573`), снятие `sensitive` из
       `OrderAuditEntry` (`frontend_vue/src/types/order.ts:627-642`) как отдельного свойства заказа.
 - [ ] **S4. Починка §9 соглашений:** снять отменённое «Мета-записи об удалении не будет»
       (`roo_code/roo-context/api/00-conventions.md:695`), оставив П40 (`:699`); заголовок §9

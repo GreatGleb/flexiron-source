@@ -689,6 +689,66 @@ async function onMovementCreated() {
                 </div>
                 <div class="input-group">
                   <label class="field-label">
+                    <span>{{ t('warehouse.field_actual_weight') }}</span>
+                    <span v-tooltip="t('warehouse.field_actual_weight_hint')" class="info-hint">
+                      <svg
+                        width="10"
+                        height="10"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="16" x2="12" y2="12" />
+                        <line x1="12" y1="8" x2="12.01" y2="8" />
+                      </svg>
+                    </span>
+                  </label>
+                  <input
+                    v-model.number="form.actualWeightPerUnitKg"
+                    class="glass-input"
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    placeholder="—"
+                    data-test="field-actual-weight"
+                  />
+                </div>
+                <div class="input-group">
+                  <label class="field-label">
+                    <span>{{ t('warehouse.field_piece_length') }}</span>
+                    <span v-tooltip="t('warehouse.field_piece_length_hint')" class="info-hint">
+                      <svg
+                        width="10"
+                        height="10"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="16" x2="12" y2="12" />
+                        <line x1="12" y1="8" x2="12.01" y2="8" />
+                      </svg>
+                    </span>
+                  </label>
+                  <input
+                    v-model.number="form.pieceLengthM"
+                    class="glass-input"
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    placeholder="—"
+                    data-test="field-piece-length"
+                  />
+                </div>
+                <div class="input-group">
+                  <label class="field-label">
                     <span>{{ t('warehouse.col_unit_price') }}</span>
                     <span v-tooltip="t('warehouse.col_unit_price_hint')" class="info-hint">
                       <svg

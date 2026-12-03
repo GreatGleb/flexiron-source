@@ -271,7 +271,7 @@ E2E этого не ловит: тест «mark all read in dropdown updates bad
 
 Эмиттера нет: `grep -c "^export function notify" frontend_vue/src/services/mocks/notifications.ts` → 7
 при восьми типах, и отсутствующий — именно этот. Мок объясняет почему, и объяснение верное:
-у `StockReservation` нет ни срока, ни даты окончания (`frontend_vue/src/types/warehouse.ts:692-701`),
+у `StockReservation` нет ни срока, ни даты окончания (`frontend_vue/src/types/warehouse.ts:712-721`),
 а срока резерва нет и в настройках — `grep -rn "reserveDays\|reservePeriod\|reserveTtl\|reserveExpir"
 frontend_vue/src` пусто (`mocks/notifications.ts:742-751`).
 

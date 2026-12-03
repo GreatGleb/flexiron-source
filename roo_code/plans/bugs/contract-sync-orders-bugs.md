@@ -165,7 +165,7 @@ grep -c "reserveOnTransition: false" frontend_vue/src/services/mocks/settings.ts
 а `STATUS_BLOCKED_BY_STOCK` (`mocks/orders.ts:1825`) недостижим.
 
 Рядом — вторая половина того же: статус, заведённый через настройки, получает id `st-<N>`
-(`frontend_vue/src/services/mocks/settings.ts:622`), которого нет в перечислении
+(`frontend_vue/src/services/mocks/settings.ts:660`), которого нет в перечислении
 (`frontend_vue/src/domain/orderStatus.ts:15-31`), — то есть соглашение об имени `st-*` не
 проверяется ни на одном входе.
 

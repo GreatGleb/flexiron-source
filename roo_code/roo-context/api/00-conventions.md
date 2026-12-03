@@ -664,7 +664,7 @@ entryId` одной функцией `auditRowKey` (`types/audit.ts:86-92`).
 `[2, 3]` там, где должно остаться `[2, 4]`.
 
 **Неизвестный `entryId` — отказ, а не тихий no-op**: `AUDIT_ENTRY_NOT_FOUND` бросают пять
-складских удалений (`services/mocks/warehouse.ts:1901`, `:1918`, `:1931`, `:1945`, `:1961`), поставщик
+складских удалений (`services/mocks/warehouse.ts:1949`, `:1966`, `:1979`, `:1993`, `:2009`), поставщик
 (`mocks/suppliers.ts:466`) и клиент (`mocks/clients.ts:1142`); у заказа код свой —
 `ORDER_AUDIT_ENTRY_NOT_FOUND` (`services/orderLineEdits.ts:360`). Молчание неотличимо от успеха, и
 клиент сотрёт у себя строку, которая на сервере осталась.
@@ -678,7 +678,7 @@ entryId` одной функцией `auditRowKey` (`types/audit.ts:86-92`).
   неоткуда.
 - **Автор записи — отображаемое имя, а не ссылка на пользователя.** Форма записи —
   `{id, timestamp, user: TranslatedString, userInitials, property: TranslatedString, oldValue,
-  newValue}` (`types/warehouse.ts:545-553`), в посеве встречается буквально
+  newValue}` (`types/warehouse.ts:565-573`), в посеве встречается буквально
   `{ru:'Система',en:'System',lt:'Sistema'}` (`mocks/clients.ts:50`). На схеме предусмотрена пара:
   `user_id` с `ondelete="SET NULL"` плюс замороженные переводы имени и инициалы
   (`backend/app/modules/warehouse/shared/models.py:303-309`,
@@ -706,7 +706,7 @@ entryId` одной функцией `auditRowKey` (`types/audit.ts:86-92`).
   `ondelete="SET NULL"` для поиска и замороженные `user_name_translations` с `user_initials` для
   правдивого показа задним числом (`warehouse/shared/models.py:303-309`, дословно то же в
   `suppliers/shared/models.py:188-194`). На проводе id пока нет — `StockAuditEntry` несёт только
-  имя (`types/warehouse.ts:545-553`); это дефект провода, а не открытый вопрос.
+  имя (`types/warehouse.ts:565-573`); это дефект провода, а не открытый вопрос.
 - **Записи журнала удаляет владелец, и только он** (П8). Требование ТЗ «логи не могут быть
   удалены или изменены пользователями» (`toDo/Flexiron_ERP_CRM.md:187`) владелец объявил
   устаревшим 2026-09-08 — это сознательная отмена, а не расхождение реализации с ТЗ. Девять
@@ -763,7 +763,7 @@ entryId` одной функцией `auditRowKey` (`types/audit.ts:86-92`).
 Вызывающие — четыре домена, и **каждый вызов защищён условием перехода**:
 `orders` (`mocks/orders.ts:1843` при `oldStatus !== status`, `:3959` при `!wasReady && fullyReserved`,
 `:4001` при `payment.amount > 0` — возврат денег не «поступление оплаты»),
-`warehouse` (`services/mocks/warehouse.ts:822` создание партии, `:1743` только **вновь открытая** нехватка),
+`warehouse` (`services/mocks/warehouse.ts:857` создание партии, `:1791` только **вновь открытая** нехватка),
 `finance` (`mocks/finance.ts:70` первое обнаружение просрочки, `:486` при `!wasOverdue && …`),
 `bcc` (`mocks/bcc.ts:368`).
 
@@ -873,7 +873,7 @@ entryId` одной функцией `auditRowKey` (`types/audit.ts:86-92`).
 ### 10.3. Срок брони — три рабочих дня, и «рабочий день» в проекте не определён (П52)
 
 Восьмой тип `reserve_expiring` объявлен и не срабатывает никогда, потому что истекать нечему:
-у `StockReservation` нет ни срока, ни даты окончания (`types/warehouse.ts:692-701`), а
+у `StockReservation` нет ни срока, ни даты окончания (`types/warehouse.ts:712-721`), а
 `Batch.expiresAt` — годность металла, а не граница брони (`:107`).
 
 **Решено 2026-09-09: срок есть — три рабочих дня по умолчанию, значение живёт в настройках** (П19:
@@ -1106,7 +1106,7 @@ interface PaginationParams { page: number; pageSize: number }     // types/api.t
   нет: сумма пишется в валюте, в которой пришла (`mocks/notifications.ts:588-590`), итоги по
   клиенту — отдельной строкой на каждую валюту (`types/client.ts:90-96`), складской слой говорит на
   одной базовой валюте и отвергает чужую кодом `BATCH_CURRENCY_NOT_BASE`
-  (`services/mocks/warehouse.ts:65-76`, `:752-754`). Колонка `exchange_rate` на схеме валюты и партии
+  (`services/mocks/warehouse.ts:65-76`, `:783-785`). Колонка `exchange_rate` на схеме валюты и партии
   существует и во фронте не читается ничем — **решено 2026-09-07 (П23): удаляется.** От
   конверсии отказались, возможно вернутся позже. Сегодня сервер требует поле обязательным
   (`crud/schemas.py:85`), из-за чего `POST /api/settings/currencies` против настоящего сервера
@@ -1138,7 +1138,7 @@ interface PaginationParams { page: number; pageSize: number }     // types/api.t
 - **Валюта по умолчанию: источник — флаг, константа производна. Решено 2026-09-07 (П22).**
   Главный — `Currency.isDefault` (`types/settings.ts:49`), потому что именно его правит вкладка
   `/admin/settings/finance`: она редактирует три константы и таблицу валют с флагом в строке
-  (`FinanceSettings.vue:26-59`, `:90-113`), а поля `constants.defaultCurrency` (`:17`) на ней нет.
+  (`FinanceSettings.vue:26-59`, `:137-160`), а поля `constants.defaultCurrency` (`:17`) на ней нет.
   Константа — производное, и выводить её обязан **сервер**. Сегодня наоборот: браузер снимает
   флаг у остальных валют циклом и следом дописывает константу
   (`SettingsLayout.vue:436-446`), а сервер при записи `is_default` других валют не касается
@@ -1180,7 +1180,7 @@ save-режим.
 | categories | **два** параллельных запроса | `useCategoryCard.ts:107-117` |
 | config | **три** параллельных PUT | `useCardConfig.ts:51-55` |
 | finance | PATCH плюс независимый аплоад до Save | `OutgoingPaymentCardPage.vue:74-89` |
-| warehouse | PATCH плюс до двух движений, провал заглушён | `useWarehouseBatch.ts:255-276`, `useWarehouseOffcutCard.ts:288-323` |
+| warehouse | PATCH плюс до двух движений, провал заглушён | `useWarehouseBatch.ts:261-282`, `useWarehouseOffcutCard.ts:288-323` |
 | clients | **1 + N + M** последовательных запросов | `useClientCard.ts:273-304` |
 | settings | **до десятка** параллельных запросов | `useSettings.ts:525` |
 | orders | **1 + N + M + K + L** последовательных запросов | `useOrderCard.ts:418-533` |
@@ -1340,7 +1340,7 @@ save-режим.
 
 - **`avgCostPrice` и `avgSalePrice` товара** — выводятся из партий склада и строк заказов, то есть
   из **двух** чужих модулей сразу (`services/mocks/products.ts:13941-13954`; регистрация извне —
-  `services/mocks/warehouse.ts:1410`, `services/mocks/orders.ts:1317`);
+  `services/mocks/warehouse.ts:1458`, `services/mocks/orders.ts:1317`);
 - **`priceHistory` поставщика** — склеивается из прайс-леджера и журнала BCC
   (`services/mocks/suppliers.ts:357-384`); трём полям типа (`stock`, `source`, `status`) в схеме
   нужно место, которого сегодня нет.

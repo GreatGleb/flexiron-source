@@ -68,7 +68,7 @@ currency+saleUom`) держалось ради строки 205 — она уш�
 | `src/types/service.ts`, `src/domain/servicePricing.ts`, `src/domain/servicePricing.spec.ts`, `src/domain/cutting.ts` | четыре комментария описывали дефект в настоящем времени («как это делает карточка товара») — после правки это ложь, время исправлено |
 
 Чего **не** трогал: `priceUnit` услуг (`ServicePriceUnit`, разделы услуг в контракте) —
-это открытый пункт 4; `useWarehouseBatchCreate.ts:131` пишет `uom.code.en` в `form.unit`,
+это открытый пункт 4; `useWarehouseBatchCreate.ts:138` пишет `uom.code.en` в `form.unit`,
 та же болезнь в партиях — это открытый пункт 4d.
 
 **Контракт.** `roo_code/roo-context/03-api-contract.md`: `priceUnit` убран из примеров и
@@ -116,7 +116,7 @@ exit=0
 | **Л2** i18n | `git status --short` по `src/i18n/` | ни одного файла | чисто: ключей не добавлял и не удалял, в DOM ничего нового не выводится |
 | **Л3** контракт | чтение `productsService.ts` целиком + `grep -n "priceUnit" 03-api-contract.md` | в сервисе `priceUnit` не отправлялся никогда; в контракте остались только разделы услуг | чисто: методы и пути не менялись, write-back сделан |
 | **Л4** мок = правда | скрипт-сверка: для каждого `prod-*` в `mocks/products.ts` сравнить `saleUomId` товара с `priceUomId` каждого его поставщика | `несовпадений: 0` | чисто: мок не украшен, единица поставщика та же, что единица продажи товара. Заодно: старое значение в моке было `EUR/vnt` — литовский код, тогда как код писал английский; расхождение видно было прямо в моке |
-| **Л5** один источник | `grep -rn "code\.en" src/ tests/` и `grep -rn '}/\${' src/` | склейка подписи осталась ровно одна — `serviceUnitLabel` в `src/domain/servicePricing.ts:28`, локале-зависимая; в карточке товара второй склейки больше нет | чисто в области правки. Вне области: `useWarehouseBatchCreate.ts:131` пишет `code.en` в хранимое `form.unit` — это пункт 4d плана, не завожу дубль |
+| **Л5** один источник | `grep -rn "code\.en" src/ tests/` и `grep -rn '}/\${' src/` | склейка подписи осталась ровно одна — `serviceUnitLabel` в `src/domain/servicePricing.ts:28`, локале-зависимая; в карточке товара второй склейки больше нет | чисто в области правки. Вне области: `useWarehouseBatchCreate.ts:138` пишет `code.en` в хранимое `form.unit` — это пункт 4d плана, не завожу дубль |
 | **Л6** UI/CSS | `git diff` по двум `.vue` | обе правки внутри `<script setup>`, `<template>` не тронут | чисто: визуальных изменений нет — поле и раньше нигде не отображалось |
 | **Л7** права/флаги/роутинг | `git status --short` по `src/router/`, `src/config/featureFlags.ts`, `tests/e2e/helpers/flags.ts` | ни одного файла | чисто |
 | **Л8** сохранение | чтение `useProductCard.ts:98-127,220-254` | baseline `originalLinkedSuppliers` — `JSON.stringify` загруженного массива; порядок ключей нового элемента (`id,name,price,priceUomId,leadDays,currency`) совпадает с моковым | чисто: dirty-детект не сломан, `load()` не трогал |

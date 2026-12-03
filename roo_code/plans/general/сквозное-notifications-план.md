@@ -132,8 +132,8 @@
 | `frontend_vue/src/services/mocks/orders.ts:1850` | `oldStatus !== status` |
 | `frontend_vue/src/services/mocks/orders.ts:3959` | `wasReady` был ложью, заказ стал целиком под резерв |
 | `frontend_vue/src/services/mocks/orders.ts:4031` | `payment` положительный — возврат денег не «поступление» |
-| `frontend_vue/src/services/mocks/warehouse.ts:822` | создание партии |
-| `frontend_vue/src/services/mocks/warehouse.ts:1754` | только вновь открытая нехватка |
+| `frontend_vue/src/services/mocks/warehouse.ts:857` | создание партии |
+| `frontend_vue/src/services/mocks/warehouse.ts:1802` | только вновь открытая нехватка |
 | `frontend_vue/src/services/mocks/finance.ts:70` | первое обнаружение просрочки |
 | `frontend_vue/src/services/mocks/finance.ts:486` | `wasOverdue` был ложью |
 | `frontend_vue/src/services/mocks/bcc.ts:500` | приём ответа поставщика |

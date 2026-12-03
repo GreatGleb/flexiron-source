@@ -336,7 +336,7 @@ shortages[] }` (`types/order.ts:314-321`, сборка — `mocks/orders.ts:1784
 Настройки хранят пятнадцать записей `st-<имя>` (`mocks/settings.ts:212-350`), фронт хранит те же
 пятнадцать имён константой (`domain/orderStatus.ts:15-31`), а `statusRules` соединяет их
 конкатенацией `` `st-${status}` `` (`mocks/orders.ts:1741`). Статус, заведённый через настройки,
-получает id `st-<N>` (`mocks/settings.ts:622`) — такого имени в перечислении нет, `isOrderStatus`
+получает id `st-<N>` (`mocks/settings.ts:660`) — такого имени в перечислении нет, `isOrderStatus`
 его отвергнет, а `statusRules` не найдёт никогда.
 
 **Под моком весь этот путь мёртв:** `grep -c "reserveOnTransition: true" frontend_vue/src/services/mocks/settings.ts`
@@ -700,7 +700,7 @@ Save-режим: quick-action со сбросом несохранённого �
 **Запрос** — только сегмент пути.
 
 **Ответ** — `ApiResponse<StockReservation[]>`, и тип **складской, а не заказный**
-(`types/warehouse.ts:692-701`, импорт — `services/ordersService.ts:44`). Хранилище резервов лежит
+(`types/warehouse.ts:712-721`, импорт — `services/ordersService.ts:44`). Хранилище резервов лежит
 третьим модулем, до которого дотягиваются обе стороны (`mocks/reservations.ts:1-18`, причина —
 `:1-14`).
 
@@ -1135,7 +1135,7 @@ Save-режим: clean-slate — снятие копится в `pendingFileRemo
 
 **Запрос** — тела нет; **второй сегмент — `id` записи, а не её позиция**
 (`services/ordersService.ts:190-196`; `id` живёт на `StockAuditEntry`,
-`types/warehouse.ts:545-553`, и наследуется `OrderAuditEntry`, `types/order.ts:627`). Версия —
+`types/warehouse.ts:565-573`, и наследуется `OrderAuditEntry`, `types/order.ts:627`). Версия —
 `If-Match` (`ordersService.ts:195`), но лента её **не шлёт** (`services/auditFeedService.ts:62`), и
 мок проверку в этом случае пропускает намеренно (`mocks/orders.ts:1944-1947`): тот, кто заказа не
 читал, версии заявить не может (`:1919-1927`). **Удаление из ленты от проверки версии
@@ -1239,7 +1239,7 @@ Save-режим: quick-action из двух мест — карточка зак
    `writeOffOnTransition: true` → `0` (`mocks/settings.ts:212-350`): под моками смена статуса склад
    не двигает никогда, и весь путь §4.5 контракта домена ничем не проверяется — БАГ-05;
 3. **права заказа живут в чужом домене** — `orderPermissions` в настройках
-   (`mocks/settings.ts:744`), а не в матрице прав `config`:
+   (`mocks/settings.ts:782`), а не в матрице прав `config`:
    `grep -ci "seeCost\|manualCost\|correction" frontend_vue/src/services/mocks/config.ts` → `0`;
 4. **округление и точность денег** заданы кодом домена (§7 контракта домена), а не настройкой:
    справочника под них нет ни в настройках, ни на схеме.

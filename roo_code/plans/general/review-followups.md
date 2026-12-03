@@ -80,7 +80,7 @@
 > самом `.panel-header`) объявлена в
 > [`_glass-panel.css:44-50`](../../../frontend_vue/src/styles/admin/components/_glass-panel.css#L44-L50).
 > Использована в обоих названных местах: карточка партии склада, секция «Обрезки из этой
-> партии» — [`WarehouseBatchCard.vue:1266-1292`](../../../frontend_vue/src/views/admin/warehouse/WarehouseBatchCard.vue#L1324-L1350)
+> партии» — [`WarehouseBatchCard.vue:1326-1352`](../../../frontend_vue/src/views/admin/warehouse/WarehouseBatchCard.vue#L1324-L1350)
 > (кнопки «Резка» и «Новый обрезок» внутри одной обёртки), и
 > [`SupplierCardConfigPage.vue:565`](../../../frontend_vue/src/views/admin/suppliers/SupplierCardConfigPage.vue#L552).
 
@@ -121,8 +121,8 @@
 > как и требовал план. Сверх плана закрыт соседний случай — несохранённая правка формы
 > (`test_target_stale`), чтобы не называть черновик как получателя. Ключи есть во всех трёх
 > языках: [`i18n/admin/settings.ts:125-127`](../../../frontend_vue/src/i18n/admin/settings.ts#L125-L127)
-> (ru), [`i18n/admin/settings.ts:390-392`](../../../frontend_vue/src/i18n/admin/settings.ts#L390-L392)
-> (en), [`i18n/admin/settings.ts:657-659`](../../../frontend_vue/src/i18n/admin/settings.ts#L657-L659)
+> (ru), [`i18n/admin/settings.ts:394-396`](../../../frontend_vue/src/i18n/admin/settings.ts#L390-L392)
+> (en), [`i18n/admin/settings.ts:665-667`](../../../frontend_vue/src/i18n/admin/settings.ts#L657-L659)
 > (lt).
 
 **Где видно:** Настройки → «Почта», кнопка «Отправить тестовое письмо».

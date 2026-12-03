@@ -350,7 +350,7 @@ invalid» — сработает ветка `company code` и подсветит
 `settings/features/profile/domain.py:57`), помеченная в модели `⚠️ DEPRECATED`
 (`auth/shared/models.py:60-63`). Фронт переводит её ключом `settingsUsers.role_<role>`
 (`AdminTopbar.vue:26-27`), а ключи объявлены нижним регистром: `role_owner`, `role_admin`, …
-(`frontend_vue/src/i18n/admin/settings.ts:231-237`). То есть `"Owner"` из второй таблицы дал бы
+(`frontend_vue/src/i18n/admin/settings.ts:235-241`). То есть `"Owner"` из второй таблицы дал бы
 ненайденный ключ.
 
 Мок при этом отдаёт `role: 'admin'` (`mocks/index.ts:888`), хотя сервер новому пользователю всегда

@@ -48,6 +48,13 @@ export function useWarehouseBatchCreate() {
     locationNotes: '',
     certificateRef: '',
     notes: '',
+    // ── Фактические меры (Р3) ──
+    // `null` — «не замеряли», не ноль: ноль — это измерение, а «замера нет»
+    // подменять нулём значило бы обещать измерение, которого не было.
+    // Нормализация `NaN`/`''` — тем же помощником, что и на PATCH в моке;
+    // вторая копия правила здесь не заводится (Л5).
+    actualWeightPerUnitKg: null as number | null,
+    pieceLengthM: null as number | null,
     // ── Purchase audit fields ──
     receivedQuantity: null as number | null,
     receivedUnitId: null as string | null,
@@ -376,6 +383,11 @@ export function useWarehouseBatchCreate() {
         ),
         certificateRef: form.certificateRef || null,
         notes: form.notes || null,
+        // ── Фактические меры (Р3) ──
+        // Мок нормализует `NaN` и пустую строку в `null` — второй экземпляр
+        // правила здесь не заводим (Л5).
+        actualWeightPerUnitKg: form.actualWeightPerUnitKg,
+        pieceLengthM: form.pieceLengthM,
         // ── Audit trail fields ──
         receivedQuantity: form.receivedQuantity,
         receivedUnitId: form.receivedUnitId,

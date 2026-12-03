@@ -769,8 +769,8 @@ cd backend && python3 -m unittest discover -s tests -t .
 `entity_type`**: страница даёт не более десяти групп, каждая — один запрос в чужой модуль через
 `internal_api`. Правила подписи берутся у мока, вид за видом: заказ — номер заказа
 (`frontend_vue/src/services/mocks/orders.ts:4717`), склад — пять правил
-(`frontend_vue/src/services/mocks/warehouse.ts:2003-2033`), и **у остатка `entityId` — это id
-товара**, а не строки склада — `item.productId` (`frontend_vue/src/services/mocks/warehouse.ts:2008-2012`): ссылка строки
+(`frontend_vue/src/services/mocks/warehouse.ts:2051-2081`), и **у остатка `entityId` — это id
+товара**, а не строки склада — `item.productId` (`frontend_vue/src/services/mocks/warehouse.ts:2056-2060`): ссылка строки
 ведёт на карточку остатка по нему.
 
 Работа включает девять функций в чужих `internal_api/interface.py` — по одной на вид, отдающей

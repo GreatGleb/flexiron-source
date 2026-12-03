@@ -33,7 +33,7 @@
 `WarehouseOffcutCreatePage.vue:182`.
 
 Три места не просто теряют значение, а падают исключением: `u.uploadedAt.slice(0, 10)` по
-`undefined` — `SupplierCardPage.vue:49`, `useWarehouseBatch.ts:181`,
+`undefined` — `SupplierCardPage.vue:49`, `useWarehouseBatch.ts:185`,
 `useWarehouseOffcutCard.ts:148`.
 
 Единственный потребитель, которому серверного ответа хватает, — логотип компании:
@@ -108,7 +108,7 @@ grep -rn "upload-error\|uploadError" frontend_vue/src/views frontend_vue/src/com
 → пусто, при двенадцати использованиях `DropZone` (`SupplierCardPage.vue:265`,
 `OutgoingPaymentCardPage.vue:301`, `BccRequestPage.vue:858`, `CompanySettings.vue:72`,
 `WarehouseOffcutCreatePage.vue:945`, `ProductCardPage.vue:750`, `OrderCardPage.vue:2176`,
-`WarehouseBatchCard.vue:1381`, `WarehouseMapPage.vue:158`, `WarehouseBatchCreatePage.vue:841`,
+`WarehouseBatchCard.vue:1441`, `WarehouseMapPage.vue:158`, `WarehouseBatchCreatePage.vue:901`,
 `WarehouseOffcutCard.vue:875`, `OrderCreatePage.vue:561`).
 
 Сервер при этом отказывает по трём поводам: 401 `UNAUTHORIZED` (`core/uploads/action.py:39-42,45-48,56-59`),

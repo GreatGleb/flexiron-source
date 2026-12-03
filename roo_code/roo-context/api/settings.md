@@ -69,11 +69,11 @@
 | `CONFLICT` | 409 | ядро; занятый код валюты, дубль пары единиц, справочник используется товарами или услугами | POST/DELETE валют, DELETE единиц, POST правил |
 | `FORBIDDEN` | 403 | ядро; удаление системного статуса — единственное место во всём бэкенде, где поднимается `ForbiddenError` | DELETE статуса |
 | `CURRENCY_NOT_FOUND` | — | только мок (`mocks/settings.ts:513`, `:479`) | PATCH/DELETE валюты |
-| `UOM_NOT_FOUND` | — | только мок (`mocks/settings.ts:540`, `:506`) | PATCH/DELETE единицы |
-| `CONVERSION_NOT_FOUND` | — | только мок (`mocks/settings.ts:603`, `:533`) | PATCH/DELETE правила |
-| `ORDER_STATUS_NOT_FOUND` | — | только мок (`mocks/settings.ts:637`, `:579`) | PATCH/DELETE статуса |
-| `MAIL_NOT_CONFIGURED` | 409 | мок (`mocks/settings.ts:705`) и сервер (`settings/features/mail/domain.py`, слайс С8) — тот же класс `MailNotConfiguredError`, который бросает BCC-инструмент (`mocks/bcc.ts:317`) | POST почтового теста |
-| `MAP_NOT_AN_IMAGE` | 415 | мок (`mocks/settings.ts:779`) и сервер (`settings/features/warehouse_map/domain.py`, слайс С9) — проверка типа дважды на один код: по телу запроса и по записи файла | PUT карты склада |
+| `UOM_NOT_FOUND` | — | только мок (`mocks/settings.ts:578`, `:506`) | PATCH/DELETE единицы |
+| `CONVERSION_NOT_FOUND` | — | только мок (`mocks/settings.ts:641`, `:571`) | PATCH/DELETE правила |
+| `ORDER_STATUS_NOT_FOUND` | — | только мок (`mocks/settings.ts:675`, `:617`) | PATCH/DELETE статуса |
+| `MAIL_NOT_CONFIGURED` | 409 | мок (`mocks/settings.ts:743`) и сервер (`settings/features/mail/domain.py`, слайс С8) — тот же класс `MailNotConfiguredError`, который бросает BCC-инструмент (`mocks/bcc.ts:317`) | POST почтового теста |
+| `MAP_NOT_AN_IMAGE` | 415 | мок (`mocks/settings.ts:817`) и сервер (`settings/features/warehouse_map/domain.py`, слайс С9) — проверка типа дважды на один код: по телу запроса и по записи файла | PUT карты склада |
 | `UOM_IN_USE` | 409 | **назначен контрактом 2026-09-10 (§2, П44), реализован слайсом С4, расширен на услуги** — единица со ссылками не удаляется; счёт идёт по товарам (`count_products_by_uom`) и по услугам (`count_services_by_uom`); мок по-прежнему считает только товары, перебором трёх полей единиц (закупочной, складской, продажной) | DELETE единицы |
 | `CURRENCY_IN_USE` | 409 | **назначен контрактом 2026-09-10 (§2, П44), реализован слайсом С4, расширен на услуги** — валюта со ссылками не удаляется; счёт идёт по товарам (`count_products_by_currency`) и по услугам (`count_services_by_currency`); мок по-прежнему считает только товары, перебором по полю валюты | DELETE валюты |
 | `CURRENCY_IS_DEFAULT` | 409 | **назначен контрактом 2026-09-10 (§2), реализован слайсом С4** — валюту по умолчанию удалить нельзя (`crud/domain.py:394-396`); мок проверяет то же поле `isDefault` записи в `mockDeleteCurrency`, до счёта использования; прежде инвариант держал только `disabled` на кнопке (БАГ-08) | DELETE валюты |
@@ -384,7 +384,7 @@ frontend_vue/src/composables/useSettings.ts` → по нулю в каждом. 
 - отдельный эндпоинт стоил бы десятого параллельного чтения ради одного числа: сегодня стартовых
   чтений девять, одним `Promise.allSettled` (`composables/useSettings.ts:255-275`);
 - провод до потребителя уже существует и уже используется складом: складские композаблы читают
-  `settings.constants` напрямую (`composables/useWarehouseBatch.ts:120`, `:208`, `:286`, `:316` —
+  `settings.constants` напрямую (`composables/useWarehouseBatch.ts:120`, `:208`, `:292`, `:324` —
   `defaultMargin`), то есть резке хватит той же строки вместо литерала.
 
 Цена выбора названа прямо: заголовок «Финансовые константы» перестаёт быть точным — ширина реза не
@@ -500,14 +500,14 @@ frontend_vue/src/composables/useSettings.ts` → по нулю в каждом. 
 
 Бэкенд: `settings/features/crud/action.py:145-167` — `create_currency_route` · схемы `crud/schemas.py:123-134`
 Реализация: `services/settingsService.ts:56` — `createCurrency` · мок `mocks/index.ts:1125` →
-`mocks/settings.ts:518` — `mockCreateCurrency`
+`mocks/settings.ts:556` — `mockCreateCurrency`
 
 ---
 
 ### PATCH /api/settings/currencies/:id
 
 Правка валюты. Save-режим: clean-slate. Единственный живой путь правки — переключение валюты по
-умолчанию (`views/admin/settings/FinanceSettings.vue:102` → `SettingsLayout.vue:430-446`), которое
+умолчанию (`views/admin/settings/FinanceSettings.vue:149` → `SettingsLayout.vue:430-446`), которое
 локально снимает флаг у всех и потому порождает столько PATCH, сколько валют изменилось
 (`useSettings.ts:441-443`).
 
@@ -540,7 +540,7 @@ frontend_vue/src/composables/useSettings.ts` → по нулю в каждом. 
 
 Бэкенд: `settings/features/crud/action.py:171-186` — `patch_currency_route` · схемы `crud/schemas.py:137-144`
 Реализация: `services/settingsService.ts:60` — `updateCurrency` · мок `mocks/index.ts:1357` →
-`mocks/settings.ts:527` — `mockUpdateCurrency`
+`mocks/settings.ts:565` — `mockUpdateCurrency`
 
 ---
 
@@ -567,7 +567,7 @@ frontend_vue/src/composables/useSettings.ts` → по нулю в каждом. 
 пятисотой (БАГ-11). Вкладка финансов показывает свою фразу вместо общей ошибки сохранения —
 ключи `CURRENCY_IN_USE` / `CURRENCY_IS_DEFAULT` в таблице `SAVE_ERROR_KEYS` (`useSettings.ts:28-40`).
 **Валюту по умолчанию на сервере удалить нельзя** — прежде инвариант держал единственный атрибут
-`disabled` на кнопке (`FinanceSettings.vue:110-114`, БАГ-08).
+`disabled` на кнопке (`FinanceSettings.vue:157-161`, БАГ-08).
 
 **Решено 2026-09-09 (П44):** валюта — справочник, и при живой ссылке сервер удалить её не даёт,
 а отвечает отказом; проверка обязана переехать с атрибута кнопки на сервер, а FK на валюту —
@@ -579,7 +579,7 @@ frontend_vue/src/composables/useSettings.ts` → по нулю в каждом. 
 Бэкенд: `settings/features/crud/action.py:190-209` — `delete_currency_route` · домен `crud/domain.py:389-404`
 (отказ `CURRENCY_IS_DEFAULT` — `:317-319`, отказ `CURRENCY_IN_USE` — `:325`)
 Реализация: `services/settingsService.ts:63` — `deleteCurrency` · мок `mocks/index.ts:1633` →
-`mocks/settings.ts:533` — `mockDeleteCurrency`
+`mocks/settings.ts:571` — `mockDeleteCurrency`
 
 ---
 
@@ -616,7 +616,7 @@ list[dict] в SettingsListResponse (С0).
 
 Бэкенд: `settings/features/crud/action.py:217-227` — `get_uoms_route` · схемы `crud/schemas.py:149-157`
 Реализация: `services/settingsService.ts:70` — `getUoms` · мок `mocks/index.ts:385` →
-`mocks/settings.ts:541` — `mockGetUoms`
+`mocks/settings.ts:579` — `mockGetUoms`
 
 ---
 
@@ -654,7 +654,7 @@ list[dict] в SettingsListResponse (С0).
 
 Бэкенд: `settings/features/crud/action.py:231-242` — `create_uom_route` · схемы `crud/schemas.py:160-167`
 Реализация: `services/settingsService.ts:74` — `createUom` · мок `mocks/index.ts:1127` →
-`mocks/settings.ts:560` — `mockCreateUom`
+`mocks/settings.ts:598` — `mockCreateUom`
 
 ---
 
@@ -688,7 +688,7 @@ list[dict] в SettingsListResponse (С0).
 
 Бэкенд: `settings/features/crud/action.py:246-261` — `patch_uom_route` · схемы `crud/schemas.py:170-177`
 Реализация: `services/settingsService.ts:68-70` — `updateUom` (вызывающего нет) · мок
-`mocks/index.ts:1373` → `mocks/settings.ts:524-527` — `mockUpdateUom`
+`mocks/index.ts:1373` → `mocks/settings.ts:562-565` — `mockUpdateUom`
 
 ---
 
@@ -728,7 +728,7 @@ list[dict] в SettingsListResponse (С0).
 
 Бэкенд: `settings/features/crud/action.py:265-284` — `delete_uom_route` · домен `crud/domain.py:488-515`
 Реализация: `services/settingsService.ts:76` — `deleteUom` · мок `mocks/index.ts:1638` →
-`mocks/settings.ts:575` — `mockDeleteUom`
+`mocks/settings.ts:613` — `mockDeleteUom`
 
 ---
 
@@ -774,7 +774,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Бэкенд: `settings/features/crud/action.py:292-302` — `get_conversions_route` · схемы `crud/schemas.py:182-192`
 Реализация: `services/settingsService.ts:88` — `getConversions` · мок `mocks/index.ts:386` →
-`mocks/settings.ts:604` — `mockGetConversions`
+`mocks/settings.ts:642` — `mockGetConversions`
 
 ---
 
@@ -807,7 +807,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Ошибки: `VALIDATION_ERROR` (422) на одну и ту же единицу с обеих сторон — перехват
 `ValidationError` (`crud/action.py:306-328`), источник `crud/domain.py:545`; и `CONFLICT` (409) на
-уже описанную пару (`crud/action.py:306-328`, источник `crud/domain.py:553`). **Мок не бросает ни того, ни другого** (`mocks/settings.ts:565-572`)
+уже описанную пару (`crud/action.py:306-328`, источник `crud/domain.py:553`). **Мок не бросает ни того, ни другого** (`mocks/settings.ts:603-610`)
 — под моками дубль пары создаётся молча, и путь ошибки в демо не воспроизводится.
 
 **Слайс С5 даёт этим отказам имена:** `CONVERSION_FACTOR_REQUIRED` (422) — `static` без `factor`;
@@ -816,7 +816,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Бэкенд: `settings/features/crud/action.py:306-328` — `create_conversion_route` · схемы `crud/schemas.py:195-204`
 Реализация: `services/settingsService.ts:92` — `createConversion` · мок `mocks/index.ts:1129` →
-`mocks/settings.ts:608` — `mockCreateConversion`
+`mocks/settings.ts:646` — `mockCreateConversion`
 
 ---
 
@@ -855,7 +855,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Бэкенд: `settings/features/crud/action.py:332-347` — `patch_conversion_route` · схемы `crud/schemas.py:207-216`
 Реализация: `services/settingsService.ts:96` — `updateConversion` · мок `mocks/index.ts:1365` →
-`mocks/settings.ts:637` — `mockUpdateConversion`
+`mocks/settings.ts:675` — `mockUpdateConversion`
 
 ---
 
@@ -867,7 +867,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Ответ: `ApiResponse` без `data` (`crud/action.py:351-362`).
 
-Ошибки: `NOT_FOUND` домен бросает как `NotFoundError` (`crud/domain.py:623`), роут С0 возвращает 404. Мок — `CONVERSION_NOT_FOUND` (`mocks/settings.ts:603`).
+Ошибки: `NOT_FOUND` домен бросает как `NotFoundError` (`crud/domain.py:623`), роут С0 возвращает 404. Мок — `CONVERSION_NOT_FOUND` (`mocks/settings.ts:641`).
 Роут требует общий get_current_user (С0).
 
 **Удаление правила ничего не проверяет ни на одной стороне:** используется ли оно кем-нибудь, не
@@ -877,7 +877,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Бэкенд: `settings/features/crud/action.py:351-362` — `delete_conversion_route` · домен `crud/domain.py:620-624`
 Реализация: `services/settingsService.ts:94` — `deleteConversion` · мок `mocks/index.ts:1643` →
-`mocks/settings.ts:643` — `mockDeleteConversion`
+`mocks/settings.ts:681` — `mockDeleteConversion`
 
 ---
 
@@ -923,7 +923,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Бэкенд: `settings/features/crud/action.py:370-380` — `get_order_statuses_route` · схемы `crud/schemas.py:221-232`
 Реализация: `services/settingsService.ts:106` — `getOrderStatuses` · мок `mocks/index.ts:387` →
-`mocks/settings.ts:651` — `mockGetOrderStatuses`
+`mocks/settings.ts:689` — `mockGetOrderStatuses`
 
 ---
 
@@ -949,7 +949,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Ответ: `OrderStatusSetting` с серверным `id`, тем же `model_dump` (`crud/action.py:384-395`);
 формат id контракт не обещает. **Мок и сервер расходятся по одному полю:** мок переписывает присланный порядок на индекс
-в конце списка (`mocks/settings.ts:625`), сервер сохраняет присланный (`crud/domain.py:653`).
+в конце списка (`mocks/settings.ts:663`), сервер сохраняет присланный (`crud/domain.py:653`).
 Источник истины — сервер.
 
 Ошибки: ни одного специфичного — ни домен (`crud/domain.py:647-667`), ни мок не бросают.
@@ -962,7 +962,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Бэкенд: `settings/features/crud/action.py:384-395` — `create_order_status_route` · схемы `crud/schemas.py:235-244`
 Реализация: `services/settingsService.ts:112` — `createOrderStatus` · мок `mocks/index.ts:1131` →
-`mocks/settings.ts:655` — `mockCreateOrderStatus`
+`mocks/settings.ts:693` — `mockCreateOrderStatus`
 
 ---
 
@@ -1003,7 +1003,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Бэкенд: `settings/features/crud/action.py:411-426` — `patch_order_status_route` · схемы `crud/schemas.py:247-255`
 Реализация: `services/settingsService.ts:120` — `updateOrderStatus` · мок `mocks/index.ts:1379` →
-`mocks/settings.ts:665` — `mockUpdateOrderStatus`
+`mocks/settings.ts:703` — `mockUpdateOrderStatus`
 
 ---
 
@@ -1035,7 +1035,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 - **до С5 неполный список тоже был не ошибкой**: статусы, которых в нём нет, сохраняли прежний
   `sort_order` и могли столкнуться с новыми номерами;
 - **мок ведёт себя иначе** — недостающие статусы дописывает в конец и перенумеровывает все
-  (`mocks/settings.ts:641-657`). Источник истины — сервер, но расхождение значит, что демо не
+  (`mocks/settings.ts:679-695`). Источник истины — сервер, но расхождение значит, что демо не
   показывает последствий неполного списка.
 
 **«Атомарная перезапись» из старого контракта — это цикл из N отдельных `UPDATE` с одним
@@ -1048,7 +1048,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Бэкенд: `settings/features/crud/action.py:399-407` — `reorder_order_statuses_route` · репозиторий `crud/repository.py:311-323`
 Реализация: `services/settingsService.ts:118` — `moveOrderStatus` · мок `mocks/index.ts:1147` →
-`mocks/settings.ts:671` — `mockMoveOrderStatus`
+`mocks/settings.ts:709` — `mockMoveOrderStatus`
 
 ---
 
@@ -1071,12 +1071,12 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 сервера это будущая работа, а не восстановление существующего.
 
 **Дыры в нумерации после удаления сервер не заделывает** (`crud/domain.py:705-717`), а мок
-перенумеровывает (`mocks/settings.ts:663`). При чтении дыры не видны, потому что порядок задаётся
+перенумеровывает (`mocks/settings.ts:701`). При чтении дыры не видны, потому что порядок задаётся
 сортировкой; обязан ли сервер нормализовать — строка владельцу.
 
 Бэкенд: `settings/features/crud/action.py:430-449` — `delete_order_status_route` · домен `crud/domain.py:705-717`
 Реализация: `services/settingsService.ts:129` — `deleteOrderStatus` · мок `mocks/index.ts:1648` →
-`mocks/settings.ts:689` — `mockDeleteOrderStatus`
+`mocks/settings.ts:727` — `mockDeleteOrderStatus`
 
 ---
 
@@ -1120,7 +1120,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Бэкенд: `settings/features/profile/action.py:32-51` — `get_profile` · схемы `profile/schemas.py:10-24`
 Реализация: `services/settingsService.ts:164-166` — `getProfile` · мок `mocks/index.ts:388` →
-`mocks/settings.ts:751` — `mockGetProfile`
+`mocks/settings.ts:789` — `mockGetProfile`
 
 ---
 
@@ -1139,7 +1139,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 Схема — `profile/schemas.py:27-35`; лишние поля pydantic отбрасывает молча, то есть обязанность
 игнорировать роль сервер выполняет случайно, а не по правилу. **Правило контракт формулирует
 прямо: роль и секретную ссылку этот эндпоинт не меняет никогда.** Мок его не соблюдает — кладёт
-всё, что дали (`mocks/settings.ts:720-723`), и под моками сохранение профиля способно переписать
+всё, что дали (`mocks/settings.ts:758-761`), и под моками сохранение профиля способно переписать
 собственную роль (БАГ-13).
 
 Ответ: `UserProfile` целиком после merge, тем же `model_dump` (`profile/action.py:55-80`), снова с пересозданием
@@ -1153,7 +1153,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Бэкенд: `settings/features/profile/action.py:55-80` — `patch_profile` · схемы `profile/schemas.py:27-35`
 Реализация: `services/settingsService.ts:168-170` — `saveProfile` · мок `mocks/index.ts:1348` →
-`mocks/settings.ts:760` — `mockPatchProfile`
+`mocks/settings.ts:798` — `mockPatchProfile`
 
 ---
 
@@ -1235,7 +1235,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 ```
 
 Тип — `types/settings.ts:163-175`. **Пароля в ответе нет ни при каких условиях**, а `passwordSet`
-вычисляется из его наличия и не хранится полем (`mocks/settings.ts:672-674`).
+вычисляется из его наличия и не хранится полем (`mocks/settings.ts:710-712`).
 
 Ошибки: ни одного кода — мок не бросает ничего.
 
@@ -1244,7 +1244,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 **пустую форму**, а не отказ: `to_response(None)` (`domain.py:63`) отдаёт умолчания и
 `passwordSet: false` — вкладка открывается у всех.
 Реализация: `services/settingsService.ts:165` — `getMailServer` · мок `mocks/index.ts:389` →
-`mocks/settings.ts:710` — `mockGetMail`
+`mocks/settings.ts:748` — `mockGetMail`
 
 ---
 
@@ -1259,12 +1259,12 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 **Отсутствующий `password` означает «не менять», а пустая строка сюда не попадает** — пустое поле
 формы это «не трогать пароль», а не «стереть его». Правило записано с обеих сторон
-(`mocks/settings.ts:684`) и доказано спекой `mocks/mail-settings.spec.ts:41-49`. Следствие,
+(`mocks/settings.ts:722`) и доказано спекой `mocks/mail-settings.spec.ts:41-49`. Следствие,
 которого старый контракт не называл: **стереть пароль этим эндпоинтом нельзя вовсе** — отдельного
 действия «убрать пароль» нет ни в интерфейсе, ни в моке.
 
 Ответ: `MailServerSettings` целиком после merge, снова без пароля
-(`mocks/settings.ts:681-686`); ответ кладётся прямо в стор (`useSettings.ts:406-408`).
+(`mocks/settings.ts:719-724`); ответ кладётся прямо в стор (`useSettings.ts:406-408`).
 
 Ошибки: ни одного кода — мок не бросает ничего. **Валидации `host`, `port` и `fromEmail` нет ни на
 одной стороне**, при том что от них зависит гейт отправки.
@@ -1280,7 +1280,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 Пароль шифруется при непустом значении (`core/crypto.py:46`); отсутствующий и пустой `password`
 означают одно и то же — «не менять», и стереть пароль этим эндпоинтом нельзя.
 Реализация: `services/settingsService.ts:169` — `saveMailServer` · мок `mocks/index.ts:1352` →
-`mocks/settings.ts:719` — `mockPatchMail`
+`mocks/settings.ts:757` — `mockPatchMail`
 
 ---
 
@@ -1304,7 +1304,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Ошибки: один код — `MAIL_NOT_CONFIGURED`, если не заданы хост, адрес отправителя или пароль.
 Условие берётся из общего для проекта `isMailConfigured` (`types/settings.ts:190-194`, вызов
-`mocks/settings.ts:695-697`). **Молчаливый успех недонастроенного сервера запрещён:** кнопка тогда
+`mocks/settings.ts:733-735`). **Молчаливый успех недонастроенного сервера запрещён:** кнопка тогда
 проверяла бы себя. Это единственный код домена, доходящий до отдельного сообщения, — и читается он
 из `message`, поэтому против настоящего сервера ветка не сработает (БАГ-17).
 
@@ -1320,7 +1320,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 ему и место: `settings` берёт его через `bcc/internal_api/interface.py` — `send_smtp_message`.
 Проверка — `backend/tests/modules/settings/test_mail_settings.py`.
 Реализация: `services/settingsService.ts:178` — `sendMailServerTest` · мок `mocks/index.ts:1134` →
-`mocks/settings.ts:742` — `mockSendMailTest`
+`mocks/settings.ts:780` — `mockSendMailTest`
 
 ---
 
@@ -1375,7 +1375,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 больше нет: строка карты одна ссылки не даёт. Форма ответа прежняя,
 `{fileId, name, mime, size, url, uploadedAt} | null`, и `null` — успех, а не 404.
 Реализация: `services/settingsService.ts:127-129` — `getWarehouseMap` · мок `mocks/index.ts:390` →
-`mocks/settings.ts:771` — `mockGetWarehouseMap`
+`mocks/settings.ts:809` — `mockGetWarehouseMap`
 
 ---
 
@@ -1390,7 +1390,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Ответ: `WarehouseMapFile` — сохранённая карта (`mocks/settings.ts:10`).
 
-Ошибки: `MAP_NOT_AN_IMAGE` (**415**), если тип файла не изображение (`mocks/settings.ts:779`),
+Ошибки: `MAP_NOT_AN_IMAGE` (**415**), если тип файла не изображение (`mocks/settings.ts:817`),
 доказано спекой `mocks/warehouse-map.spec.ts:73`. **Проверка обязана быть на сервере**, и это не
 дублирование: атрибут `accept` фильтрует только диалог выбора файла и ничего не значит для
 перетаскивания (`useWarehouseMap.ts:39-43`), поэтому клиент проверяет то же самое до отправки
@@ -1413,7 +1413,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 Бэкенд: таблица `warehouse_map`, роут `settings/features/warehouse_map/action.py` —
 `save_warehouse_map`; сохранение снимает пометку черновика с файла (П31).
 Реализация: `services/settingsService.ts:151` — `saveWarehouseMap` · мок `mocks/index.ts:1156` →
-`mocks/settings.ts:775` — `mockSaveWarehouseMap`
+`mocks/settings.ts:813` — `mockSaveWarehouseMap`
 
 ---
 
@@ -1424,7 +1424,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Ответ: пусто; карты больше нет, страница возвращается к пустому состоянию.
 
-Ошибки: ни одного кода — в моке нет ни одного отказа (`mocks/settings.ts:743-745`). Отсюда два
+Ошибки: ни одного кода — в моке нет ни одного отказа (`mocks/settings.ts:781-783`). Отсюда два
 правила, которые сервер обязан повторить:
 
 - **удаление идемпотентно**: повтор на пустой карте — тоже успех;
@@ -1437,7 +1437,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 Бэкенд: таблица `warehouse_map`, роут `settings/features/warehouse_map/action.py` —
 `delete_warehouse_map`; удаляется строка карты, файл остаётся (В4).
 Реализация: `services/settingsService.ts:155` — `deleteWarehouseMap` · мок `mocks/index.ts:1653` →
-`mocks/settings.ts:785` — `mockDeleteWarehouseMap`
+`mocks/settings.ts:823` — `mockDeleteWarehouseMap`
 
 ---
 
@@ -1506,7 +1506,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 |---|---|---|
 | `vat_rate=21`, `default_margin=15`, `default_discount_percent=0` | колонки сервера (`models.py:78-95`), строка создаётся при первом чтении (`crud/domain.py:253-258`) | продублированы дефолтом состояния фронта (`useSettings.ts:55`) и сидом мока (`mocks/settings.ts:53-58`) |
 | валюта, НДС и маржа новой строки заказа | читаются из стора настроек (`composables/useOrderCard.ts:139-142`) | правильно: копии нет |
-| маржа партии, валюта поставщика | стор настроек (`composables/useWarehouseBatch.ts:113`, `composables/useSupplierCreate.ts:48`) | правильно |
+| маржа партии, валюта поставщика | стор настроек (`composables/useWarehouseBatch.ts:115`, `composables/useSupplierCreate.ts:48`) | правильно |
 | список валют карточки поставщика | **константа во фронте** — `EUR/USD/PLN/GBP` (`components/admin/SupplierFormSections.vue:57-62`) | находка: справочник принадлежит серверу (§14) |
 | валюта по умолчанию | флаг записи `Currency.isDefault` (`types/settings.ts:48`) — главный источник по П22 | на сервере одна: колонка констант снята ревизией `7c4d1e9a3b58`; второй источник во фронте (`types/settings.ts:27`) снимает слайс C6, а инвариант «ровно одна валюта с флагом» ставит он же |
 | карточка компании нового арендатора | сервер, при регистрации (`backend/app/modules/settings/internal_api/interface.py:67-79`) | работает |
@@ -1544,7 +1544,7 @@ frontend_vue/src/services/mocks/settings.ts backend/app/modules/settings` → п
 - **пароль мок не хранит и не проверяет**: смена пароля у него no-op (`mocks/index.ts:1132`), и
   ни один из трёх путей отказа в демо не воспроизводится;
 - **системности статуса мок не проверяет** (БАГ-14), а сервер отвечает 403;
-- **дубль пары единиц мок не ловит** (`mocks/settings.ts:571-578`), а сервер отвечает 409;
+- **дубль пары единиц мок не ловит** (`mocks/settings.ts:609-616`), а сервер отвечает 409;
 - **список пользователей не приходит ниоткуда**: поле в типе есть (`types/settings.ts:268`) и сид
   на шесть человек есть (`mocks/settings.ts:191-210`), а эндпоинта нет ни одного и в набор чтений
   оно не входит (`useSettings.ts:255-275`) — строка владельцу.
@@ -1597,14 +1597,14 @@ Profile передаёт user_id/tenant_id через internal API auth, без 
 - **`order` и `system` статуса** — переименование колонок `sort_order` и `is_system`
   (`crud/domain.py:638-639`);
 - **`passwordSet` почты** — выводится из наличия пароля и полем не хранится
-  (`mocks/settings.ts:673`); самого пароля в типе нет вовсе (`types/settings.ts:163-164`);
+  (`mocks/settings.ts:711`); самого пароля в типе нет вовсе (`types/settings.ts:163-164`);
 - **пустые строки вместо `null`** у компании и телефона профиля: `legal_address`
   (`crud/domain.py:157-169`) и `phone` (`profile/domain.py:56`) собираются через `or ""` — то есть
   форма ответа нормализуется при чтении.
 
 Обратный случай — **хранится то, что могло бы считаться, и не нормализуется то, что должно**:
 порядок статусов сервер после удаления не перенумеровывает — `remove_order_status_item`
-(`crud/domain.py:705-717`), а мок перенумеровывает (`mocks/settings.ts:663`): строка владельцу.
+(`crud/domain.py:705-717`), а мок перенумеровывает (`mocks/settings.ts:701`): строка владельцу.
 Там же стояли две хранимые производные, и обе сняты ревизией `7c4d1e9a3b58`: `exchange_rate`
 валюты (П23 — конвертации в проекте нет нигде) и `default_currency` констант (П22 + П68 —
 производное от флага валюты). Третья снята ревизией `b3f7a2c94d10`: `logo_url` компании — ссылка
@@ -1620,11 +1620,11 @@ Profile передаёт user_id/tenant_id через internal API auth, без 
    типе ответа (`types/settings.ts:163-175`), поэтому положить секрет в стор, снимок и кэш
    физически нечем; существует оно только в payload записи (`types/settings.ts:202-205`). Пустая
    строка не отправляется: пустое поле формы означает «не менять», а не «стереть»
-   (`useSettings.ts:404`, `mocks/settings.ts:684`). Доказано спекой
+   (`useSettings.ts:404`, `mocks/settings.ts:722`). Доказано спекой
    `mocks/mail-settings.spec.ts:25-49`.
 2. **«Можно ли отправить письмо» — одно правило на весь проект.** `isMailConfigured`
    (`types/settings.ts:190-194`) зовут гейт кнопки теста (`MailSettings.vue:49`), гейт кнопки Send
-   BCC-инструмента и отказ «сервера» (`mocks/settings.ts:695-697`). Аргумент сужен до трёх полей
+   BCC-инструмента и отказ «сервера» (`mocks/settings.ts:733-735`). Аргумент сужен до трёх полей
    (`types/settings.ts:191`), чтобы правило не могло незаметно начать смотреть на что-то ещё.
 3. **Карта склада — единичный ресурс без истории.** `PUT` заменяет её целиком, версий нет,
    «загрузить новую» и «обновить» — одно действие (`settingsService.ts:140-143`). Хранится ровно в
@@ -1633,7 +1633,7 @@ Profile передаёт user_id/tenant_id через internal API auth, без 
 4. **`mime` проверяется дважды, и обе проверки нужны.** Атрибут `accept` фильтрует только диалог
    выбора файла и ничего не значит для перетаскивания (`useWarehouseMap.ts:39-43`), поэтому клиент
    проверяет тип перед отправкой (`useWarehouseMap.ts:45-48`), а сервер — ещё раз
-   (`mocks/settings.ts:779` — та же проверка в моке; настоящая — в
+   (`mocks/settings.ts:817` — та же проверка в моке; настоящая — в
    `settings/features/warehouse_map/domain.py`).
 5. **Тест почты проверяет сервер, а не черновик.** Гейт кнопки смотрит на состояние, пришедшее с
    сервера (`MailSettings.vue:44-49`), и адрес получателя не называется, пока раздел грязный
@@ -1686,7 +1686,7 @@ Profile передаёт user_id/tenant_id через internal API auth, без 
 | семь категорий единиц (`weight … thickness`) | их восемь: добавлена `time` для услуг (`types/settings.ts:54-63`); тот же устаревший список повторяет комментарий колонки (`models.py:121-123`) |
 | «`exchangeRate` есть в типе `Currency`» | снято вместе с полем (П23, ревизия `7c4d1e9a3b58`): его нет ни в типе фронта (`types/settings.ts:45-51`), ни в схеме сервера, ни в колонке — БАГ-05 закрыт |
 | «`defaultCurrency` должен соответствовать одной из валют» | правило снято вместе с полем: `patch_global_constants` к валютам не обращается ни разу (`crud/domain.py:262-286`), и обращаться ему больше не к чему (П22 + П68) |
-| статус 415 у `MAP_NOT_AN_IMAGE` | закрыто с двух сторон: мок бросает `ApiRequestError` с полем `code` и статусом (`mocks/settings.ts:779`, слайс С0), а сервер отвечает тем же кодом и тем же 415 (`settings/features/warehouse_map/action.py`, слайс С9) |
+| статус 415 у `MAP_NOT_AN_IMAGE` | закрыто с двух сторон: мок бросает `ApiRequestError` с полем `code` и статусом (`mocks/settings.ts:817`, слайс С0), а сервер отвечает тем же кодом и тем же 415 (`settings/features/warehouse_map/action.py`, слайс С9) |
 | «Сервер НЕ возвращает данные пользователя» у смены пароля | верно и подтверждено: ответ несёт только сообщение (`profile/action.py:96`) |
 | общие правила: конверт ответа, коды ядра, `PATCH` против `PUT`, мультиарендность, форма `id`, `TranslatedString`, clean-slate | перенесены в [`00-conventions.md`](00-conventions.md) (§1, §2, §3, §4, §19, §12, §15) — правило двух и более доменов в доменном файле не дублируется |
 | — (не было в прежнем тексте) | `GET /api/settings/order-permissions` описания не имел вовсе: `grep -n "order-permissions\|orderPermissions" roo_code/roo-context/03-api-contract.md` → ни одного попадания. Теперь описан своим разделом |
@@ -1747,7 +1747,7 @@ Profile передаёт user_id/tenant_id через internal API auth, без 
 | **осталось** · кто создаёт системные статусы заказа и что делает их системными | графа 1 и вводный абзац статусов; решение владельца |
 | **решено 2026-09-07 (П23)** · не остаётся — поле **удаляется**: от конверсии валют пока отказались, возможно вернутся позже. Сервер требовал его обязательным, и из-за этого `POST /api/settings/currencies` против настоящего сервера не работал. **Сделано 2026-09-21 слайсом C1** (ревизия `7c4d1e9a3b58`): колонки и поля схемы больше нет, БАГ-05 закрыт. Колонка `exchange_rate` складской партии — та же судьба | разделы валют; [§14](00-conventions.md) |
 | **решено 2026-09-07 (П19)** · настройками. Жёсткий `EUR/USD/PLN/GBP` в `components/admin/SupplierFormSections.vue:58-63` — дефект: справочник принадлежит серверу, копии во фронте быть не должно | графа 1; [§14](00-conventions.md) |
-| **решено 2026-09-07 (П22)** · главный — флаг `Currency.isDefault`: именно его правит вкладка `/admin/settings/finance` (`FinanceSettings.vue:90-113`), поля `constants.defaultCurrency` на ней нет. Константа производна, и сервер обязан держать исключительность флага и выводить код сам — сегодня и то и другое делает браузер (`SettingsLayout.vue:436-446`), а сервер при записи `is_default` других валют не касается (`crud/domain.py:342-386`). **Начато 2026-09-21 слайсом C1** (ревизия `7c4d1e9a3b58`): хранимая колонка `default_currency` снята, поле ушло из схем; исключительность флага и вывод кода — слайс C6 | графа 1 и раздел `PATCH /api/settings/constants`; [§14](00-conventions.md) |
+| **решено 2026-09-07 (П22)** · главный — флаг `Currency.isDefault`: именно его правит вкладка `/admin/settings/finance` (`FinanceSettings.vue:137-160`), поля `constants.defaultCurrency` на ней нет. Константа производна, и сервер обязан держать исключительность флага и выводить код сам — сегодня и то и другое делает браузер (`SettingsLayout.vue:436-446`), а сервер при записи `is_default` других валют не касается (`crud/domain.py:342-386`). **Начато 2026-09-21 слайсом C1** (ревизия `7c4d1e9a3b58`): хранимая колонка `default_currency` снята, поле ушло из схем; исключительность флага и вывод кода — слайс C6 | графа 1 и раздел `PATCH /api/settings/constants`; [§14](00-conventions.md) |
 | **решено 2026-09-09 (П51)** · не рождает: ни смена НДС, ни валюты по умолчанию, ни набора статусов в перечень нужных типов не вошли, след у них журнальный (П36). Домен при этом получает **две новые вкладки**: `Уведомления` — таблица «тип × канал» с подписками на пользователя (П54), и хранилище почты под уже готовую вкладку `Почта` (П53) | графа 2; [§10.1](00-conventions.md), [§10.2](00-conventions.md), [§24](00-conventions.md) |
 | **решено 2026-09-08 частично (П36)** · правило записи общее: любое изменение любого свойства, автор — `user_id` плюс снимок имени. **Решено 2026-09-08 (П42):** да — `settings` становится **десятым видом сущности ленты**. У события есть всё, что нужно строке: свойство, старое значение, новое, автор. После П38 это новое значение `entity_type`, а не новая таблица; замкнутый перечень `AuditEntityType` (`types/audit.ts:5-13`) расширяется до десяти. Логируются финансовые константы, валюта по умолчанию, матрица прав и почтовые настройки | графа 3; [§9](00-conventions.md) |
 | **решено 2026-09-07 (П2, П7)** · править настройки — обычное право матрицы; одно ли оно на все семь вкладок, решается повкладочно по надобности роли, а не сквозным правилом | графа 7; [§6.6](00-conventions.md) |

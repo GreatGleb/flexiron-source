@@ -38,11 +38,11 @@ minStock(1089), fieldValues(1090), linkedSuppliers(1091). Утверждение
 - `GET /api/products/list`: «**Семь** складских загрузчиков зовут `ensureProductNames` внутри
   `Promise.all`» — и тут же перечислено **восемь** мест, и в коде их восемь, в восьми разных
   функциях: `useWarehouse.ts:219` (loadBatches), `:245` (loadOffcuts), `:271` (loadMovements),
-  `useWarehouseBatch.ts:198`, `useWarehouseOffcutCard.ts:199`,
+  `useWarehouseBatch.ts:202`, `useWarehouseOffcutCard.ts:199`,
   `useWarehouseMovementCard.ts:36`, `useWarehouseCutting.ts:110` (loadBatches), `:146`
   (selectBatch).
 - `GET /api/products`: «Зовут список **пятеро**» — вызывающих **четыре**: `useProducts.ts:31`,
-  `AddOrderItemsModal.vue:415`, `useWarehouseBatchCreate.ts:282`,
+  `AddOrderItemsModal.vue:415`, `useWarehouseBatchCreate.ts:289`,
   `useWarehouseOffcutCreate.ts:167` (полный список — `grep -rn "getProducts" src` минус мок и
   сам сервис; литерал `'/api/products'` встречается только в productsService и моке).
   Собственная строка владельца (`00-решения-владельца.md:280`) говорит «три механизма», что

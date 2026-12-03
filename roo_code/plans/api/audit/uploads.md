@@ -95,7 +95,7 @@
   `BccRequestPage.vue:313,314,315`; `ProductCardPage.vue:335` (`f.name`);
   `WarehouseBatchCreatePage.vue:142` и `WarehouseOffcutCreatePage.vue:182` (`f.name`, `f.size`).
   **Четыре потребителя падают исключением, а не просто теряют поле:**
-  `SupplierCardPage.vue:49`, `useWarehouseBatch.ts:181`, `useWarehouseOffcutCard.ts:148` —
+  `SupplierCardPage.vue:49`, `useWarehouseBatch.ts:185`, `useWarehouseOffcutCard.ts:148` —
   `u.uploadedAt.slice(0, 10)` по `undefined`; `useWarehouseMap.ts:45` —
   `file.mime.startsWith('image/')` по `undefined`, и это не декоративная строка, а единственная
   клиентская проверка типа карты склада (её собственный комментарий — `useWarehouseMap.ts:37-43`).
@@ -133,7 +133,7 @@
   `POST /uploads` к quick actions явно (`03-api-contract.md:262`) — подтверждено кодом.
   **Привязка к сущности — отдельная фаза и она уже clean-slate:** страница держит `fileId` в
   локальном состоянии и отправляет массив по Save. Два накопителя названы прямо:
-  `fileIdsToAttach` (`useWarehouseBatch.ts:170`, наполняется `:182`) и
+  `fileIdsToAttach` (`useWarehouseBatch.ts:174`, наполняется `:186`) и
   `useWarehouseOffcutCard.ts:149`; у заказа — `pendingFileAdds` (`useOrderCard.ts:184`, наполняется `:1617`).
   Страница создания копит и того меньше: `useOrderCreate.ts:323-341` кладёт файл прямо в
   `localOrder.files`, ничего не отправляя. Исключения из clean-slate два, оба quick-action:
@@ -188,7 +188,7 @@
      (`mocks/index.ts:1407`);
   10. «Endpoints, принимающие `fileIds`: `PATCH /api/suppliers/:id`, `POST /api/bcc/send`,
       `POST /api/bcc/log`» (`:189-191`) — список **устарел по составу**: `fileIds` копят ещё
-      склад (`useWarehouseBatch.ts:170`, `useWarehouseOffcutCard.ts:149`), заказы
+      склад (`useWarehouseBatch.ts:174`, `useWarehouseOffcutCard.ts:149`), заказы
       (`useOrderCard.ts:184`, наполняется `:1617`), финансы (`OutgoingPaymentCardPage.vue:104-115`) и товары
       (`ProductCardPage.vue:333-336`). Это чужие домены — здесь только фиксируем, что перечень
       неполон.
@@ -335,7 +335,7 @@
    откатывает только состояние (общее правило clean-slate, `03-api-contract.md:274-281`) —
    серверный файл остаётся.
 3. **Удаление файла из карточки — это удаление ссылки, а не файла.** Все `removeFile` работают с
-   массивом в памяти: `SupplierCardPage.vue:54-57`, `useWarehouseBatch.ts:187`, `useWarehouseOffcutCard.ts:154`,
+   массивом в памяти: `SupplierCardPage.vue:54-57`, `useWarehouseBatch.ts:191`, `useWarehouseOffcutCard.ts:154`,
    `OrderCardPage.vue:2173` (`@delete="removeFile(f.fileId)"`). Ни один не зовёт сервер.
    На стороне БД удаление файла вообще запрещено, пока на него ссылается документ:
    `ondelete="RESTRICT"` в трёх местах (`a8dd7d7ba74b:88`, `b2619dfeb90f:53`, `:67`).

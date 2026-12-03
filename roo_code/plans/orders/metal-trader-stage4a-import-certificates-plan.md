@@ -54,12 +54,12 @@
 |---|---|---|
 | З1 | **Импорта нет нигде.** Ни разбора CSV/XLSX, ни страницы, ни эндпоинта: `grep -rlE "papaparse\|xlsx\|parseCsv\|csv\.reader\|DictReader\|importJob\|import_job" frontend_vue/src backend/app` — пустой вывод, код выхода 1 | греп |
 | З2 | Библиотек таблиц нет: в `frontend_vue/package.json` нет `xlsx`/`exceljs`/`papaparse`; в `backend/requirements.txt` нет `openpyxl` (11 строк, ни одной для таблиц) | `backend/requirements.txt:1-11` |
-| З3 | Выгрузки CSV две, обе неполноценны: склад — `exportWarehouseData` (`services/warehouseService.ts:262`), мок отвечает литералом `'mock-csv-data'` (`services/mocks/warehouse.ts:1897-1899`) — БАГ-27 (`roo_code/plans/bugs/contract-sync-warehouse-bugs.md:952`); поставщики — `mockExportSuppliersCsv` склеивает поля `join(',')` без кавычек (`services/mocks/suppliers.ts:541-557`). Клиент `apiGet` читает только JSON (`services/api.ts:142`), то есть настоящий `text/csv` не прочтёт | места |
+| З3 | Выгрузки CSV две, обе неполноценны: склад — `exportWarehouseData` (`services/warehouseService.ts:262`), мок отвечает литералом `'mock-csv-data'` (`services/mocks/warehouse.ts:1945-1947`) — БАГ-27 (`roo_code/plans/bugs/contract-sync-warehouse-bugs.md:952`); поставщики — `mockExportSuppliersCsv` склеивает поля `join(',')` без кавычек (`services/mocks/suppliers.ts:541-557`). Клиент `apiGet` читает только JSON (`services/api.ts:142`), то есть настоящий `text/csv` не прочтёт | места |
 | З4 | Типы движений: `receipt`, `expense`, `transfer`, `write-off`, `return`, `return-to-supplier`, `correction`, `production`, `sale`, `storage`, `offcut` | `types/warehouse.ts:7-18` |
-| З5 | **Создание партии в моке не пишет движения:** количество партии — поле записи, `receipt`-движение лишь доливает в существующую партию (`services/mocks/warehouse.ts:1304-1309`). Создание вызывает `notifyBatchReceived` | `services/mocks/warehouse.ts:708-824`, `:822` |
+| З5 | **Создание партии в моке не пишет движения:** количество партии — поле записи, `receipt`-движение лишь доливает в существующую партию (`services/mocks/warehouse.ts:1352-1357`). Создание вызывает `notifyBatchReceived` | `services/mocks/warehouse.ts:739-859`, `:857` |
 | З6 | У партии: `lotCode` (строка), `certificateRef` (строка, «номер сертификата качества»), `files?: WarehouseBatchFile[]` — у файла нет вида. Плавки, вида сертификата по EN 10204, происхождения партии нет | `types/warehouse.ts:53-59`, `:63-157`, `:111` |
-| З7 | **Файлы партии мок теряет (БАГ-09, открыт):** создание ставит `files: []`, игнорируя `fileIds` (`services/mocks/warehouse.ts:804`); правка делает `Object.assign(batch, delta)` — массив ложится полем `fileIds`, `files` не меняется (`:804`). Композабл карточки шлёт в `fileIds` только НОВЫЕ id (`composables/useWarehouseBatch.ts:258-260`), тип при этом обещает «replaces existing» (`types/warehouse.ts:221-222`) | `contract-sync-warehouse-bugs.md:285` |
-| З8 | Себестоимость партии — только в базовой валюте: чужая — отказ `BATCH_CURRENCY_NOT_BASE` | `services/mocks/warehouse.ts:750-754`; `types/warehouse.ts:91-99` |
+| З7 | **Файлы партии мок теряет (БАГ-09, открыт):** создание ставит `files: []`, игнорируя `fileIds` (`services/mocks/warehouse.ts:835`); правка делает `Object.assign(batch, delta)` — массив ложится полем `fileIds`, `files` не меняется (`:804`). Композабл карточки шлёт в `fileIds` только НОВЫЕ id (`composables/useWarehouseBatch.ts:264-266`), тип при этом обещает «replaces existing» (`types/warehouse.ts:241-242`) | `contract-sync-warehouse-bugs.md:285` |
+| З8 | Себестоимость партии — только в базовой валюте: чужая — отказ `BATCH_CURRENCY_NOT_BASE` | `services/mocks/warehouse.ts:781-785`; `types/warehouse.ts:91-99` |
 | З9 | Уникальные ключи справочников. Клиент: `companyCode` обязателен, дубль — 409 `CONFLICT` в моке (`services/mocks/clients.ts:1083`, `:1123-1126`); на бэкенде уникальны и `company_code`, и `vat_code` (`backend/app/modules/clients/shared/models.py:35-36`). Поставщик: `companyCode` нет вовсе, `vatCode` только в карточке (`types/supplier.ts:43`), имя — `TranslatedString` (`:14`); на бэкенде `vat_code` nullable (`backend/app/modules/suppliers/shared/models.py:48`). Товар: `sku: string \| null` (`types/product.ts:95`), на бэкенде nullable и не уникален (`backend/app/modules/products/shared/models.py:105`) | места |
 | З10 | Код единицы → id справочника умеет только приватный хелпер склада `_resolveUomId` (сравнивает `code.en/ru/lt`, при промахе возвращает сам код) | `services/mocks/warehouse.ts:79-84` |
 | З11 | Средняя цена продажи — производная от отгрузок (`registerProductSalesLookup`, `services/mocks/orders.ts:1317`); сид держит `avgSalePrice: null` намеренно (`services/mocks/products.ts:31`). Прошлых продаж вне заказов система не знает. Перевод средней на «по валютам» и на общую функцию продаж — задача этапа 5 (Р5-1 его плана) | места |
@@ -69,9 +69,9 @@
 | З15 | Новый модуль бэкенда подхватывается сам: роутеры — обходом `action.py` (`create-api-feature.md` «Регистрация автоматическая»), модели — строкой в `backend/alembic/_alembic_imports.py`. Сторож `backend/tests/test_error_catalogue.py` требует, чтобы каждый код отказа модуля `<м>` был назван в `roo_code/roo-context/api/<м>.md` | места |
 | З16 | **Домен контракта — первый сегмент пути** (`services/contractInventory.ts:132-135`), а домен считается сведённым, если есть файл `api/<домен>.md` (`:356-366`). Значит путь `/api/import-profiles` ушёл бы в несуществующий домен `import-profiles` — профили обязаны жить под `/api/imports/...` | места |
 | З17 | Настройки: роуты-дети `SettingsLayout` (`router/index.ts:369-420`), у макета страничная кнопка Save/Cancel (`views/admin/settings/SettingsLayout.vue:497-511`) — макет clean-slate. Вкладки — `SETTINGS_TABS` с полем `flag` (`:62-106`), образец вкладки под флагом — `settingsAuditLog` (флаг в `types/features.ts:23`, `config/featureFlags.ts:27`, `tests/e2e/helpers/flags.ts:34`, роут `router/index.ts:417`) | места |
-| З18 | Отгрузка: план `planShipment` отдаёт по строке `consume: OrderLineAllocation[]` — какие партии и обрезки уйдут (`services/mocks/orders.ts:3091-3116`, `:3114`); из него строятся и диалог отгрузки `mockPlanOrderShipment` (`:3252`), и план смены статуса `mockPlanStatusTransition` (`:1777`). Отгрузка пишет по движению `sale` на каждую потреблённую долю с `referenceType: 'order-shipment'`, у обрезка — на родительскую партию (`:3351-3366`); найти их — `mockGetMovementsFor` (`services/mocks/warehouse.ts:1419`) | места |
+| З18 | Отгрузка: план `planShipment` отдаёт по строке `consume: OrderLineAllocation[]` — какие партии и обрезки уйдут (`services/mocks/orders.ts:3091-3116`, `:3114`); из него строятся и диалог отгрузки `mockPlanOrderShipment` (`:3252`), и план смены статуса `mockPlanStatusTransition` (`:1777`). Отгрузка пишет по движению `sale` на каждую потреблённую долю с `referenceType: 'order-shipment'`, у обрезка — на родительскую партию (`:3351-3366`); найти их — `mockGetMovementsFor` (`services/mocks/warehouse.ts:1467`) | места |
 | З19 | Категории — дерево (`parentId`, `types/category.ts:25-35`); в моке стальной сортовой прокат — `cat-7` балки, `cat-8` швеллеры, `cat-9` уголки, `cat-10` арматура, все дети `cat-1` «Металл» (`services/mocks/categories.ts:516`, `:640`, `:750`, `:867`) | места |
-| З20 | В UI партии сертификат — одно текстовое поле `certificateRef` (`views/admin/warehouse/WarehouseBatchCreatePage.vue:653-675`, `views/admin/warehouse/WarehouseBatchCard.vue:927-949`), файлы — `DropZone` + `FileItem` (`WarehouseBatchCard.vue:15-16`). Диалог отгрузки — `data-test="ship-modal"` (`views/admin/orders/OrderCardPage.vue:2436`), панель отгрузок — `order-shipments` под флагом `orderShipments` (`:185`, `:1876`) | места |
+| З20 | В UI партии сертификат — одно текстовое поле `certificateRef` (`views/admin/warehouse/WarehouseBatchCreatePage.vue:713-735`, `views/admin/warehouse/WarehouseBatchCard.vue:987-1009`), файлы — `DropZone` + `FileItem` (`WarehouseBatchCard.vue:15-16`). Диалог отгрузки — `data-test="ship-modal"` (`views/admin/orders/OrderCardPage.vue:2436`), панель отгрузок — `order-shipments` под флагом `orderShipments` (`:185`, `:1876`) | места |
 | З21 | Права: сервер матрицу не применяет нигде, фронт спрашивает право только в заказах (`roo_code/roo-context/api/00-conventions.md` §6.9) | § 6.9 |
 | З22 | Бэкенд-тесты читают файлы фронта по пути от корня репозитория — прецедент `backend/tests/modules/clients/test_clients_write.py:46-47` (`countries.ts`). Значит общие фикстуры «фронт ↔ бэкенд» возможны без копий | место |
 
@@ -570,10 +570,10 @@ vitest run src/services/contractRefs.spec.ts` — битых ссылок в ф�
 По §3: новый `types/import.ts`; дописать `types/warehouse.ts`, `types/category.ts`,
 `types/order.ts`. Файлы не перезаписывать — этап 1 правит те же (`types/warehouse.ts`,
 `types/order.ts`); при конфликте — слить, не затереть. `fileIds` удалить из
-`BatchPatchPayload` (`types/warehouse.ts:222`) и из пересечения типа в
-`composables/useWarehouseBatchCreate.ts:357`; читателей (`grep -rn "fileIds" src --include=*.ts
+`BatchPatchPayload` (`types/warehouse.ts:242`) и из пересечения типа в
+`composables/useWarehouseBatchCreate.ts:364`; читателей (`grep -rn "fileIds" src --include=*.ts
 --include=*.vue | grep -i batch`) переписать на `files` в этой же задаче — иначе typecheck
-красный. `OffcutCreatePayload.fileIds` (`types/warehouse.ts:340`) не трогать — обрезки вне
+красный. `OffcutCreatePayload.fileIds` (`types/warehouse.ts:360`) не трогать — обрезки вне
 этапа.
 
 Приёмка: `npm run verify`. Линзы Л5 (тип не дублирует существующий — `grep -rn "interface
@@ -654,7 +654,7 @@ ImportJob\|HistoricalSale" src`), Л10.
   партию, только `missing`, без повторов партии в строке. Её зовут **и** `mockPlanOrderShipment`
   (`:3252`), **и** `mockPlanStatusTransition` (`:1777`) — вторая копия запрещена (Л5).
 - `mockGetShipmentCertificates(orderId, shipmentId)`: партии — `shipmentBatches(mockGetMovementsFor(
-  'order-shipment', shipmentId))` (`services/mocks/warehouse.ts:1419`; `domain/shipmentBatches.ts` —
+  'order-shipment', shipmentId))` (`services/mocks/warehouse.ts:1467`; `domain/shipmentBatches.ts` —
   Р4а-13: есть — взять, нет — завести со спекой, этап 3 потом зовёт её же), отказы
   `ORDER_NOT_FOUND`, `SHIPMENT_NOT_FOUND` — оба уже есть (`services/mocks/orders.ts:3408`,
   каталог `api/orders.md:828`), новых кодов не заводить.

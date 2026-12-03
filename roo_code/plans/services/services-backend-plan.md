@@ -821,14 +821,14 @@ cd backend && python3 -m unittest discover -s tests -t .
 проекте уже есть и применён трижды: спрашивающий модуль объявляет лукап, отвечающий регистрирует
 его у себя — `registerClientOrderLookup` (`frontend_vue/src/services/mocks/clients.ts:1120`),
 `registerProductSalesLookup` (`frontend_vue/src/services/mocks/products.ts:13896`),
-`registerOffcutClaimLookup` (`frontend_vue/src/services/mocks/warehouse.ts:1007`); все три
+`registerOffcutClaimLookup` (`frontend_vue/src/services/mocks/warehouse.ts:1055`); все три
 регистрируются из блока в `frontend_vue/src/services/mocks/orders.ts:1300` … `:1344`. Домен услуг
 заводит четвёртый такой же: `registerServiceOpenOrderLookup` объявлен в
 `frontend_vue/src/services/mocks/services.ts`, отвечает на него модуль заказов — числом незакрытых
 заказов, в которых стоит эта услуга (число нужно шаблону текста: `{openOrders}`). Пока никто не
 зарегистрировался (мок услуг подняли без модуля заказов), незакрытых заказов **нет** — это правда,
 а не заглушка: без модуля заказов заказов не существует; тот же довод записан у склада
-(`frontend_vue/src/services/mocks/warehouse.ts:1002`).
+(`frontend_vue/src/services/mocks/warehouse.ts:1050`).
 
 Строка регистрации ложится в чужой файл — `frontend_vue/src/services/mocks/orders.ts`, — и в
 отличие от двух других чужих правок (раздел 9, пункт 4) она **назначается этому слайсу**: без неё

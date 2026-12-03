@@ -55,7 +55,7 @@ $ grep -rn "products\.\${\|\`products\." src/ tests/
 
 ```
 $ grep -rn "formula_" src/ | grep -v conversion_formula
-src/i18n/admin/settings.ts:161-163, 384-386, 607-609   (ru/en/lt — три имени)
+src/i18n/admin/settings.ts:165-167, 384-386, 607-609   (ru/en/lt — три имени)
 src/views/admin/settings/UnitsSettings.vue:35          t(`settingsUom.formula_${formulaType}`)
 src/views/admin/settings/SettingsLayout.vue:267-269    список из трёх литералов
 ```

@@ -129,7 +129,7 @@ roo_code/roo-context/api/products.md: ссылок 411, битых 29, глаз�
   roo_code/roo-context/api/products.md:675 → services/auditFeedService.ts:49-56 — нет токена в диапазоне: в 49-56 нет ни одного из: «askDeleteAudit»
   roo_code/roo-context/api/products.md:676 → views/admin/products/ProductCardPage.vue:60-63 — нет токена в диапазоне: в 60-63 нет ни одного из: «confirmDeleteAudit»
   roo_code/roo-context/api/products.md:727 → services/mocks/notifications.ts:637-654 — нет токена в диапазоне: в 637-654 нет ни одного из: «notifyStockDeficit»
-  roo_code/roo-context/api/products.md:750 → types/warehouse.ts:545-553 — нет токена в диапазоне: в 526-534 нет ни одного из: «sensitive»
+  roo_code/roo-context/api/products.md:750 → types/warehouse.ts:565-573 — нет токена в диапазоне: в 526-534 нет ни одного из: «sensitive»
   roo_code/roo-context/api/products.md:762 → backend/app/modules/products/shared/models.py:199-199 — нет токена в диапазоне: в 199-199 нет ни одного из: «Text»
   roo_code/roo-context/api/products.md:810 → backend/app/modules/auth/features/me/action.py:36-36 — вне границ: в backend/app/modules/auth/features/me/action.py 16 строк, ссылка на 36-36
   roo_code/roo-context/api/products.md:819 → views/admin/products/ProductCardPage.vue:35-35 — нет токена в диапазоне: в 35-35 нет ни одного из: «true»
@@ -154,45 +154,45 @@ cd frontend_vue && env CONTRACT_REFS=roo_code/roo-context/api/settings.md ./node
  RUN  v4.1.10 /home/greatgleb/.local/share/flexiron/night-2026-09-28-2152/run-2/wt-short-refs-products-settings/frontend_vue
 
 roo_code/roo-context/api/settings.md: ссылок 592, битых 39, глазами 77, без токена 361
-  roo_code/roo-context/api/settings.md:76 → mocks/settings.ts:779-779 — нет токена в диапазоне: в 777-777 нет ни одного из: «MAP_NOT_AN_IMAGE»
+  roo_code/roo-context/api/settings.md:76 → mocks/settings.ts:817-817 — нет токена в диапазоне: в 777-777 нет ни одного из: «MAP_NOT_AN_IMAGE»
   roo_code/roo-context/api/settings.md:173 → mocks/settings.ts:471-471 — нет токена в диапазоне: в 469-469 нет ни одного из: «mockGetCompany»
   roo_code/roo-context/api/settings.md:219 → mocks/settings.ts:480-480 — нет токена в диапазоне: в 478-478 нет ни одного из: «mockPatchCompany»
   roo_code/roo-context/api/settings.md:292 → mocks/settings.ts:487-487 — нет токена в диапазоне: в 485-485 нет ни одного из: «mockGetConstants»
   roo_code/roo-context/api/settings.md:347 → mocks/settings.ts:507-507 — нет токена в диапазоне: в 505-505 нет ни одного из: «mockPatchConstants»
   roo_code/roo-context/api/settings.md:470 → mocks/settings.ts:514-514 — нет токена в диапазоне: в 512-512 нет ни одного из: «mockGetCurrencies»
-  roo_code/roo-context/api/settings.md:503 → mocks/settings.ts:518-518 — нет токена в диапазоне: в 516-516 нет ни одного из: «mockCreateCurrency»
-  roo_code/roo-context/api/settings.md:543 → mocks/settings.ts:527-527 — нет токена в диапазоне: в 525-525 нет ни одного из: «mockUpdateCurrency»
-  roo_code/roo-context/api/settings.md:582 → mocks/settings.ts:533-533 — нет токена в диапазоне: в 531-531 нет ни одного из: «mockDeleteCurrency»
-  roo_code/roo-context/api/settings.md:619 → mocks/settings.ts:541-541 — нет токена в диапазоне: в 539-539 нет ни одного из: «mockGetUoms»
-  roo_code/roo-context/api/settings.md:657 → mocks/settings.ts:560-560 — нет токена в диапазоне: в 558-558 нет ни одного из: «mockCreateUom»
-  roo_code/roo-context/api/settings.md:731 → mocks/settings.ts:575-575 — нет токена в диапазоне: в 573-573 нет ни одного из: «mockDeleteUom»
-  roo_code/roo-context/api/settings.md:777 → mocks/settings.ts:604-604 — нет токена в диапазоне: в 602-602 нет ни одного из: «mockGetConversions»
-  roo_code/roo-context/api/settings.md:819 → mocks/settings.ts:608-608 — нет токена в диапазоне: в 606-606 нет ни одного из: «mockCreateConversion»
-  roo_code/roo-context/api/settings.md:858 → mocks/settings.ts:637-637 — нет токена в диапазоне: в 635-635 нет ни одного из: «mockUpdateConversion»
-  roo_code/roo-context/api/settings.md:880 → mocks/settings.ts:643-643 — нет токена в диапазоне: в 641-641 нет ни одного из: «mockDeleteConversion»
-  roo_code/roo-context/api/settings.md:926 → mocks/settings.ts:651-651 — нет токена в диапазоне: в 649-649 нет ни одного из: «mockGetOrderStatuses»
-  roo_code/roo-context/api/settings.md:965 → mocks/settings.ts:655-655 — нет токена в диапазоне: в 653-653 нет ни одного из: «mockCreateOrderStatus»
-  roo_code/roo-context/api/settings.md:1006 → mocks/settings.ts:665-665 — нет токена в диапазоне: в 663-663 нет ни одного из: «mockUpdateOrderStatus»
+  roo_code/roo-context/api/settings.md:503 → mocks/settings.ts:556-556 — нет токена в диапазоне: в 516-516 нет ни одного из: «mockCreateCurrency»
+  roo_code/roo-context/api/settings.md:543 → mocks/settings.ts:565-565 — нет токена в диапазоне: в 525-525 нет ни одного из: «mockUpdateCurrency»
+  roo_code/roo-context/api/settings.md:582 → mocks/settings.ts:571-571 — нет токена в диапазоне: в 531-531 нет ни одного из: «mockDeleteCurrency»
+  roo_code/roo-context/api/settings.md:619 → mocks/settings.ts:579-579 — нет токена в диапазоне: в 539-539 нет ни одного из: «mockGetUoms»
+  roo_code/roo-context/api/settings.md:657 → mocks/settings.ts:598-598 — нет токена в диапазоне: в 558-558 нет ни одного из: «mockCreateUom»
+  roo_code/roo-context/api/settings.md:731 → mocks/settings.ts:613-613 — нет токена в диапазоне: в 573-573 нет ни одного из: «mockDeleteUom»
+  roo_code/roo-context/api/settings.md:777 → mocks/settings.ts:642-642 — нет токена в диапазоне: в 602-602 нет ни одного из: «mockGetConversions»
+  roo_code/roo-context/api/settings.md:819 → mocks/settings.ts:646-646 — нет токена в диапазоне: в 606-606 нет ни одного из: «mockCreateConversion»
+  roo_code/roo-context/api/settings.md:858 → mocks/settings.ts:675-675 — нет токена в диапазоне: в 635-635 нет ни одного из: «mockUpdateConversion»
+  roo_code/roo-context/api/settings.md:880 → mocks/settings.ts:681-681 — нет токена в диапазоне: в 641-641 нет ни одного из: «mockDeleteConversion»
+  roo_code/roo-context/api/settings.md:926 → mocks/settings.ts:689-689 — нет токена в диапазоне: в 649-649 нет ни одного из: «mockGetOrderStatuses»
+  roo_code/roo-context/api/settings.md:965 → mocks/settings.ts:693-693 — нет токена в диапазоне: в 653-653 нет ни одного из: «mockCreateOrderStatus»
+  roo_code/roo-context/api/settings.md:1006 → mocks/settings.ts:703-703 — нет токена в диапазоне: в 663-663 нет ни одного из: «mockUpdateOrderStatus»
   roo_code/roo-context/api/settings.md:1042 → crud/repository.py:318-328 — нет токена в диапазоне: в 318-328 нет ни одного из: «commit»
-  roo_code/roo-context/api/settings.md:1051 → mocks/settings.ts:671-671 — нет токена в диапазоне: в 669-669 нет ни одного из: «mockMoveOrderStatus»
-  roo_code/roo-context/api/settings.md:1079 → mocks/settings.ts:689-689 — нет токена в диапазоне: в 687-687 нет ни одного из: «mockDeleteOrderStatus»
-  roo_code/roo-context/api/settings.md:1123 → mocks/settings.ts:751-751 — нет токена в диапазоне: в 749-749 нет ни одного из: «mockGetProfile»
-  roo_code/roo-context/api/settings.md:1156 → mocks/settings.ts:760-760 — нет токена в диапазоне: в 758-758 нет ни одного из: «mockPatchProfile»
+  roo_code/roo-context/api/settings.md:1051 → mocks/settings.ts:709-709 — нет токена в диапазоне: в 669-669 нет ни одного из: «mockMoveOrderStatus»
+  roo_code/roo-context/api/settings.md:1079 → mocks/settings.ts:727-727 — нет токена в диапазоне: в 687-687 нет ни одного из: «mockDeleteOrderStatus»
+  roo_code/roo-context/api/settings.md:1123 → mocks/settings.ts:789-789 — нет токена в диапазоне: в 749-749 нет ни одного из: «mockGetProfile»
+  roo_code/roo-context/api/settings.md:1156 → mocks/settings.ts:798-798 — нет токена в диапазоне: в 758-758 нет ни одного из: «mockPatchProfile»
   roo_code/roo-context/api/settings.md:1242 → settings/features/mail/action.py:38-38 — нет токена в диапазоне: в 38-38 нет ни одного из: «get_mail_settings»
-  roo_code/roo-context/api/settings.md:1247 → mocks/settings.ts:710-710 — нет токена в диапазоне: в 708-708 нет ни одного из: «mockGetMail»
+  roo_code/roo-context/api/settings.md:1247 → mocks/settings.ts:748-748 — нет токена в диапазоне: в 708-708 нет ни одного из: «mockGetMail»
   roo_code/roo-context/api/settings.md:1277 → settings/features/mail/action.py:56-56 — нет токена в диапазоне: в 56-56 нет ни одного из: «patch_mail_settings»
   roo_code/roo-context/api/settings.md:1280 → core/crypto.py:46-46 — нет токена в диапазоне: в 46-46 нет ни одного из: «password»
-  roo_code/roo-context/api/settings.md:1283 → mocks/settings.ts:719-719 — нет токена в диапазоне: в 717-717 нет ни одного из: «mockPatchMail»
+  roo_code/roo-context/api/settings.md:1283 → mocks/settings.ts:757-757 — нет токена в диапазоне: в 717-717 нет ни одного из: «mockPatchMail»
   roo_code/roo-context/api/settings.md:1315 → settings/features/mail/action.py:75-75 — нет токена в диапазоне: в 75-75 нет ни одного из: «send_mail_test»
-  roo_code/roo-context/api/settings.md:1323 → mocks/settings.ts:742-742 — нет токена в диапазоне: в 740-740 нет ни одного из: «mockSendMailTest»
-  roo_code/roo-context/api/settings.md:1378 → mocks/settings.ts:771-771 — нет токена в диапазоне: в 769-769 нет ни одного из: «mockGetWarehouseMap»
-  roo_code/roo-context/api/settings.md:1393 → mocks/settings.ts:779-779 — нет токена в диапазоне: в 777-777 нет ни одного из: «MAP_NOT_AN_IMAGE»
-  roo_code/roo-context/api/settings.md:1416 → mocks/settings.ts:775-775 — нет токена в диапазоне: в 773-773 нет ни одного из: «mockSaveWarehouseMap»
-  roo_code/roo-context/api/settings.md:1440 → mocks/settings.ts:785-785 — нет токена в диапазоне: в 783-783 нет ни одного из: «mockDeleteWarehouseMap»
+  roo_code/roo-context/api/settings.md:1323 → mocks/settings.ts:780-780 — нет токена в диапазоне: в 740-740 нет ни одного из: «mockSendMailTest»
+  roo_code/roo-context/api/settings.md:1378 → mocks/settings.ts:809-809 — нет токена в диапазоне: в 769-769 нет ни одного из: «mockGetWarehouseMap»
+  roo_code/roo-context/api/settings.md:1393 → mocks/settings.ts:817-817 — нет токена в диапазоне: в 777-777 нет ни одного из: «MAP_NOT_AN_IMAGE»
+  roo_code/roo-context/api/settings.md:1416 → mocks/settings.ts:813-813 — нет токена в диапазоне: в 773-773 нет ни одного из: «mockSaveWarehouseMap»
+  roo_code/roo-context/api/settings.md:1440 → mocks/settings.ts:823-823 — нет токена в диапазоне: в 783-783 нет ни одного из: «mockDeleteWarehouseMap»
   roo_code/roo-context/api/settings.md:1490 → mocks/settings.ts:498-498 — нет токена в диапазоне: в 496-496 нет ни одного из: «mockGetOrderPermissions»
   roo_code/roo-context/api/settings.md:1591 → models.py:51-51 — нет токена в диапазоне: в 51-51 нет ни одного из: «logo_file_id»
   roo_code/roo-context/api/settings.md:1684 → crud/repository.py:318-328 — нет токена в диапазоне: в 318-328 нет ни одного из: «UPDATE», «commit»
-  roo_code/roo-context/api/settings.md:1689 → mocks/settings.ts:779-779 — нет токена в диапазоне: в 777-777 нет ни одного из: «MAP_NOT_AN_IMAGE», «ApiRequestError», «code»
+  roo_code/roo-context/api/settings.md:1689 → mocks/settings.ts:817-817 — нет токена в диапазоне: в 777-777 нет ни одного из: «MAP_NOT_AN_IMAGE», «ApiRequestError», «code»
 [ссылки] документов 1 · ссылок 592 · битых 39
 
  Test Files  1 passed (1)
@@ -238,7 +238,7 @@ roo_code/roo-context/api/products.md: ссылок 411, битых 29, глаз�
   roo_code/roo-context/api/products.md:675 → services/auditFeedService.ts:49-56 — нет токена в диапазоне: в 49-56 нет ни одного из: «askDeleteAudit»
   roo_code/roo-context/api/products.md:676 → views/admin/products/ProductCardPage.vue:60-63 — нет токена в диапазоне: в 60-63 нет ни одного из: «confirmDeleteAudit»
   roo_code/roo-context/api/products.md:727 → services/mocks/notifications.ts:637-654 — нет токена в диапазоне: в 637-654 нет ни одного из: «notifyStockDeficit»
-  roo_code/roo-context/api/products.md:750 → types/warehouse.ts:545-553 — нет токена в диапазоне: в 526-534 нет ни одного из: «sensitive»
+  roo_code/roo-context/api/products.md:750 → types/warehouse.ts:565-573 — нет токена в диапазоне: в 526-534 нет ни одного из: «sensitive»
   roo_code/roo-context/api/products.md:762 → backend/app/modules/products/shared/models.py:199-199 — нет токена в диапазоне: в 199-199 нет ни одного из: «Text»
   roo_code/roo-context/api/products.md:810 → backend/app/modules/auth/features/me/action.py:36-36 — вне границ: в backend/app/modules/auth/features/me/action.py 16 строк, ссылка на 36-36
   roo_code/roo-context/api/products.md:819 → views/admin/products/ProductCardPage.vue:35-35 — нет токена в диапазоне: в 35-35 нет ни одного из: «true»
@@ -263,45 +263,45 @@ cd frontend_vue && env CONTRACT_REFS=roo_code/roo-context/api/settings.md ./node
  RUN  v4.1.10 /home/greatgleb/.local/share/flexiron/night-2026-09-28-2152/run-2/wt-short-refs-products-settings/frontend_vue
 
 roo_code/roo-context/api/settings.md: ссылок 592, битых 39, глазами 77, без токена 361
-  roo_code/roo-context/api/settings.md:76 → mocks/settings.ts:779-779 — нет токена в диапазоне: в 777-777 нет ни одного из: «MAP_NOT_AN_IMAGE»
+  roo_code/roo-context/api/settings.md:76 → mocks/settings.ts:817-817 — нет токена в диапазоне: в 777-777 нет ни одного из: «MAP_NOT_AN_IMAGE»
   roo_code/roo-context/api/settings.md:173 → mocks/settings.ts:471-471 — нет токена в диапазоне: в 469-469 нет ни одного из: «mockGetCompany»
   roo_code/roo-context/api/settings.md:219 → mocks/settings.ts:480-480 — нет токена в диапазоне: в 478-478 нет ни одного из: «mockPatchCompany»
   roo_code/roo-context/api/settings.md:292 → mocks/settings.ts:487-487 — нет токена в диапазоне: в 485-485 нет ни одного из: «mockGetConstants»
   roo_code/roo-context/api/settings.md:347 → mocks/settings.ts:507-507 — нет токена в диапазоне: в 505-505 нет ни одного из: «mockPatchConstants»
   roo_code/roo-context/api/settings.md:470 → mocks/settings.ts:514-514 — нет токена в диапазоне: в 512-512 нет ни одного из: «mockGetCurrencies»
-  roo_code/roo-context/api/settings.md:503 → mocks/settings.ts:518-518 — нет токена в диапазоне: в 516-516 нет ни одного из: «mockCreateCurrency»
-  roo_code/roo-context/api/settings.md:543 → mocks/settings.ts:527-527 — нет токена в диапазоне: в 525-525 нет ни одного из: «mockUpdateCurrency»
-  roo_code/roo-context/api/settings.md:582 → mocks/settings.ts:533-533 — нет токена в диапазоне: в 531-531 нет ни одного из: «mockDeleteCurrency»
-  roo_code/roo-context/api/settings.md:619 → mocks/settings.ts:541-541 — нет токена в диапазоне: в 539-539 нет ни одного из: «mockGetUoms»
-  roo_code/roo-context/api/settings.md:657 → mocks/settings.ts:560-560 — нет токена в диапазоне: в 558-558 нет ни одного из: «mockCreateUom»
-  roo_code/roo-context/api/settings.md:731 → mocks/settings.ts:575-575 — нет токена в диапазоне: в 573-573 нет ни одного из: «mockDeleteUom»
-  roo_code/roo-context/api/settings.md:777 → mocks/settings.ts:604-604 — нет токена в диапазоне: в 602-602 нет ни одного из: «mockGetConversions»
-  roo_code/roo-context/api/settings.md:819 → mocks/settings.ts:608-608 — нет токена в диапазоне: в 606-606 нет ни одного из: «mockCreateConversion»
-  roo_code/roo-context/api/settings.md:858 → mocks/settings.ts:637-637 — нет токена в диапазоне: в 635-635 нет ни одного из: «mockUpdateConversion»
-  roo_code/roo-context/api/settings.md:880 → mocks/settings.ts:643-643 — нет токена в диапазоне: в 641-641 нет ни одного из: «mockDeleteConversion»
-  roo_code/roo-context/api/settings.md:926 → mocks/settings.ts:651-651 — нет токена в диапазоне: в 649-649 нет ни одного из: «mockGetOrderStatuses»
-  roo_code/roo-context/api/settings.md:965 → mocks/settings.ts:655-655 — нет токена в диапазоне: в 653-653 нет ни одного из: «mockCreateOrderStatus»
-  roo_code/roo-context/api/settings.md:1006 → mocks/settings.ts:665-665 — нет токена в диапазоне: в 663-663 нет ни одного из: «mockUpdateOrderStatus»
+  roo_code/roo-context/api/settings.md:503 → mocks/settings.ts:556-556 — нет токена в диапазоне: в 516-516 нет ни одного из: «mockCreateCurrency»
+  roo_code/roo-context/api/settings.md:543 → mocks/settings.ts:565-565 — нет токена в диапазоне: в 525-525 нет ни одного из: «mockUpdateCurrency»
+  roo_code/roo-context/api/settings.md:582 → mocks/settings.ts:571-571 — нет токена в диапазоне: в 531-531 нет ни одного из: «mockDeleteCurrency»
+  roo_code/roo-context/api/settings.md:619 → mocks/settings.ts:579-579 — нет токена в диапазоне: в 539-539 нет ни одного из: «mockGetUoms»
+  roo_code/roo-context/api/settings.md:657 → mocks/settings.ts:598-598 — нет токена в диапазоне: в 558-558 нет ни одного из: «mockCreateUom»
+  roo_code/roo-context/api/settings.md:731 → mocks/settings.ts:613-613 — нет токена в диапазоне: в 573-573 нет ни одного из: «mockDeleteUom»
+  roo_code/roo-context/api/settings.md:777 → mocks/settings.ts:642-642 — нет токена в диапазоне: в 602-602 нет ни одного из: «mockGetConversions»
+  roo_code/roo-context/api/settings.md:819 → mocks/settings.ts:646-646 — нет токена в диапазоне: в 606-606 нет ни одного из: «mockCreateConversion»
+  roo_code/roo-context/api/settings.md:858 → mocks/settings.ts:675-675 — нет токена в диапазоне: в 635-635 нет ни одного из: «mockUpdateConversion»
+  roo_code/roo-context/api/settings.md:880 → mocks/settings.ts:681-681 — нет токена в диапазоне: в 641-641 нет ни одного из: «mockDeleteConversion»
+  roo_code/roo-context/api/settings.md:926 → mocks/settings.ts:689-689 — нет токена в диапазоне: в 649-649 нет ни одного из: «mockGetOrderStatuses»
+  roo_code/roo-context/api/settings.md:965 → mocks/settings.ts:693-693 — нет токена в диапазоне: в 653-653 нет ни одного из: «mockCreateOrderStatus»
+  roo_code/roo-context/api/settings.md:1006 → mocks/settings.ts:703-703 — нет токена в диапазоне: в 663-663 нет ни одного из: «mockUpdateOrderStatus»
   roo_code/roo-context/api/settings.md:1042 → crud/repository.py:318-328 — нет токена в диапазоне: в 318-328 нет ни одного из: «commit»
-  roo_code/roo-context/api/settings.md:1051 → mocks/settings.ts:671-671 — нет токена в диапазоне: в 669-669 нет ни одного из: «mockMoveOrderStatus»
-  roo_code/roo-context/api/settings.md:1079 → mocks/settings.ts:689-689 — нет токена в диапазоне: в 687-687 нет ни одного из: «mockDeleteOrderStatus»
-  roo_code/roo-context/api/settings.md:1123 → mocks/settings.ts:751-751 — нет токена в диапазоне: в 749-749 нет ни одного из: «mockGetProfile»
-  roo_code/roo-context/api/settings.md:1156 → mocks/settings.ts:760-760 — нет токена в диапазоне: в 758-758 нет ни одного из: «mockPatchProfile»
+  roo_code/roo-context/api/settings.md:1051 → mocks/settings.ts:709-709 — нет токена в диапазоне: в 669-669 нет ни одного из: «mockMoveOrderStatus»
+  roo_code/roo-context/api/settings.md:1079 → mocks/settings.ts:727-727 — нет токена в диапазоне: в 687-687 нет ни одного из: «mockDeleteOrderStatus»
+  roo_code/roo-context/api/settings.md:1123 → mocks/settings.ts:789-789 — нет токена в диапазоне: в 749-749 нет ни одного из: «mockGetProfile»
+  roo_code/roo-context/api/settings.md:1156 → mocks/settings.ts:798-798 — нет токена в диапазоне: в 758-758 нет ни одного из: «mockPatchProfile»
   roo_code/roo-context/api/settings.md:1242 → settings/features/mail/action.py:38-38 — нет токена в диапазоне: в 38-38 нет ни одного из: «get_mail_settings»
-  roo_code/roo-context/api/settings.md:1247 → mocks/settings.ts:710-710 — нет токена в диапазоне: в 708-708 нет ни одного из: «mockGetMail»
+  roo_code/roo-context/api/settings.md:1247 → mocks/settings.ts:748-748 — нет токена в диапазоне: в 708-708 нет ни одного из: «mockGetMail»
   roo_code/roo-context/api/settings.md:1277 → settings/features/mail/action.py:56-56 — нет токена в диапазоне: в 56-56 нет ни одного из: «patch_mail_settings»
   roo_code/roo-context/api/settings.md:1280 → core/crypto.py:46-46 — нет токена в диапазоне: в 46-46 нет ни одного из: «password»
-  roo_code/roo-context/api/settings.md:1283 → mocks/settings.ts:719-719 — нет токена в диапазоне: в 717-717 нет ни одного из: «mockPatchMail»
+  roo_code/roo-context/api/settings.md:1283 → mocks/settings.ts:757-757 — нет токена в диапазоне: в 717-717 нет ни одного из: «mockPatchMail»
   roo_code/roo-context/api/settings.md:1315 → settings/features/mail/action.py:75-75 — нет токена в диапазоне: в 75-75 нет ни одного из: «send_mail_test»
-  roo_code/roo-context/api/settings.md:1323 → mocks/settings.ts:742-742 — нет токена в диапазоне: в 740-740 нет ни одного из: «mockSendMailTest»
-  roo_code/roo-context/api/settings.md:1378 → mocks/settings.ts:771-771 — нет токена в диапазоне: в 769-769 нет ни одного из: «mockGetWarehouseMap»
-  roo_code/roo-context/api/settings.md:1393 → mocks/settings.ts:779-779 — нет токена в диапазоне: в 777-777 нет ни одного из: «MAP_NOT_AN_IMAGE»
-  roo_code/roo-context/api/settings.md:1416 → mocks/settings.ts:775-775 — нет токена в диапазоне: в 773-773 нет ни одного из: «mockSaveWarehouseMap»
-  roo_code/roo-context/api/settings.md:1440 → mocks/settings.ts:785-785 — нет токена в диапазоне: в 783-783 нет ни одного из: «mockDeleteWarehouseMap»
+  roo_code/roo-context/api/settings.md:1323 → mocks/settings.ts:780-780 — нет токена в диапазоне: в 740-740 нет ни одного из: «mockSendMailTest»
+  roo_code/roo-context/api/settings.md:1378 → mocks/settings.ts:809-809 — нет токена в диапазоне: в 769-769 нет ни одного из: «mockGetWarehouseMap»
+  roo_code/roo-context/api/settings.md:1393 → mocks/settings.ts:817-817 — нет токена в диапазоне: в 777-777 нет ни одного из: «MAP_NOT_AN_IMAGE»
+  roo_code/roo-context/api/settings.md:1416 → mocks/settings.ts:813-813 — нет токена в диапазоне: в 773-773 нет ни одного из: «mockSaveWarehouseMap»
+  roo_code/roo-context/api/settings.md:1440 → mocks/settings.ts:823-823 — нет токена в диапазоне: в 783-783 нет ни одного из: «mockDeleteWarehouseMap»
   roo_code/roo-context/api/settings.md:1490 → mocks/settings.ts:498-498 — нет токена в диапазоне: в 496-496 нет ни одного из: «mockGetOrderPermissions»
   roo_code/roo-context/api/settings.md:1591 → models.py:51-51 — нет токена в диапазоне: в 51-51 нет ни одного из: «logo_file_id»
   roo_code/roo-context/api/settings.md:1684 → crud/repository.py:318-328 — нет токена в диапазоне: в 318-328 нет ни одного из: «UPDATE», «commit»
-  roo_code/roo-context/api/settings.md:1689 → mocks/settings.ts:779-779 — нет токена в диапазоне: в 777-777 нет ни одного из: «MAP_NOT_AN_IMAGE», «ApiRequestError», «code»
+  roo_code/roo-context/api/settings.md:1689 → mocks/settings.ts:817-817 — нет токена в диапазоне: в 777-777 нет ни одного из: «MAP_NOT_AN_IMAGE», «ApiRequestError», «code»
 [ссылки] документов 1 · ссылок 592 · битых 39
 
  Test Files  1 passed (1)

@@ -313,7 +313,7 @@ magic_link и нет logout; `grep -rn "logout" backend/app` пуст. Метк�
 (`grep -rn "fetchMe" src` — объявление `useAuth.ts:188`, экспорт `useAuth.ts:231`, вызов `App.vue:18,21`).
 Потребитель ответа ровно один — шапка админки: имя склеивается из `first_name`+`last_name` с тремя
 запасными ветками (`AdminTopbar.vue:17-23`), роль показывается ключом settingsUsers.role_<role>
-(`:25-28`, словарь `i18n/admin/settings.ts:231-237`).
+(`:25-28`, словарь `i18n/admin/settings.ts:235-241`).
 
 **Переходный срок С0:** decode_session_token проверяет max_age=86400 для /me,
 settings CRUD, profile и uploads. Оба издателя используют issue_session_token;

@@ -314,7 +314,7 @@ notifyStockDeficit · notifySupplierResponse · notifyPaymentOverdue
 комментарии-объяснении.
 
 Обоснование автора проверено и **правдиво**: у `StockReservation`
-([`types/warehouse.ts:585-598`](../../../frontend_vue/src/types/warehouse.ts)) полей срока
+([`types/warehouse.ts:605-618`](../../../frontend_vue/src/types/warehouse.ts)) полей срока
 нет — только `id`, `batchId`, `offcutId`, `orderId`, `lineId`, `quantity`, `createdAt`.
 Породить «скоро истечёт» действительно не из чего.
 

@@ -73,7 +73,7 @@ clean-slate против quick-action — §15; файлы и общий `POST /
 (правило §2 соглашений; проверка попарная: `MAIL_NOT_CONFIGURED` не входит в `NO_RECIPIENTS` и
 наоборот). `MAIL_NOT_CONFIGURED` — код **кросс-доменный**: тем же кодом отказывает проверка почты
 в настройках (`services/mocks/settings.ts:16`), и условие у обоих общее — `isMailConfigured`
-(`src/types/settings.ts:190-194`, мок-обёртка `services/mocks/settings.ts:695-697`).
+(`src/types/settings.ts:190-194`, мок-обёртка `services/mocks/settings.ts:733-735`).
 
 **Остальные пять эндпоинтов не бросают ничего, и у двух из них это хуже нуля.**
 `mockGetBccCategories` (`services/mocks/bcc.ts:225-227`), `mockGetBccRecipients` (`:229-246`),

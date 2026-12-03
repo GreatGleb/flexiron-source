@@ -177,7 +177,7 @@
 | домен | Save сегодня | где |
 |---|---|---|
 | orders | `1 + N + M + K + L` последовательных запросов, начиная с `saveFormFields` | `frontend_vue/src/composables/useOrderCard.ts:419-532` |
-| warehouse | два запроса без общей границы: `patchBatch` (`frontend_vue/src/composables/useWarehouseBatch.ts:256`), следом `createMovement` (`:263`) | там же |
+| warehouse | два запроса без общей границы: `patchBatch` (`frontend_vue/src/composables/useWarehouseBatch.ts:262`), следом `createMovement` (`:269`) | там же |
 | clients | `1 + N + M`, начиная с `clientDelta` | `frontend_vue/src/composables/useClientCard.ts:273-304` |
 | settings | до десятка параллельных — `Promise.all` | `frontend_vue/src/composables/useSettings.ts:525` |
 | categories | два параллельных — `Promise.all` | `frontend_vue/src/composables/useCategoryCard.ts:107-117` |
@@ -635,7 +635,7 @@ cd frontend_vue && npm run test:unit
 лежит — какие поля, позиции, услуги, файлы, движения и в каком виде — описывается в контракте этих
 двух доменов, а не здесь: сегодня Save размазан на `1 + N + M + K + L` вызовов
 (`frontend_vue/src/composables/useOrderCard.ts:419-532`) и на два вызова склада
-(`frontend_vue/src/composables/useWarehouseBatch.ts:256`, `:263`), и свести их в одно тело —
+(`frontend_vue/src/composables/useWarehouseBatch.ts:262`, `:269`), и свести их в одно тело —
 работа доменного плана.
 
 ### Что блокировкой не является, хотя похоже

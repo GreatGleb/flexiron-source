@@ -61,6 +61,57 @@ const currencyModal = inject<Ref<boolean>>('currencyModal')!
           "
         />
       </InputGroup>
+
+      <!-- `min` здесь НЕ ставится, и это осознанно. У порога маржи нет
+           назначенной владельцем нижней границы — в серверном словаре
+           `CONSTANT_BOUNDS` этой константы нет вовсе. `min="0"` был бы подсказкой
+           браузеру о запрете, которого нет в продукте: отрицательный порог
+           законен, и форма, помечающая его негодным, врала бы о сервере. -->
+      <InputGroup :label="t('settingsFinance.lowMarginPercent')">
+        <input
+          :value="settings.constants.lowMarginPercent"
+          class="glass-input"
+          type="number"
+          step="0.1"
+          data-test="settings-finance-low-margin-percent"
+          @input="
+            updateConstants({
+              lowMarginPercent: Number(($event.target as HTMLInputElement).value),
+            })
+          "
+        />
+      </InputGroup>
+
+      <InputGroup :label="t('settingsFinance.weightBasis')">
+        <div class="weight-basis-group" data-test="settings-finance-weight-basis">
+          <label class="radio-label" data-test="settings-finance-weight-basis-theoretical">
+            <input
+              type="radio"
+              class="radio-input"
+              name="weight-basis"
+              value="theoretical"
+              :checked="settings.constants.weightBasis === 'theoretical'"
+              @change="updateConstants({ weightBasis: 'theoretical' })"
+            />
+            <span class="radio-custom"></span>
+            <span class="weight-basis-label">{{
+              t('settingsFinance.weightBasisTheoretical')
+            }}</span>
+          </label>
+          <label class="radio-label" data-test="settings-finance-weight-basis-actual">
+            <input
+              type="radio"
+              class="radio-input"
+              name="weight-basis"
+              value="actual"
+              :checked="settings.constants.weightBasis === 'actual'"
+              @change="updateConstants({ weightBasis: 'actual' })"
+            />
+            <span class="radio-custom"></span>
+            <span class="weight-basis-label">{{ t('settingsFinance.weightBasisActual') }}</span>
+          </label>
+        </div>
+      </InputGroup>
     </div>
 
     <div class="currency-section">
@@ -159,6 +210,21 @@ const currencyModal = inject<Ref<boolean>>('currencyModal')!
   text-align: center;
   color: var(--text-muted, #6b7280);
   font-size: 0.875rem;
+}
+
+/* Основание веса — две радиокнопки в одну строку. Использует
+   `.radio-label`/`.radio-input`/`.radio-custom` из `_radio.css`
+   (питфолл #14: нативный `<select>` на этой вкладке не появляется). */
+.weight-basis-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.weight-basis-label {
+  margin-left: 6px;
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 /* ─── Input text color — pure white override ─── */

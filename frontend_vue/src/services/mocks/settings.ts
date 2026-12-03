@@ -512,7 +512,45 @@ export function mockSaveConstants(data: GlobalConstants): void {
 }
 
 /** Merge-patch constants — only provided fields are updated */
+/**
+ * Отказ «значение константы вне области определения» — тем же кодом, что у
+ * сервера (С15): `CONSTANT_OUT_OF_RANGE` (422). Границы у семи констант
+ * разные, и здесь назван тот единственный отказ, что нужен двум новым полям
+ * этапа 1: `lowMarginPercent` — конечное число (делового предела у него нет,
+ * его владелец не назначал), `weightBasis` — из двух значений. У
+ * `defaultMargin`/`vatRate`/`defaultDiscountPercent` контракт границы уже
+ * описал, но мок их не проверяет; расширять это здесь значило бы переписать
+ * чужую половину задачи — разница названа в журнале.
+ */
+function constantsOutOfRange(field: string): ApiRequestError {
+  return new ApiRequestError({
+    status: 422,
+    message: `CONSTANT_OUT_OF_RANGE: ${field}`,
+    code: 'CONSTANT_OUT_OF_RANGE',
+  })
+}
+
 export function mockPatchConstants(patch: Partial<GlobalConstants>): GlobalConstants {
+  // Порог маржи — число в процентах (Р8). Отвергается только то, что числом
+  // не является (`NaN`, `Infinity`, строка): числа в этой константе задаёт
+  // владелец, а не код, и делового предела мок за него не выдумывает
+  // (`api/settings.md`: «назначать деловые пределы за владельца запрещено»).
+  // Отрицательное значение законно и хранится как есть — как и у
+  // `defaultMargin`, чья серверная граница начинается с −100, а не с нуля.
+  if (patch.lowMarginPercent !== undefined) {
+    if (typeof patch.lowMarginPercent !== 'number' || !Number.isFinite(patch.lowMarginPercent)) {
+      throw constantsOutOfRange('lowMarginPercent')
+    }
+  }
+  // Основание веса — из закрытого списка двух значений (П137 п. 7). Строка
+  // вне этих двух — отказ, а не молчаливая запись произвольного текста
+  // в колонку.
+  if (patch.weightBasis !== undefined) {
+    const basis: unknown = patch.weightBasis
+    if (basis !== 'theoretical' && basis !== 'actual') {
+      throw constantsOutOfRange('weightBasis')
+    }
+  }
   Object.assign(settingsStore.constants, patch)
   return structuredClone(settingsStore.constants)
 }

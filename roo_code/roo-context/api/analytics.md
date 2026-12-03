@@ -318,7 +318,7 @@ src/services/mocks/analytics.ts` → `0`; ни один из семи эмитт
 чтения это ожидаемо, и обратная сторона тоже верна: домен **потребляет** те же события с другой
 стороны — «Запас листа 2 мм критически мал», `status: 'critical'` (`mocks/analytics.ts:88-97`)
 описывает ровно то, о чём складской мок шлёт `notifyStockDeficit`
-([`services/mocks/warehouse.ts:1743`](../../../frontend_vue/src/services/mocks/warehouse.ts)). Связи между
+([`services/mocks/warehouse.ts:1791`](../../../frontend_vue/src/services/mocks/warehouse.ts)). Связи между
 этими двумя источниками в коде нет: массив `alerts` — литерал (`mocks/analytics.ts:88-134`), из
 уведомлений он не строится. Правило «событие — это переход, повтор не пишет ничего» —
 `00-conventions.md`, §10.

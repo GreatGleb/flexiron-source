@@ -100,7 +100,7 @@ await apiDelete<void>(`/api/products/${productId}/audit/${entryId}`)
 
 ## БАГ-03 — один справочник товаров запрашивается тремя разными способами
 
-**File:** `frontend_vue/src/composables/useProductNames.ts:27`, `frontend_vue/src/views/admin/orders/AddOrderItemsModal.vue:415-418`, `frontend_vue/src/composables/useWarehouseBatchCreate.ts:282-285`, `frontend_vue/src/composables/useWarehouseOffcutCreate.ts:167-170`
+**File:** `frontend_vue/src/composables/useProductNames.ts:27`, `frontend_vue/src/views/admin/orders/AddOrderItemsModal.vue:415-418`, `frontend_vue/src/composables/useWarehouseBatchCreate.ts:289-292`, `frontend_vue/src/composables/useWarehouseOffcutCreate.ts:167-170`
 **Severity:** Medium — три ответа на один вопрос расходятся при первом же изменении каталога.
 **Источник:** К2 (мок ↔ код), К5 (источник истины)
 
@@ -112,7 +112,7 @@ await apiDelete<void>(`/api/products/${productId}/audit/${entryId}`)
    (`frontend_vue/src/services/productsService.ts:117-121`), кэшируется на сессию
    (`frontend_vue/src/composables/useProductNames.ts:12-13`);
 2. `GET /api/products` с `pageSize: 1000` — три вызова, каждый со своей копией параметров
-   (`frontend_vue/src/views/admin/orders/AddOrderItemsModal.vue:415-418`, `frontend_vue/src/composables/useWarehouseBatchCreate.ts:282-285`,
+   (`frontend_vue/src/views/admin/orders/AddOrderItemsModal.vue:415-418`, `frontend_vue/src/composables/useWarehouseBatchCreate.ts:289-292`,
    `frontend_vue/src/composables/useWarehouseOffcutCreate.ts:167-170`);
 3. постраничный список экрана товаров (`frontend_vue/src/composables/useProducts.ts:31-34`).
 

@@ -63,8 +63,8 @@ camelCase (`services/productsService.ts:49-58`, `:86-111`, тип — `types/pro
 пять файлов).
 
 Товар — **адресат чужих данных больше, чем источник своих**: `avgCostPrice` и `avgSalePrice`
-приходят регистрацией из склада и заказов (`services/mocks/warehouse.ts:1410`,
-`services/mocks/orders.ts:1317`), уведомление о дефиците рождает склад (`services/mocks/warehouse.ts:1743`),
+приходят регистрацией из склада и заказов (`services/mocks/warehouse.ts:1458`,
+`services/mocks/orders.ts:1317`), уведомление о дефиците рождает склад (`services/mocks/warehouse.ts:1791`),
 а определения кастомных полей — категория (§8 соглашений). Отсюда объём раздела «Обязанности
 сервера»: почти всё, что сервер обязан делать с товаром, во фронтенде не видно.
 
@@ -207,7 +207,7 @@ interface ProductCatalogItem {
 сбросом страницы (`composables/useProducts.ts:63-71`) и по `watch([page, pageSize])` с флагом
 против двойного срабатывания (`:73-79`); как справочник — трижды с `pageSize: 1000` и
 `sortBy: 'name'`, тремя остальными (`views/admin/orders/AddOrderItemsModal.vue:415-418`,
-`composables/useWarehouseBatchCreate.ts:282-285`,
+`composables/useWarehouseBatchCreate.ts:289-292`,
 `composables/useWarehouseOffcutCreate.ts:167-170`). Что у одной задачи три механизма — БАГ-03.
 
 Ошибки: мок не бросает ни одной (`services/mocks/products.ts:13978-14019`), клиент кладёт текст
@@ -271,7 +271,7 @@ interface ProductCatalogItem {
   справочник не трогают;
 - **его ждут вместе со своими данными, а не после.** Восемь складских загрузчиков зовут
   `ensureProductNames` внутри `Promise.all` (`composables/useWarehouse.ts:219`, `:245`, `:271`;
-  `composables/useWarehouseBatch.ts:198`; `composables/useWarehouseOffcutCard.ts:199`;
+  `composables/useWarehouseBatch.ts:202`; `composables/useWarehouseOffcutCard.ts:199`;
   `composables/useWarehouseMovementCard.ts:36`; `composables/useWarehouseCutting.ts:110`, `:146`) —
   причина записана в самом файле (`composables/useProductNames.ts:15-24`).
 
@@ -390,7 +390,7 @@ query, ни заголовков. Сервер типизирует сегмен
 (`composables/useProductCard.ts:223`) — БАГ-06.
 
 Кроме карточки тот же эндпоинт зовут четыре складских потребителя за одним товаром:
-`composables/useWarehouseBatchCreate.ts:145`, `composables/useWarehouseOffcutCreate.ts:281`,
+`composables/useWarehouseBatchCreate.ts:152`, `composables/useWarehouseOffcutCreate.ts:281`,
 `composables/useWarehouseOffcutCard.ts:237`, `composables/useWarehouseCutting.ts:148`.
 
 Бэкенд: `backend/app/modules/products/features/get_product_detail/action.py:29`
@@ -681,7 +681,7 @@ query, ни заголовков: `apiDelete` кладёт только `options
 фича-флагом (единственный `useFeatureFlag` в карточке — `productSupplierLinks`,
 `views/admin/products/ProductCardPage.vue:35`). Строка владельцу, графа 7 обязанностей.
 
-Форма записи — `StockAuditEntry` (`types/warehouse.ts:545-553`), товар переиспользует её через
+Форма записи — `StockAuditEntry` (`types/warehouse.ts:565-573`), товар переиспользует её через
 алиас `SupplierAuditEntry` (`types/supplier.ts:81`, поле — `types/product.ts:157`).
 
 Бэкенд: **не реализован** — и таблицы под журнал товара на схеме нет: модуль создаёт четыре
@@ -725,7 +725,7 @@ query, ни заголовков: `apiDelete` кладёт только `options
 `grep -n "notify" frontend_vue/src/services/mocks/products.ts` пуст. Из семи эмиттеров проекта
 (`grep -c "^export function notify" frontend_vue/src/services/mocks/notifications.ts` → 7) товара
 касается ровно один — `notifyStockDeficit` (`services/mocks/notifications.ts:637-654`), и рождает
-его **склад**, а не товар: единственный вызов — `services/mocks/warehouse.ts:1743`. Уведомление при
+его **склад**, а не товар: единственный вызов — `services/mocks/warehouse.ts:1791`. Уведомление при
 этом ссылается на карточку товара (`services/mocks/notifications.ts:650-652`), то есть товар —
 адресат чужого события и источник ни одного своего. Не рождает события и правка `minStock` —
 величины, относительно которой дефицит и считается (`types/product.ts:102`, редактирование —
@@ -747,7 +747,7 @@ query, ни заголовков: `apiDelete` кладёт только `options
 (`services/mocks/products.ts:14336-14343`), удаляется эндпоинтом (`:14296-14325`) — и не пополняется
 ничем: `mockPatchProduct` переносит старый (`:14213`), `mockCreateProduct` кладёт пустой (`:14110`).
 То есть **удалить запись можно, а появиться ей неоткуда**. Автор в записи — отображаемое имя, а не
-id пользователя (`types/warehouse.ts:545-553`); понятия `sensitive` в записи нет
+id пользователя (`types/warehouse.ts:565-573`); понятия `sensitive` в записи нет
 (`grep -c "sensitive" frontend_vue/src/types/warehouse.ts` → 0). Таблицы под журнал товара на схеме
 нет (см. раздел `DELETE /api/products/:id/audit/:id`). Кто и когда пишет запись, кто её автор и что
 помечается чувствительным — строка владельцу; общая картина — §9 соглашений.
@@ -844,7 +844,7 @@ id пользователя (`types/warehouse.ts:545-553`); понятия `sens
 2. **`avgSalePrice`** — нетто отгруженного, делённое на отгруженное количество (`:13891-13895`).
    Обе повешены на товар геттерами, запись в них — no-op (`:13905-13918`, применение к хранилищу
    `:13920`, к созданному `:14112`, к пропатченному `:14215`), а данные приходят регистрацией из
-   чужих модулей: партии от склада (`services/mocks/warehouse.ts:1410`), продажи от заказов
+   чужих модулей: партии от склада (`services/mocks/warehouse.ts:1458`), продажи от заказов
    (`services/mocks/orders.ts:1317`). Колонок под обе на схеме нет
    (`backend/app/modules/products/shared/models.py:87-174`), в ответе сервера их тоже нет
    (`backend/app/modules/products/features/get_product_detail/schemas.py:25-54`) — значит **сервер обязан считать их сам**, и это

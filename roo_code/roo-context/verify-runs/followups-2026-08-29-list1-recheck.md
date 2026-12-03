@@ -58,7 +58,7 @@
 ## Находка, оставленная плану
 
 `.required-star` объявлен трижды и побайтово одинаково: `components/_forms.css` (общий),
-`WarehouseBatchCreatePage.vue:911`, `ClientCreatePage.vue:325`. Пункт 10 опирается на общий.
+`WarehouseBatchCreatePage.vue:971`, `ClientCreatePage.vue:325`. Пункт 10 опирается на общий.
 Не чинилось: обе страницы вне области списка №1.
 
 ## Выход из цикла

@@ -45,7 +45,7 @@ backend/app/modules/suppliers --include=*.py` не даёт ни одного п
 (карточка), [`composables/useSupplierCreate.ts`](../../../frontend_vue/src/composables/useSupplierCreate.ts)
 (создание), плюс четыре чужих экрана, зовущих домен как справочник:
 `composables/useProductCard.ts:141-144`, `composables/useCategoryCard.ts:71-74`,
-`views/admin/warehouse/WarehousePage.vue:525`, `composables/useWarehouseBatchCreate.ts:297`.
+`views/admin/warehouse/WarehousePage.vue:525`, `composables/useWarehouseBatchCreate.ts:304`.
 
 ## Правила домена
 
@@ -74,7 +74,7 @@ backend/app/modules/suppliers --include=*.py` не даёт ни одного п
    удаление элемента выражается его отсутствием в присланном массиве, а не отдельной операцией.
 4. **У поставщика два журнала сразу, и удаляется только один.** `auditLog` — общий для семи
    сущностей тип (`frontend_vue/src/types/supplier.ts:81` →
-   `frontend_vue/src/types/warehouse.ts:545-553`), запись адресуется своим `id`, удаление идёт в
+   `frontend_vue/src/types/warehouse.ts:565-573`), запись адресуется своим `id`, удаление идёт в
    `DELETE /api/suppliers/:supplierId/audit/:entryId`. `history`
    (`frontend_vue/src/types/supplier.ts:107-112`) — свой, только у поставщика, без `id`, без
    эндпоинта и **без таблицы на бэкенде**: миграция домена создаёт шесть таблиц, `supplier_history`
@@ -270,14 +270,14 @@ Array<{ id: string; company: string }>
 сохранено, любой сохранённый.
 
 Ошибки: ни одной. Оба вызывающих гасят отказ в `catch` и подставляют список из одного пункта
-«все» (`frontend_vue/src/composables/useWarehouseBatchCreate.ts:302-304`,
+«все» (`frontend_vue/src/composables/useWarehouseBatchCreate.ts:309-311`,
 `frontend_vue/src/views/admin/warehouse/WarehousePage.vue:530-531`), то есть сбой справочника выглядит
 как пустой справочник.
 
 Save-режим: чтение. Вызывающие — фильтр страницы склада
 (`frontend_vue/src/views/admin/warehouse/WarehousePage.vue:525`, импорт — `:519`) и выбор поставщика при создании
 партии (`frontend_vue/src/composables/useWarehouseBatchCreate.ts:6`,
-`frontend_vue/src/composables/useWarehouseBatchCreate.ts:297-301`).
+`frontend_vue/src/composables/useWarehouseBatchCreate.ts:304-308`).
 
 **Осталось (пробел аудита, б):** этот эндпоинт **изготавливает** id другой формы, чем весь
 остальной домен: `sup-${String(s.id).padStart(3, '0')}`
@@ -752,7 +752,7 @@ frontend_vue/src/services/mocks/suppliers.ts` → 0. Пробел аудита (
 замороженные переводы имени, инициалы, переводимое имя свойства, `old_value`, `new_value`,
 `timestamp` (`backend/app/modules/suppliers/shared/models.py:171-202`) — то есть автор хранится как
 снимок, а не только ссылкой (§9 соглашений). Формат записи — `StockAuditEntry`
-(`frontend_vue/src/types/warehouse.ts:545-553`). Признака `sensitive` нет ни у типа, ни у схемы
+(`frontend_vue/src/types/warehouse.ts:565-573`). Признака `sensitive` нет ни у типа, ни у схемы
 (`grep -rn sensitive backend/app/modules/suppliers frontend_vue/src/types/supplier.ts` — пусто).
 **Решено 2026-09-08.** Формат `oldValue`/`newValue` — готовая строка, собираемая сервером при
 чтении (П39). Уникальность `entryId` — **глобальная**: журнал стал одной таблицей `audit_entries`

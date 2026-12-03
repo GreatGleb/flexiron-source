@@ -705,6 +705,37 @@ function parseLocation(raw: string | null): {
   return { ...fallback, locationRack: raw }
 }
 
+/**
+ * Фактическая мера партии: число ≥ 0 или `null` («замер не снят», Р3).
+ *
+ * Пустая строка и `NaN` с формы — это «нет числа», а не число: `v-model.number`
+ * на очищенном поле даёт `NaN` (питфолл #25), а `parseFloat('')` остаётся
+ * пустой строкой (питфолл #50). Оба значения означают «замера не было»,
+ * а не «нулевая мера» — подмена нулём была бы вторым правилом о том, что
+ * делает ноль, рядом с Р3.
+ *
+ * Отрицательное и бесконечное — отказ 422 с ядровым кодом `VALIDATION_ERROR`
+ * (тот же приём, каким мок товара отвечает на негодную меру:
+ * `requireProductMeasureNumber` в `mocks/products.ts`). Новых доменных кодов
+ * не заводим: «значение вне области определения» — это валидация тела,
+ * а не свойство склада.
+ */
+function normalizeMeasureNumber(
+  field: 'actualWeightPerUnitKg' | 'pieceLengthM',
+  value: unknown,
+): number | null {
+  if (value === null || value === undefined) return null
+  if (typeof value !== 'number' || Number.isNaN(value)) return null
+  if (!Number.isFinite(value) || value < 0) {
+    throw new ApiRequestError({
+      status: 422,
+      message: `VALIDATION_ERROR: ${field} must be a non-negative finite number`,
+      code: 'VALIDATION_ERROR',
+    })
+  }
+  return value
+}
+
 export async function mockCreateBatch(
   data: BatchCreatePayload & { fileIds?: string[] },
 ): Promise<WarehouseBatch> {
@@ -805,11 +836,15 @@ export async function mockCreateBatch(
     createdAt: now,
     updatedAt: now,
     marginPercent: MOCK_SETTINGS.constants.defaultMargin,
-    // Фактических данных у новой партии нет: замера не было, длина — номинал
-    // товара. `null` говорит именно это, тогда как подставленное число из товара
-    // выдавало бы номинал за замер (Р3, П137 п. 7).
-    actualWeightPerUnitKg: null,
-    pieceLengthM: null,
+    // Замер приходит в payload; `null` — «не снимали», число — фактическое
+    // значение. Пропущенное поле остаётся `null`, а не подставляется из товара:
+    // номинал — не замер (Р3, П137 п. 7). `NaN` и пустая строка с формы
+    // нормализуются в `null` тем же помощником, что и на PATCH.
+    actualWeightPerUnitKg: normalizeMeasureNumber(
+      'actualWeightPerUnitKg',
+      data.actualWeightPerUnitKg,
+    ),
+    pieceLengthM: normalizeMeasureNumber('pieceLengthM', data.pieceLengthM),
     auditLog: [],
     // ── Purchase audit trail (auto-filled from main fields) ──
     receivedQuantity,
@@ -834,7 +869,20 @@ export async function mockPatchBatch(
   if (delta.currency != null && delta.currency !== BASE_CURRENCY) {
     throw deny(422, 'BATCH_CURRENCY_NOT_BASE')
   }
+  // Фактические меры нормализуются ДО записи: `Object.assign` положил бы
+  // в объект `NaN` или пустую строку, и следующее чтение вернуло бы не-число
+  // (питфоллы #25 и #50). Проверка идёт до мутации — отказ не оставляет
+  // партию полу-правленой. Поле, которого нет в дельте, не трогаем:
+  // `undefined` — «поле не передано», а не «поставить null».
+  const nextWeight =
+    'actualWeightPerUnitKg' in delta
+      ? normalizeMeasureNumber('actualWeightPerUnitKg', delta.actualWeightPerUnitKg)
+      : undefined
+  const nextLength =
+    'pieceLengthM' in delta ? normalizeMeasureNumber('pieceLengthM', delta.pieceLengthM) : undefined
   Object.assign(batch, delta, { updatedAt: new Date().toISOString() })
+  if (nextWeight !== undefined) batch.actualWeightPerUnitKg = nextWeight
+  if (nextLength !== undefined) batch.pieceLengthM = nextLength
   // The total follows the cost it is a total of.
   if (delta.unitPrice !== undefined || delta.quantity !== undefined) {
     batch.totalCost = batch.unitPrice == null ? null : round2(batch.quantity * batch.unitPrice)
