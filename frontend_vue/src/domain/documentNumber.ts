@@ -1,3 +1,4 @@
+// ВРЕМЕННО (local-llm): до задачи 3 этапа 3 — потом импорт DocumentSeries из types/document.ts
 export interface DocumentSeriesCounter {
   prefix: string
   pattern: string
@@ -6,6 +7,7 @@ export interface DocumentSeriesCounter {
   lastNumber: number
   year: number
 }
+// конец ВРЕМЕННО
 
 /**
  * Tokens: {prefix}, {yyyy}, {yy}, {n}, {n:0K} (K — width with leading zeros, 1–9).

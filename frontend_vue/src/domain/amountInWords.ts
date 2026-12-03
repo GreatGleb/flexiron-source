@@ -1,4 +1,6 @@
+// ВРЕМЕННО (local-llm): до задачи 3 этапа 3 — потом импорт из types/document.ts
 export type DocumentLang = 'lt' | 'en'
+// конец ВРЕМЕННО
 
 function validateAmount(amount: string): void {
   if (!/^\d+(\.\d{1,2})?$/.test(amount)) {

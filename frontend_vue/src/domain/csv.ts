@@ -34,30 +34,25 @@ export function decodeText(
   return { text, encoding: usedEncoding }
 }
 
-export function detectDelimiter(text: string): CsvDelimiter {
-  const lines = text.split(/\r?\n/)
-  const firstNonEmpty = lines.find((l) => l.trim() !== '') ?? ''
-  const counts: Record<CsvDelimiter, number> = { ',': 0, ';': 0, '\t': 0 }
+const DELIMITERS_BY_PRIORITY: readonly CsvDelimiter[] = [';', ',', '\t']
 
-  let inQuotes = false
-  for (let i = 0; i < firstNonEmpty.length; i++) {
-    const ch = firstNonEmpty[i]
-    if (ch === '"') {
-      if (inQuotes && firstNonEmpty[i + 1] === '"') {
-        i++ // escaped quote
-      } else {
-        inQuotes = !inQuotes
-      }
-    } else if (!inQuotes && (ch === ',' || ch === ';' || ch === '\t')) {
-      counts[ch as CsvDelimiter]++
+/** Разделитель по первой непустой строке. Разделитель внутри кавычек не считается — и какая
+ *  кавычка открывает поле, решает сам `parseCsv`: второго правила кавычек здесь нет. Иначе
+ *  «Vamzdis 1/2";10;5,5» прятал бы все `;` за кавычкой дюймов и давал `,`. */
+export function detectDelimiter(text: string): CsvDelimiter {
+  const firstNonEmpty = text.split(/\r?\n/).find((l) => l.trim() !== '') ?? ''
+  let best: CsvDelimiter = ','
+  let bestCount = 0
+  for (const delimiter of DELIMITERS_BY_PRIORITY) {
+    const fields = parseCsv(firstNonEmpty, delimiter)[0]?.length ?? 0
+    const count = Math.max(0, fields - 1)
+    // строго больше: при равенстве остаётся более ранний по приоритету
+    if (count > bestCount) {
+      best = delimiter
+      bestCount = count
     }
   }
-
-  const max = Math.max(counts[';'], counts[','], counts['\t'])
-  if (max === 0) return ','
-  if (counts[';'] === max) return ';'
-  if (counts[','] === max) return ','
-  return '\t'
+  return best
 }
 
 export function parseCsv(text: string, delimiter: CsvDelimiter): string[][] {
@@ -102,7 +97,7 @@ export function parseCsv(text: string, delimiter: CsvDelimiter): string[][] {
 
     // Кавычка открывает поле в кавычках только в начале поля. Посреди поля она — обычный символ:
     // «Vamzdis 1/2"» — полдюйма, а не начало кавычек, которое съело бы остаток файла.
-    if (ch === '"' && field === '' && !quoted) {
+    if (ch === '"' && field === '') {
       inQuotes = true
       quoted = true
       i++

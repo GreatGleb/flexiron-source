@@ -372,6 +372,10 @@ describe('отказы и округление — дописано приёмк
       pieceAreaM2: piece.area ?? null,
     })
 
+  test('площадь не округляется: π·10²/4 = 78.53981633974483 целиком, не 78.539816', () => {
+    expect(sectionAreaMm2(bar({ d: 10 }))).toEqual({ ok: true, value: 78.53981633974483 })
+  })
+
   test('итоговый вес округляется до 6 знаков: π·20²/4 мм² × 7850e-6 = 2.4661502… → 2.46615', () => {
     expect(theoreticalKgPerM(bar({ d: 20 }), 7850)).toEqual({ ok: true, value: 2.46615 })
   })
