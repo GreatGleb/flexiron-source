@@ -328,7 +328,7 @@ class AiderBackend(Backend):
         if self.options.get("env_file"):
             argv += ["--env-file", str(Path(self.options["env_file"]).expanduser())]
         for key in ("python", "edit_format", "max_reflections", "command_timeout", "check_timeout",
-                    "history_tokens"):
+                    "history_tokens", "reasoning_effort"):
             if self.options.get(key) is not None:
                 argv += ["--" + key.replace("_", "-"), str(self.options[key])]
         return argv

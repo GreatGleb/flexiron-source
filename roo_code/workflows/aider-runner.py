@@ -116,6 +116,8 @@ def main():
     parser.add_argument("--max-read-files", type=int, default=45)
     parser.add_argument("--read-file-limit", type=int, default=200_000)
     parser.add_argument("--history-tokens", type=int, default=65536)
+    # Глубина рассуждения DeepSeek V4 (low/high/max; без флага — умолчание API, high).
+    parser.add_argument("--reasoning-effort")
     args = parser.parse_args()
     root, result_path = args.root.resolve(), args.result
     prompt = sys.stdin.read()
@@ -151,6 +153,7 @@ def main():
         "command_timeout": args.command_timeout, "check_timeout": args.check_timeout,
         "output_limit": args.output_limit, "max_read_files": args.max_read_files,
         "read_file_limit": args.read_file_limit, "history_tokens": args.history_tokens,
+        "reasoning_effort": args.reasoning_effort,
         "peak_mode": str(peak_mode), "pause": str(pause)}, ensure_ascii=False, indent=2))
     missing = {name for name in outputs if not (root / name).exists()}
     caches_before = set(root.glob(".aider.tags.cache.v*"))
