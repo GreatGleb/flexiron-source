@@ -7,6 +7,8 @@ import {
   priceIn,
   priceText,
   wholePieces,
+  toWarehouseQuantity,
+  fromWarehouseQuantity,
 } from './measure'
 import type { LineMeasure, MeasureProductInput } from './measure'
 import type { UomConversion } from '@/types/settings'
@@ -472,6 +474,45 @@ describe('wholePieces', () => {
       conversions(),
     )
     expect(wholePieces(10, 'uom-m', noPieces)).toBeNull()
+  })
+})
+
+describe('toWarehouseQuantity / fromWarehouseQuantity — граница строка↔партия (Р4)', () => {
+  it('товар продаётся в кг, хранится в т: 100 кг строки = 0.1 т партии и обратно', () => {
+    const m = productMeasure(
+      product({ warehouseUomId: 'uom-t', saleUomId: 'uom-kg' }),
+      conversions(),
+    )
+    expect(toWarehouseQuantity(100, 'uom-kg', m)).toBe(0.1)
+    expect(fromWarehouseQuantity(0.1, 'uom-kg', m)).toBe(100)
+  })
+
+  it('мера null — множитель 1, исходное количество без изменений', () => {
+    expect(toWarehouseQuantity(100, 'uom-kg', null)).toBe(100)
+    expect(fromWarehouseQuantity(100, 'uom-kg', null)).toBe(100)
+  })
+
+  it('мера есть, но не знает единицы строки — множитель 1, исходное количество без изменений', () => {
+    const m = productMeasure(
+      product({ warehouseUomId: 'uom-m', saleUomId: 'uom-m' }),
+      conversions(),
+    )
+    expect(toWarehouseQuantity(5, 'uom-kg', m)).toBe(5)
+    expect(fromWarehouseQuantity(5, 'uom-kg', m)).toBe(5)
+  })
+
+  it('обратимость: fromWarehouseQuantity(toWarehouseQuantity(q, …), …) = q с точностью roundQuantity', () => {
+    const m = productMeasure(
+      product({
+        warehouseUomId: 'uom-m',
+        saleUomId: 'uom-m',
+        weightPerWarehouseUnitKg: 11.71,
+        pieceLengthM: 6,
+      }),
+      conversions(),
+    )
+    const whQty = toWarehouseQuantity(120, 'uom-pcs', m)
+    expect(fromWarehouseQuantity(whQty, 'uom-pcs', m)).toBe(120)
   })
 })
 

@@ -9,10 +9,11 @@
  * результат плоским снимком — `perBase`. Рёбра графа в снимке не хранятся:
  * иначе получилась бы вторая запись того же правила рядом с первой.
  *
- * Эта часть задачи 3 пишет граф меры товара, цену и факты партии
- * (`withBatchActuals`, `convertibleUnits`, `wholePieces`). Границу
- * строка↔партия (`toWarehouseQuantity`, `fromWarehouseQuantity`) пишет
- * следующая часть той же задачи 3.
+ * Модуль целиком закрывает задачу 3 плана (три части): граф меры товара,
+ * цену и факты партии (`productMeasure`, `withBatchActuals`,
+ * `convertibleUnits`, `wholePieces`) и единственную границу строка↔партия
+ * (`toWarehouseQuantity`, `fromWarehouseQuantity`, Р4) — обе тонкие обёртки
+ * над `convertQuantity`, без собственной формулы пересчёта.
  */
 
 import type { UomConversion, WeightBasis } from '@/types/settings'
@@ -303,6 +304,33 @@ export function convertibleUnits(m: LineMeasure | null, ownUomId: string): strin
     (uomId) => uomId !== ownUomId && uomId in CONVERTIBLE_CATEGORY,
   )
   return [ownUomId, ...rest]
+}
+
+/**
+ * Р4: единственная граница строка ↔ партия. Обе — тонкие обёртки над
+ * `convertQuantity`: своей формулы пересчёта здесь нет, это и есть граница.
+ * Мера `null` или `convertQuantity` не нашёл пути (нужного ключа в `perBase`
+ * нет) — множитель 1, возвращается исходное количество без изменений: у 113
+ * из 114 мок-товаров единица строки и единица партии совпадают, и для них
+ * поведение остаётся прежним.
+ */
+export function toWarehouseQuantity(
+  lineQty: number,
+  lineUnit: string,
+  m: LineMeasure | null,
+): number {
+  if (m === null) return lineQty
+  return convertQuantity(lineQty, lineUnit, m.baseUomId, m) ?? lineQty
+}
+
+/** Р4, обратное направление: из единицы партии (склада) — в единицу строки. */
+export function fromWarehouseQuantity(
+  whQty: number,
+  lineUnit: string,
+  m: LineMeasure | null,
+): number {
+  if (m === null) return whQty
+  return convertQuantity(whQty, m.baseUomId, lineUnit, m) ?? whQty
 }
 
 /**
