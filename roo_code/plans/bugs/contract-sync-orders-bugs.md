@@ -191,7 +191,7 @@ grep -c "reserveOnTransition: false" frontend_vue/src/services/mocks/settings.ts
 
 | операция | вложенные шаги | свой шаг |
 |---|---|---|
-| `PATCH /status` | `mockCreateShipment` (`mocks/orders.ts:1879` → `:3653`), `mockReserveOrder` (`:1879` → `:4236`) | `:1882` |
+| `PATCH /status` | `mockCreateShipment` (`mocks/orders.ts:1879` → `:3653`), `mockReserveOrder` (`:1879` → `:4251`) | `:1882` |
 | `POST /items/:id/correct` | `mockCreateInvoice` на каждый документ (`:2723` → `:4444`) | `:2733` |
 | `POST /returns` | `mockCreateInvoice` на каждую корректировку (`:3807` → `:4444`) | `:3836` |
 | `POST /shipments/:id/cancel` | `mockCreateInvoice` на каждый живой счёт (`:3413` → `:4444`) | `:3504` |

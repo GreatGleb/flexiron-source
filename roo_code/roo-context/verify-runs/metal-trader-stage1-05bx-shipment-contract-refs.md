@@ -34,7 +34,7 @@
 | audit/orders.md (POST /shipments) | 3340 | `mocks/orders.ts:3637` | `pieceParent` |
 | audit/orders.md (POST /shipments) | 3585 | `mocks/orders.ts:3603` | `releaseFromLineOnBatches` |
 | audit/orders.md (cancel) | 3720 | `mocks/orders.ts:3732` | `shipment.cancelled` |
-| audit/orders.md (cancel) | 3802 | `mocks/orders.ts:3817` | `clone(shipment)` |
+| audit/orders.md (cancel) | 3802 | `mocks/orders.ts:3832` | `clone(shipment)` |
 | audit/orders.md (cancel) | 3726-3736 | `mocks/orders.ts:3741` | `writeMovement` |
 | audit/orders.md (cancel) | 3675 | `mocks/orders.ts:3687` | `ORDER_NOT_FOUND` |
 | audit/orders.md (cancel) | 3675 | `mocks/orders.ts:3690` | `SHIPMENT_NOT_FOUND` |
@@ -47,15 +47,15 @@
 | audit/orders.md (cancel) | 3700 | `mocks/orders.ts:3715` | `SHIPMENT_BATCH_NOT_FOUND` |
 | audit/orders.md (cancel) | 3765-3802 | `mocks/orders.ts:3788` | `holdOnBatch` |
 | audit/orders.md (cancel) | 3765-3802 | `mocks/orders.ts:3801` | `computeAvailable` |
-| audit/orders.md (cancel) | 3451-3463 | `mocks/orders.ts:4144` | `hold` |
+| audit/orders.md (cancel) | 3451-3463 | `mocks/orders.ts:4159` | `hold` |
 | audit/orders.md (cancel) | 3713 | `mocks/orders.ts:3725` | `mockCreateInvoice` |
-| audit/orders.md (cancel) | 3504 | `mocks/orders.ts:3816` | `bumpVersion` |
-| audit/orders.md (delete payment) | 4327 | `mocks/orders.ts:4339` | `ORDER_NOT_FOUND` |
-| audit/orders.md (delete payment) | 4327 | `mocks/orders.ts:4342` | `PAYMENT_NOT_FOUND` |
-| audit/orders.md (delete payment) | 4325 | `mocks/orders.ts:4340` | `assertVersion` |
+| audit/orders.md (cancel) | 3504 | `mocks/orders.ts:3831` | `bumpVersion` |
+| audit/orders.md (delete payment) | 4327 | `mocks/orders.ts:4354` | `ORDER_NOT_FOUND` |
+| audit/orders.md (delete payment) | 4327 | `mocks/orders.ts:4357` | `PAYMENT_NOT_FOUND` |
+| audit/orders.md (delete payment) | 4325 | `mocks/orders.ts:4355` | `assertVersion` |
 | audit/orders.md (delete payment) | 4325 | `mocks/orders.ts:2006` | `ORDER_VERSION_CONFLICT` |
-| audit/orders.md (delete payment) | 4320-4335 | `mocks/orders.ts:4332-4346` | `mockDeleteOrderPayment` |
-| audit/orders.md (delete payment) | 3979 | `mocks/orders.ts:4306` | `REFUND_INVOICE_REQUIRED` |
+| audit/orders.md (delete payment) | 4320-4335 | `mocks/orders.ts:4347-4361` | `mockDeleteOrderPayment` |
+| audit/orders.md (delete payment) | 3979 | `mocks/orders.ts:4321` | `REFUND_INVOICE_REQUIRED` |
 | roo-context/api/orders.md (shipments) | 3515 | `mocks/orders.ts:3527` | `mockCreateShipment` |
 | roo-context/api/orders.md (shipments) | 3657 | `mocks/orders.ts:3568` | `Shipment` |
 | roo-context/api/orders.md (shipments) | 3657 | `mocks/orders.ts:3669` | `clone(shipment)` |
@@ -79,7 +79,7 @@
 | roo-context/api/orders.md (cancel) | 3729-3739 | `mocks/orders.ts:3741` | `writeMovement` |
 | roo-context/api/orders.md (cancel) | 3669 | `mocks/orders.ts:3681` | `mockCancelShipment` |
 | roo-context/api/orders.md (cancel) | 3720 | `mocks/orders.ts:3732` | `shipment.cancelled` |
-| roo-context/api/orders.md (cancel) | 3505 | `mocks/orders.ts:3817` | `clone(shipment)` |
+| roo-context/api/orders.md (cancel) | 3505 | `mocks/orders.ts:3832` | `clone(shipment)` |
 | roo-context/api/orders.md (cancel) | 3675 | `mocks/orders.ts:3687` | `ORDER_NOT_FOUND` |
 | roo-context/api/orders.md (cancel) | 3675 | `mocks/orders.ts:3690` | `SHIPMENT_NOT_FOUND` |
 | roo-context/api/orders.md (cancel) | 3673 | `mocks/orders.ts:3688` | `assertVersion` |
@@ -90,16 +90,16 @@
 | roo-context/api/orders.md (cancel) | 3403 | `mocks/orders.ts:3715` | `SHIPMENT_BATCH_NOT_FOUND` |
 | roo-context/api/orders.md (cancel) | 3765-3802 | `mocks/orders.ts:3788` | `holdOnBatch` |
 | roo-context/api/orders.md (cancel) | 3765-3802 | `mocks/orders.ts:3801` | `computeAvailable` |
-| roo-context/api/orders.md (cancel) | 3748-3760 | `mocks/orders.ts:4144` | `hold` |
+| roo-context/api/orders.md (cancel) | 3748-3760 | `mocks/orders.ts:4159` | `hold` |
 | roo-context/api/orders.md (cancel) | 3713 | `mocks/orders.ts:3725` | `mockCreateInvoice` |
-| roo-context/api/orders.md (cancel) | 3504 | `mocks/orders.ts:3816` | `bumpVersion` |
-| roo-context/api/orders.md (delete payment) | 4320 | `mocks/orders.ts:4332` | `mockDeleteOrderPayment` |
-| roo-context/api/orders.md (delete payment) | 4327 | `mocks/orders.ts:4339` | `ORDER_NOT_FOUND` |
-| roo-context/api/orders.md (delete payment) | 4327 | `mocks/orders.ts:4342` | `PAYMENT_NOT_FOUND` |
-| roo-context/api/orders.md (delete payment) | 4013 | `mocks/orders.ts:4340` | `assertVersion` |
+| roo-context/api/orders.md (cancel) | 3504 | `mocks/orders.ts:3831` | `bumpVersion` |
+| roo-context/api/orders.md (delete payment) | 4320 | `mocks/orders.ts:4347` | `mockDeleteOrderPayment` |
+| roo-context/api/orders.md (delete payment) | 4327 | `mocks/orders.ts:4354` | `ORDER_NOT_FOUND` |
+| roo-context/api/orders.md (delete payment) | 4327 | `mocks/orders.ts:4357` | `PAYMENT_NOT_FOUND` |
+| roo-context/api/orders.md (delete payment) | 4013 | `mocks/orders.ts:4355` | `assertVersion` |
 | roo-context/api/orders.md (delete payment) | 4013 | `mocks/orders.ts:2006` | `ORDER_VERSION_CONFLICT` |
-| roo-context/api/orders.md (delete payment) | 4320-4335 | `mocks/orders.ts:4332-4346` | `mockDeleteOrderPayment` |
-| roo-context/api/orders.md (delete payment) | 3979 | `mocks/orders.ts:4306` | `REFUND_INVOICE_REQUIRED` |
+| roo-context/api/orders.md (delete payment) | 4320-4335 | `mocks/orders.ts:4347-4361` | `mockDeleteOrderPayment` |
+| roo-context/api/orders.md (delete payment) | 3979 | `mocks/orders.ts:4321` | `REFUND_INVOICE_REQUIRED` |
 | audit/orders.md (POST /shipments) | 222-227 | `roo_code/plans/orders/orders-backend-contract.md:239-242` | `SHIPMENT_EXCEEDS_STOCK` |
 | audit/orders.md (POST /shipments) | 225 | `roo_code/plans/orders/orders-backend-contract.md:241` | — токенов нет, unchecked |
 | roo-context/api/orders.md (shipments) | 222-227 | `roo_code/plans/orders/orders-backend-contract.md:239-242` | `SHIPMENT_EXCEEDS_STOCK` |
@@ -111,7 +111,7 @@
 
 - Ссылка на `holdOnBatch` в `mockCancelShipment` вела на прежний номер 3772, где в
   `mocks/orders.ts:3772` лежит цикл по `shipment.lines`, а не вызов удержания. Ветка куска
-  вызывает `holdOnBatch` на `mocks/orders.ts:3788`, ветка партии — на `mocks/orders.ts:3804`;
+  вызывает `holdOnBatch` на `mocks/orders.ts:3788`, ветка партии — на `mocks/orders.ts:3814`;
   контракт `roo_code/roo-context/api/orders.md` держит `mocks/orders.ts:3788`. Номер в аудите
   приведён к нему — с этого момента журнальная строка про `holdOnBatch` говорит правду про оба
   документа.
@@ -145,10 +145,10 @@
   `SHIPMENT_NOT_FOUND` — не там;
 - `mockGetMovementsFor` отбирает движения отгрузки на `mocks/orders.ts:3711`, а корректирующий
   счёт выпускает `mockCreateInvoice` на `mocks/orders.ts:3725`;
-- комментарий про `payment` в `mockAddOrderPayment` лежит на `mocks/orders.ts:4327`, тогда как
-  коды удаления платежа бросаются на `mocks/orders.ts:4339` и `mocks/orders.ts:4342`;
-- `returnedAt` — поле тела возврата на `mocks/orders.ts:3979`, а `REFUND_INVOICE_REQUIRED`
-  бросается на `mocks/orders.ts:4306`.
+- комментарий про `payment` в `mockAddOrderPayment` лежит на `mocks/orders.ts:4342`, тогда как
+  коды удаления платежа бросаются на `mocks/orders.ts:4354` и `mocks/orders.ts:4357`;
+- `returnedAt` — поле тела возврата на `mocks/orders.ts:3994`, а `REFUND_INVOICE_REQUIRED`
+  бросается на `mocks/orders.ts:4321`.
 
 ## Сколько ссылок проверено
 

@@ -324,7 +324,7 @@ tests/e2e/mocks/warehouse.ts:52:  priceUomId: 'uom-kg'     # фикстура, �
 Проверено по коду кончика ветки:
 
 - `emit()` (`mocks/notifications.ts:478`) не имеет никакой защиты от сида;
-- `buildShowcaseOrder()` вызывается на верхнем уровне модуля (`mocks/orders.ts:4547`, хвост файла)
+- `buildShowcaseOrder()` вызывается на верхнем уровне модуля (`mocks/orders.ts:4562`, хвост файла)
   и — по замыслу — идёт через настоящие эндпоинты, а те зовут `notifyPaymentReceived`
   (`orders.ts:3781`), `notifyStockDeficit` (`warehouse.ts:1523`) и другие.
 

@@ -3798,15 +3798,30 @@ export function mockCancelShipment(
       if (!hold.batchId) continue
       const batch = batchById(hold.batchId)
       if (!batch) continue
-      const free = computeAvailable(batch.quantityRemaining, reservedOn(hold.batchId))
-      const quantity = round2(Math.min(hold.quantity, left, free))
+      // Р4: решение принимается в единице СТРОКИ, как в `mockReserveOrder`.
+      // `hold.quantity` — снятый отгрузкой хват, то есть складской факт в единице
+      // ПАРТИИ; `free` приходит из остатка партии — тоже единица ПАРТИИ; а `owed`
+      // и `left` считаны из строки. Переводятся складские числа, а не строчные:
+      // `left` делит этот цикл с веткой обрезков, чьи хваты ставятся без
+      // перевода, и сдвиг бюджета поехал бы и по ней.
+      const free = batchQuantityInLineUnit(
+        computeAvailable(batch.quantityRemaining, reservedOn(hold.batchId)),
+        item,
+      )
+      const held = batchQuantityInLineUnit(hold.quantity, item)
+      const quantity = round2(Math.min(held, left, free))
       if (quantity <= 0) continue
       holdOnBatch({
         orderId: order.id,
         lineId: item.id,
         batchId: hold.batchId,
         offcutId: hold.offcutId,
-        quantity,
+        // Обратно в единицу ПАРТИИ ровно в точке записи, и округляет перевод сам
+        // (`roundQuantity`, шесть знаков). Пока сравнение шло в единице партии,
+        // `round2` поверх тонн решал за склад: хват в 1 кг (0,001 т) исчезал
+        // нулём, а хват в 6 кг (0,006 т) возвращался как 0,01 т — десятью
+        // килограммами, которых отгрузка не снимала.
+        quantity: lineQuantityInBatchUnit(quantity, item),
       })
       left = round2(left - quantity)
     }

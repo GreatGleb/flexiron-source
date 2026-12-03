@@ -247,7 +247,7 @@ Save-режим: чтение, один раз на монтировании (`L
 — пусто. Ветка мока не проверяет ничего (`mocks/index.ts:395-410`). Единственное право, применимое
 к содержимому ленты, — `seeCost`, и оно применяется **только** на пути карточки заказа
 (`mocks/orders.ts:1431-1433`, функция `maySeeCost` — `:1435-1438`), а лента идёт мимо
-(`mocks/orders.ts:4998-5005` отдаёт лог целиком) — БАГ-01; в демо это не видно, потому что профиль
+(`mocks/orders.ts:5013-5020` отдаёт лог целиком) — БАГ-01; в демо это не видно, потому что профиль
 по умолчанию `owner` (`mocks/settings.ts:357`), которому `seeCost` разрешён (`:64-68`). На бэкенде
 общая `check_permission` возвращает `True` безусловно с комментарием «Placeholder — implement
 actual RBAC logic here» (`backend/app/modules/auth/internal_api/interface.py:33-44`). Единственное
@@ -276,7 +276,7 @@ actual RBAC logic here» (`backend/app/modules/auth/internal_api/interface.py:33
 **Производные значения (считать, не хранить).** (1) **Вся строка ленты производна** — своих
 записей у домена нет, `toRows` собирает её из лога сущности и её заголовка
 (`mocks/auditFeed.ts:43-64`). (2) `entityLabel` каждый источник считает по-своему: `sku || name.en
-|| id` у товара (`mocks/products.ts:14340`), `orderNumber` у заказа (`mocks/orders.ts:5002`),
+|| id` у товара (`mocks/products.ts:14340`), `orderNumber` у заказа (`mocks/orders.ts:5017`),
 `name || id` у клиента (`mocks/clients.ts:1184`), `company.en || company.ru || id` у поставщика
 (`mocks/suppliers.ts:559`), остальные пять — в `warehouseAuditSources`
 (`mocks/warehouse.ts:1942-1988`). (3) **`entityId` у остатка — это id товара**, а не строки склада
