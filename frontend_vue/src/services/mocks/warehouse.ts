@@ -1755,6 +1755,11 @@ export async function mockGetDeficitItem(id: string): Promise<WarehouseDeficit> 
  * Synchronous so it can happen inside the same operation that accepted the line:
  * a shortage nobody wrote down is a shortage nobody buys, and the order would sit
  * there un-shippable with no trace of why.
+ *
+ * Количество приходит уже в единице ПАРТИИ (Р4) — это складской факт, и округляется
+ * он складским правилом `roundQuantity` (шесть знаков), а не денежным `round2`. Один
+ * килограмм недостачи у товара, который хранится в тоннах, — это 0,001 т: два знака
+ * превратили бы его в ноль, и запись сказала бы «не хватает нисколько».
  */
 export function recordShortage(data: {
   productId: string
@@ -1772,7 +1777,7 @@ export function recordShortage(data: {
   )
   if (existing) {
     // The same order asking again is the same shortage, not a second one.
-    existing.deficitAmount = round2(Math.max(existing.deficitAmount, data.quantity))
+    existing.deficitAmount = roundQuantity(Math.max(existing.deficitAmount, data.quantity))
     existing.minRequired = existing.deficitAmount
     existing.updatedAt = now
     return existing
@@ -1783,12 +1788,12 @@ export function recordShortage(data: {
     productId: data.productId,
     productName: { ru: data.productName, en: data.productName, lt: data.productName },
     currentStock: 0,
-    minRequired: round2(data.quantity),
-    deficitAmount: round2(data.quantity),
+    minRequired: roundQuantity(data.quantity),
+    deficitAmount: roundQuantity(data.quantity),
     uomId: data.uomId,
     priority: 'high',
     status: 'open',
-    suggestedOrderQty: round2(data.quantity),
+    suggestedOrderQty: roundQuantity(data.quantity),
     purchaseOrderId: null,
     notes: note,
     createdAt: now,

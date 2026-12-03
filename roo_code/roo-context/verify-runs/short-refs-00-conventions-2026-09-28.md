@@ -72,7 +72,7 @@ roo_code/roo-context/api/00-conventions.md: ссылок 336, битых 29, г�
   roo_code/roo-context/api/00-conventions.md:229 → types/config.ts:35-35 — нет токена в диапазоне: в 35-35 нет ни одного из: «PermissionMatrix», «roles», «users», «rolePermissions»
   roo_code/roo-context/api/00-conventions.md:298 → backend/app/modules/auth/shared/models.py:167-189 — нет токена в диапазоне: в 167-189 нет ни одного из: «parent_id»
   roo_code/roo-context/api/00-conventions.md:357 → crud/action.py:512-516 — вне границ: в backend/app/modules/settings/features/crud/action.py 470 строк, ссылка на 512-516
-  roo_code/roo-context/api/00-conventions.md:410 → mocks/orders.ts:1428-1430 — нет токена в диапазоне: в 1387-1389 нет ни одного из: «unitCost», «costSource», «allocations», «marginPercent»
+  roo_code/roo-context/api/00-conventions.md:410 → mocks/orders.ts:1429-1431 — нет токена в диапазоне: в 1387-1389 нет ни одного из: «unitCost», «costSource», «allocations», «marginPercent»
   roo_code/roo-context/api/00-conventions.md:414 → types/audit.ts:63-74 — нет токена в диапазоне: в 63-74 нет ни одного из: «toRows»
   roo_code/roo-context/api/00-conventions.md:423 → composables/useOrderPermissions.ts:23-32 — нет токена в диапазоне: в 23-32 нет ни одного из: «requireRight», «maySeeCost»
   roo_code/roo-context/api/00-conventions.md:625 → suppliers/shared/models.py:312-316 — нет токена в диапазоне: в 312-316 нет ни одного из: «CASCADE», «category_fields.category_id», «CASCADE»
@@ -89,7 +89,7 @@ roo_code/roo-context/api/00-conventions.md: ссылок 336, битых 29, г�
   roo_code/roo-context/api/00-conventions.md:1229 → backend/app/core/uploads/action.py:78-146 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 78-146
   roo_code/roo-context/api/00-conventions.md:1256 → core/uploads/action.py:141-142 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 141-142
   roo_code/roo-context/api/00-conventions.md:1262 → core/uploads/action.py:136-136 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 136-136
-  roo_code/roo-context/api/00-conventions.md:1306 → mocks/orders.ts:1667-1672 — нет токена в диапазоне: в 1626-1631 нет ни одного из: «clientName», «clientVatCode», «clientAddress», «clientPaymentTermsDays»
+  roo_code/roo-context/api/00-conventions.md:1306 → mocks/orders.ts:1668-1673 — нет токена в диапазоне: в 1626-1631 нет ни одного из: «clientName», «clientVatCode», «clientAddress», «clientPaymentTermsDays»
   roo_code/roo-context/api/00-conventions.md:1378 → mocks/finance.ts:421-429 — нет токена в диапазоне: в 421-429 нет ни одного из: «mockGetPayment», «clone», «user»
   roo_code/roo-context/api/00-conventions.md:1417 → mocks/categories.ts:1507-1507 — нет токена в диапазоне: в 1507-1507 нет ни одного из: «tmp-<…>»
   roo_code/roo-context/api/00-conventions.md:1464 → core/uploads/action.py:96-114 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 96-114
@@ -119,7 +119,7 @@ roo_code/roo-context/api/00-conventions.md: ссылок 336, битых 29, г�
   roo_code/roo-context/api/00-conventions.md:229 → types/config.ts:35-35 — нет токена в диапазоне: в 35-35 нет ни одного из: «PermissionMatrix», «roles», «users», «rolePermissions»
   roo_code/roo-context/api/00-conventions.md:298 → backend/app/modules/auth/shared/models.py:167-189 — нет токена в диапазоне: в 167-189 нет ни одного из: «parent_id»
   roo_code/roo-context/api/00-conventions.md:357 → crud/action.py:512-516 — вне границ: в backend/app/modules/settings/features/crud/action.py 470 строк, ссылка на 512-516
-  roo_code/roo-context/api/00-conventions.md:410 → mocks/orders.ts:1428-1430 — нет токена в диапазоне: в 1387-1389 нет ни одного из: «unitCost», «costSource», «allocations», «marginPercent»
+  roo_code/roo-context/api/00-conventions.md:410 → mocks/orders.ts:1429-1431 — нет токена в диапазоне: в 1387-1389 нет ни одного из: «unitCost», «costSource», «allocations», «marginPercent»
   roo_code/roo-context/api/00-conventions.md:414 → types/audit.ts:63-74 — нет токена в диапазоне: в 63-74 нет ни одного из: «toRows»
   roo_code/roo-context/api/00-conventions.md:423 → composables/useOrderPermissions.ts:23-32 — нет токена в диапазоне: в 23-32 нет ни одного из: «requireRight», «maySeeCost»
   roo_code/roo-context/api/00-conventions.md:625 → suppliers/shared/models.py:312-316 — нет токена в диапазоне: в 312-316 нет ни одного из: «CASCADE», «category_fields.category_id», «CASCADE»
@@ -136,7 +136,7 @@ roo_code/roo-context/api/00-conventions.md: ссылок 336, битых 29, г�
   roo_code/roo-context/api/00-conventions.md:1229 → backend/app/core/uploads/action.py:78-146 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 78-146
   roo_code/roo-context/api/00-conventions.md:1256 → core/uploads/action.py:141-142 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 141-142
   roo_code/roo-context/api/00-conventions.md:1262 → core/uploads/action.py:136-136 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 136-136
-  roo_code/roo-context/api/00-conventions.md:1306 → mocks/orders.ts:1667-1672 — нет токена в диапазоне: в 1626-1631 нет ни одного из: «clientName», «clientVatCode», «clientAddress», «clientPaymentTermsDays»
+  roo_code/roo-context/api/00-conventions.md:1306 → mocks/orders.ts:1668-1673 — нет токена в диапазоне: в 1626-1631 нет ни одного из: «clientName», «clientVatCode», «clientAddress», «clientPaymentTermsDays»
   roo_code/roo-context/api/00-conventions.md:1378 → mocks/finance.ts:421-429 — нет токена в диапазоне: в 421-429 нет ни одного из: «mockGetPayment», «clone», «user»
   roo_code/roo-context/api/00-conventions.md:1417 → mocks/categories.ts:1507-1507 — нет токена в диапазоне: в 1507-1507 нет ни одного из: «tmp-<…>»
   roo_code/roo-context/api/00-conventions.md:1464 → core/uploads/action.py:96-114 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 96-114

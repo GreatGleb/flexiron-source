@@ -68,7 +68,7 @@
 код лежит в поле `code`, статус — по таблице §2 общих соглашений (`*_NOT_FOUND` → 404,
 `BATCH_LINKED_TO_ORDER`/`OFFCUT_LINKED_TO_ORDER` → 409, остальное → 422), а `message` остаётся тем же
 текстом, что раньше нёс голый `Error` (`frontend_vue/src/types/api.ts:25-48`, помощник `deny()` —
-`frontend_vue/src/services/mocks/warehouse.ts:2160-2236`). До 2026-09-23 здесь стоял голый
+`frontend_vue/src/services/mocks/warehouse.ts:2165-2241`). До 2026-09-23 здесь стоял голый
 `Error(<код>)`, державший код в `message`, а не в `ApiRequestError.code` — и против настоящего сервера
 это было живым дефектом: `OFFCUT_LINKED_TO_ORDER` читался бы только из `message` (БАГ-18). Мок
 переведён на `ApiRequestError`, и дефект снят: `errorCode()` находит `error.code` первым же условием
@@ -96,7 +96,7 @@
 
 | код | где бросается — файл `frontend_vue/src/services/mocks/warehouse.ts`, если не сказано иное | эндпоинты |
 |---|---|---|
-| `BATCH_NOT_FOUND` | `frontend_vue/src/services/mocks/warehouse.ts:671`, `:866`, `:899`, `:984`, `:1174`, `:1304`, `:1587`, `:1964` | GET/PATCH/DELETE партии, её аудит, POST движения, POST обрезка, POST резки |
+| `BATCH_NOT_FOUND` | `frontend_vue/src/services/mocks/warehouse.ts:671`, `:866`, `:899`, `:984`, `:1174`, `:1304`, `:1587`, `:1969` | GET/PATCH/DELETE партии, её аудит, POST движения, POST обрезка, POST резки |
 | `BATCH_LINKED_TO_ORDER` | `:819` | `DELETE /api/warehouse/batches/:batchId` |
 | `BATCH_CURRENCY_NOT_BASE` | `:725`, `:802` | `POST /api/warehouse/batches`, `PATCH /api/warehouse/batches/:batchId` |
 | `OFFCUT_NOT_FOUND` | `:871`, `:1088`, `:1106`, `:1113`, `:1896` | GET/PATCH/DELETE обрезка, его аудит, запись строки заказа |
@@ -301,7 +301,7 @@ Save-режим: чтение, вспомогательное.
 ```
 
 (`frontend_vue/src/services/warehouseService.ts:75`, сборка
-`frontend_vue/src/services/mocks/warehouse.ts:1923-1929`). Третье поле объявлено частью ответа
+`frontend_vue/src/services/mocks/warehouse.ts:1928-1934`). Третье поле объявлено частью ответа
 намеренно: цена, снятая с партий, покрывающих половину строки, — оценка, и вызывающий обязан
 отличать её от полной (`frontend_vue/src/services/warehouseService.ts:65-71`).
 
@@ -312,16 +312,16 @@ Save-режим: чтение, вспомогательное.
 Обязанности сервера, четыре, и первая — главная:
 
 1. **FIFO считает по доступному, а не по остатку.** Из количества партии вычитается и чужой резерв,
-   и чужой хват разбивки строки (`frontend_vue/src/services/mocks/warehouse.ts:1895-1900`, причина
+   и чужой хват разбивки строки (`frontend_vue/src/services/mocks/warehouse.ts:1900-1905`, причина
    с числами — `:1788-1795`). Правило подбора живёт в домене (`allocateFifo`,
    `frontend_vue/src/domain/orderPricing.ts`, импорт `services/mocks/warehouse.ts:50-56`), склад лишь
    подставляет партии.
 2. **Параметров `exceptLine` и `claimed` на проводе нет.** Домен заказов передаёт их
-   внутрипроцессно (`frontend_vue/src/services/mocks/warehouse.ts:1885-1889`), а HTTP-вызывающий не
+   внутрипроцессно (`frontend_vue/src/services/mocks/warehouse.ts:1890-1894`), а HTTP-вызывающий не
    может: значит оценка через этот эндпоинт всегда считается «как для чужого», и своя же строка
    заказа выглядит занявшей металл. Как это выразить на проводе — **решение владельца**.
 3. **Партия без цены участвует в подборе с `unitCost: 0`**
-   (`frontend_vue/src/services/mocks/warehouse.ts:1906`, причина `:1901-1905`) и занижает
+   (`frontend_vue/src/services/mocks/warehouse.ts:1911`, причина `:1906-1910`) и занижает
    средневзвешенную. Это единственное место домена, где неизвестная цена превращается в ноль, и
    причина названа: домен заказов не умеет носить «неизвестно».
 4. **Недостача сообщается, а не усредняется молча** — цена ставится по покрытой части
@@ -341,7 +341,7 @@ Save-режим: чтение.
 
 Ответ: `StockAuditEntry[]` — голый массив, не `PaginatedResponse`
 (`frontend_vue/src/services/warehouseService.ts:347`); мок отдаёт `structuredClone` журнала строки
-(`frontend_vue/src/services/mocks/warehouse.ts:1940-1943`). Запись — семь полей:
+(`frontend_vue/src/services/mocks/warehouse.ts:1945-1948`). Запись — семь полей:
 
 ```ts
 { id: string; timestamp: string; user: TranslatedString; userInitials: string;
@@ -353,7 +353,7 @@ Save-режим: чтение.
 держится адресация записи (§9 соглашений).
 
 Ошибки: ни одной — для неизвестного товара мок отдаёт **пустой массив**
-(`frontend_vue/src/services/mocks/warehouse.ts:1942`), тогда как парный DELETE на том же условии
+(`frontend_vue/src/services/mocks/warehouse.ts:1947`), тогда как парный DELETE на том же условии
 бросает `STOCK_NOT_FOUND` (`:1866`). Чтение и удаление отвечают на несуществующую сущность
 по-разному — БАГ-06, и это класс на весь домен: так ведут себя пять чтений журналов и чтение
 активных продаж. Чтение агрегатов партии раньше тоже сюда относилось — см. раздел
@@ -383,7 +383,7 @@ Save-режим: quick-action.
 Ответ: `Promise<void>`; на проводе — `ApiResponse<null>`. Тела не читает ни один вызывающий:
 карточка правит список у себя (`useWarehouseStockCard.ts:187`), лента — своей функцией.
 
-Ошибки: `STOCK_NOT_FOUND` (`frontend_vue/src/services/mocks/warehouse.ts:1947`) и
+Ошибки: `STOCK_NOT_FOUND` (`frontend_vue/src/services/mocks/warehouse.ts:1952`) и
 `AUDIT_ENTRY_NOT_FOUND` (`:1868`). До человека не доходит ни один — карточка показывает общий тост
 (`useWarehouseStockCard.ts:190`).
 
@@ -798,7 +798,7 @@ Save-режим: чтение.
 
 Ответ: `StockAuditEntry[]` — голый массив; мок отдаёт `structuredClone` журнала партии, и причина
 копии названа прямо: живой массив позволял вызывающему править стор чтением
-(`frontend_vue/src/services/mocks/warehouse.ts:1953-1960`).
+(`frontend_vue/src/services/mocks/warehouse.ts:1958-1965`).
 
 Ошибки: ни одной — неизвестная партия отвечает пустым массивом (`:1878`), парный DELETE на том же
 условии бросает `BATCH_NOT_FOUND` (`:1883`). БАГ-06.
@@ -826,7 +826,7 @@ Save-режим: quick-action по подтверждению модала.
 
 Ответ: `Promise<void>`.
 
-Ошибки: `BATCH_NOT_FOUND` (`frontend_vue/src/services/mocks/warehouse.ts:1964`) и
+Ошибки: `BATCH_NOT_FOUND` (`frontend_vue/src/services/mocks/warehouse.ts:1969`) и
 `AUDIT_ENTRY_NOT_FOUND` (`:1885`). До человека не доходит ни один — карточка показывает общий тост
 (`useWarehouseBatch.ts:468`).
 
@@ -1085,7 +1085,7 @@ Save-режим: чтение.
 Запрос: только путь (`frontend_vue/src/services/warehouseService.ts:367-369`).
 
 Ответ: `StockAuditEntry[]`, `structuredClone` журнала куска
-(`frontend_vue/src/services/mocks/warehouse.ts:1970-1973`).
+(`frontend_vue/src/services/mocks/warehouse.ts:1975-1978`).
 
 Ошибки: ни одной — неизвестный кусок отвечает пустым массивом (`:1891`), парный DELETE бросает
 `OFFCUT_NOT_FOUND` (`:1896`). БАГ-06.
@@ -1109,7 +1109,7 @@ Save-режим: quick-action.
 
 Ответ: `Promise<void>`.
 
-Ошибки: `OFFCUT_NOT_FOUND` (`frontend_vue/src/services/mocks/warehouse.ts:1977`) и
+Ошибки: `OFFCUT_NOT_FOUND` (`frontend_vue/src/services/mocks/warehouse.ts:1982`) и
 `AUDIT_ENTRY_NOT_FOUND` (`:1898`); до человека не доходит ни один
 (`useWarehouseOffcutCard.ts:196`).
 
@@ -1225,7 +1225,7 @@ Save-режим: quick-action, пятеро вызывающих: модал с�
 Отдельно про `referenceType`: прежний контракт перечисляет пять значений
 (`roo_code/roo-context/03-api-contract.md:1531`), а домен заказов пишет туда четыре других —
 `order-shipment`, `order-shipment-cancelled`, `order-return`, `order-return-writeoff`
-(`frontend_vue/src/services/mocks/orders.ts:3549`, `:3637`, `:3982`, `:3994`), и ни одно из четырёх
+(`frontend_vue/src/services/mocks/orders.ts:3564`, `:3652`, `:3997`, `:4009`), и ни одно из четырёх
 не уменьшает агрегат продажи (БАГ-13). Перечень **открыт** и на схеме (`reference_type` —
 `String(50)` без ограничения, `backend/app/modules/warehouse/shared/models.py:130`); кто им владеет
 — **решение владельца**.
@@ -1288,7 +1288,7 @@ Save-режим: чтение.
 Запрос: только путь (`frontend_vue/src/services/warehouseService.ts:377-379`).
 
 Ответ: `StockAuditEntry[]`, `structuredClone` копии из отдельного хранилища
-(`frontend_vue/src/services/mocks/warehouse.ts:1983-1985`).
+(`frontend_vue/src/services/mocks/warehouse.ts:1988-1990`).
 
 Ошибки: ни одной — для неизвестного id `getOrCreateMovementAudit` заводит пустой массив и возвращает
 его (`:1583-1589`), тогда как парный DELETE бросает `AUDIT_ENTRY_NOT_FOUND` (`:1912`). БАГ-06.
@@ -1318,7 +1318,7 @@ Save-режим: quick-action.
 Ответ: `Promise<void>`.
 
 Ошибки: **один код вместо двух** — `AUDIT_ENTRY_NOT_FOUND`
-(`frontend_vue/src/services/mocks/warehouse.ts:1993`). Кода «движения нет» здесь не бросается
+(`frontend_vue/src/services/mocks/warehouse.ts:1998`). Кода «движения нет» здесь не бросается
 вовсе: для неизвестного id `getOrCreateMovementAudit` вернёт пустой массив, и отказом станет
 отсутствие записи в нём (`:1906-1913`). Это единственный из пяти складских журналов, где «нет
 сущности» неотличимо от «нет записи», и сервер обязан их различать: `MOVEMENT_NOT_FOUND` плюс
@@ -1413,7 +1413,7 @@ Save-режим: quick-action. Один вызывающий — `submit()` ст
 Нехватка — запись «этого товара не хватает, купите». У неё **два пути рождения**, и они кладут
 разные значения в те же поля: HTTP-эндпоинт `POST /api/warehouse/deficit` (у которого нет UI) и
 внутрипроцессная `recordShortage`, вызываемая доменом заказов
-(`frontend_vue/src/services/mocks/warehouse.ts:1748-1793`).
+(`frontend_vue/src/services/mocks/warehouse.ts:1748-1798`).
 
 ### GET /api/warehouse/deficit
 
@@ -1469,7 +1469,7 @@ Save-режим: quick-action (по замыслу).
 Ответ: `WarehouseDeficit` целиком — 15 полей (`:442-467`).
 
 Ошибки: ни одной — `mockCreateDeficitItem` не бросает и не проверяет существование товара
-(`frontend_vue/src/services/mocks/warehouse.ts:1817-1839`). Серверу проверка нужна.
+(`frontend_vue/src/services/mocks/warehouse.ts:1822-1844`). Серверу проверка нужна.
 
 Обязанности сервера, три:
 
@@ -1527,7 +1527,7 @@ Save-режим: quick-action (по замыслу).
 `{status}` (`useWarehouse.ts:387`, `:397`).
 
 Ответ: `WarehouseDeficit` целиком, копией; `updatedAt` ставит сервер
-(`frontend_vue/src/services/mocks/warehouse.ts:1847-1848`).
+(`frontend_vue/src/services/mocks/warehouse.ts:1852-1853`).
 
 Ошибки: `DEFICIT_NOT_FOUND` (`:1765`). **Валидации нет**: `Object.assign` примет любой `status` и
 любой `priority` (`:1766`) — сервер обязан проверять оба по перечням: `DeficitPriority` — четыре
@@ -1557,14 +1557,14 @@ Save-режим: quick-action (по замыслу).
 
 Ответ: `Promise<void>`.
 
-Ошибки: `DEFICIT_NOT_FOUND` (`frontend_vue/src/services/mocks/warehouse.ts:1853`). До человека не
+Ошибки: `DEFICIT_NOT_FOUND` (`frontend_vue/src/services/mocks/warehouse.ts:1858`). До человека не
 доходит: оба вызывающих ловят `catch` без параметра (`useWarehouse.ts:343`,
 `useWarehouseDeficitCard.ts:123`).
 
 Обязанности сервера, две:
 
 1. **Запись, заведённую заказом, удаляет ещё и внутрипроцессная `clearShortages` — без HTTP и без
-   следа** (`frontend_vue/src/services/mocks/warehouse.ts:1807-1815`), и трогает она только записи с
+   следа** (`frontend_vue/src/services/mocks/warehouse.ts:1812-1820`), и трогает она только записи с
    примечанием заказа (`:1723-1724`): нехватка, введённая руками, никому не принадлежит и снимается
    только этим эндпоинтом.
 2. **Ручное удаление нехватки заказа снимет её не насовсем**: следующий пересчёт строки заведёт её
@@ -1584,7 +1584,7 @@ Save-режим: чтение.
 Запрос: только путь (`frontend_vue/src/services/warehouseService.ts:387-389`).
 
 Ответ: `StockAuditEntry[]`, `structuredClone` журнала записи
-(`frontend_vue/src/services/mocks/warehouse.ts:1997-2000`).
+(`frontend_vue/src/services/mocks/warehouse.ts:2002-2005`).
 
 Ошибки: ни одной — неизвестная запись отвечает пустым массивом (`:1918`), парный DELETE бросает
 `DEFICIT_NOT_FOUND` (`:1926`). БАГ-06.
@@ -1604,7 +1604,7 @@ Save-режим: quick-action.
 
 Ответ: `Promise<void>`.
 
-Ошибки: `DEFICIT_NOT_FOUND` (`frontend_vue/src/services/mocks/warehouse.ts:2007`) и
+Ошибки: `DEFICIT_NOT_FOUND` (`frontend_vue/src/services/mocks/warehouse.ts:2012`) и
 `AUDIT_ENTRY_NOT_FOUND` (`:1928`); до человека не доходит ни один
 (`useWarehouseDeficitCard.ts:56`).
 
@@ -1649,7 +1649,7 @@ Save-режим: quick-action по кнопке. Один вызывающий �
 
 Обязанности сервера, четыре, и форму ответа не задаёт **никто** — мок её не строит вовсе:
 `mockExportWarehouseCsv(_tab)` возвращает литерал `'mock-csv-data'` и не смотрит ни на вкладку, ни
-на один фильтр (`frontend_vue/src/services/mocks/warehouse.ts:1934-1936`), БАГ-27.
+на один фильтр (`frontend_vue/src/services/mocks/warehouse.ts:1939-1941`), БАГ-27.
 
 1. **Сервер обязан отвечать CSV, а не `ApiResponse<string>`.**
 2. **`_locale` — параметр запроса, а не заголовок `Accept-Language`**
@@ -1707,10 +1707,10 @@ Save-режим: quick-action по кнопке. Один вызывающий �
 умолчанию — `'uom-kg'` в **четырёх** местах (`useWarehouseBatch.ts:120`,
 `useWarehouseBatchCreate.ts:40`, `useWarehouseStockCard.ts:52` и `:88`) и `'uom-pcs'` ещё в
 **четырёх** (`useWarehouseOffcutCreate.ts:48`, `:229`, `:334`, и в моке ручного создания нехватки
-`frontend_vue/src/services/mocks/warehouse.ts:1827`); разницы между `:257` и `:362` нет — обе
+`frontend_vue/src/services/mocks/warehouse.ts:1832`); разницы между `:257` и `:362` нет — обе
 строки `form.uomId = 'uom-pcs'`, как и между `:52` и `:88` — обе дефолт формы; приоритет
 `'high'` и статус `'open'` у нехватки, заведённой заказом
-(`frontend_vue/src/services/mocks/warehouse.ts:1778-1779`); шаг количества — `1` для штучной единицы
+(`frontend_vue/src/services/mocks/warehouse.ts:1783-1784`); шаг количества — `1` для штучной единицы
 и `0.01` для прочих, трижды (`useWarehouseBatchCreate.ts:167`,
 `views/admin/warehouse/WarehouseStockCard.vue:113`,
 `views/admin/warehouse/CreateMovementModal.vue:250`).
@@ -1762,7 +1762,7 @@ Save-режим: quick-action по кнопке. Один вызывающий �
 **Пять журналов, и их не пишет никто.** Домену принадлежат пять из девяти журналов ленты аудита —
 `stock`, `batch`, `offcut`, `movement`, `deficit` (`frontend_vue/src/types/audit.ts:4-14`, замкнутый
 перечень — §9 соглашений), и все пять собирает `warehouseAuditSources()`
-(`frontend_vue/src/services/mocks/warehouse.ts:2023-2082`).
+(`frontend_vue/src/services/mocks/warehouse.ts:2028-2087`).
 
 Записи есть только в сидах: `shiftAuditSeries` двигает пять серий по демо-часам (`:221-238`), `id`
 проставляет `sealAuditIds` при сборке хранилища
@@ -2033,7 +2033,7 @@ FIFO-стоимость (`:1801-1849`), `total` и `totalPages` пагинаци
 
 | метод и путь | функция клиента | почему живёт |
 |---|---|---|
-| `POST /api/warehouse/deficit` | `createDeficitItem` (`services/warehouseService.ts:264`) | записи дефицита рождает не эндпоинт, а внутрипроцессная `recordShortage` (`services/mocks/warehouse.ts:1748-1793`) |
+| `POST /api/warehouse/deficit` | `createDeficitItem` (`services/warehouseService.ts:264`) | записи дефицита рождает не эндпоинт, а внутрипроцессная `recordShortage` (`services/mocks/warehouse.ts:1748-1798`) |
 | `GET /api/warehouse/stock/:productId/audit` | `getStockAudit` (`services/warehouseService.ts:347`) | журнал приходит полем ответа карточки (`useWarehouseStockCard.ts:132`) |
 | `GET /api/warehouse/offcuts/:offcutId/audit` | `getOffcutAudit` (`services/warehouseService.ts:367`) | то же (`useWarehouseOffcutCard.ts:215`) |
 | `GET /api/warehouse/movements/:movementId/audit` | `getMovementAudit` (`services/warehouseService.ts:377`) | то же (`useWarehouseMovementCard.ts:38`) |

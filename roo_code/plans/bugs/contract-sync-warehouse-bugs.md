@@ -125,7 +125,7 @@
 
 ## БАГ-04 — «нет строки остатка» отвечает двумя разными кодами
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:1947`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:1952`
 **Severity:** Low — каталог кодов домена содержит два имени для одного условия.
 **Источник:** К3 (коды ошибок)
 
@@ -178,7 +178,7 @@
 
 ## БАГ-06 — чтение журнала и агрегатов молча отвечает пустым, а парное удаление бросает 404
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:1942`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:1947`
 **Severity:** Medium — «сущности нет» и «журнал пуст» неразличимы, и клиент рисует пустую таблицу вместо ошибки.
 **Источник:** К3 (коды ошибок)
 
@@ -270,7 +270,7 @@ resolvable: 0 of 15
 
 Рядом то же с заказами: `orderId: 'ord-001'` у партии и у трёх обрезков
 (`frontend_vue/src/mocks/warehouse-offcuts.ts`), тогда как мок заказов выдаёт `ORD-001`
-(`frontend_vue/src/services/mocks/orders.ts:684`).
+(`frontend_vue/src/services/mocks/orders.ts:685`).
 
 ### Expected
 
@@ -433,7 +433,7 @@ N+1 на каждое открытие карточки.
 
 ## БАГ-13 — возврат, записанный заказами, не уменьшает агрегат продажи и не гасит активную продажу
 
-**File:** `frontend_vue/src/services/mocks/orders.ts:3640`
+**File:** `frontend_vue/src/services/mocks/orders.ts:3655`
 **Severity:** High — после отмены отгрузки или возврата клиента партия продолжает показывать проданным то, что вернулось; остаток при этом увеличивается, то есть два экрана об одной партии говорят разное.
 **Источник:** К2 (кросс-доменное), К6
 
@@ -456,7 +456,7 @@ if (m.type === 'return') {
 Домен заказов пишет туда другое:
 
 ```
-frontend_vue/src/services/mocks/orders.ts:3549   referenceType: 'order-shipment'
+frontend_vue/src/services/mocks/orders.ts:3564   referenceType: 'order-shipment'
 :3435   referenceType: 'order-shipment-cancelled'
 :3780   referenceType: 'order-return'
 :3792   referenceType: 'order-return-writeoff'
@@ -466,8 +466,8 @@ frontend_vue/src/services/mocks/orders.ts:3549   referenceType: 'order-shipment'
 
 Второе следствие — активные продажи. `mockGetBatchActiveSales` сопоставляет возвраты продажам по
 `referenceId` (`frontend_vue/src/services/mocks/warehouse.ts:1538-1549`). У отмены отгрузки
-`referenceId = shipment.id` совпадает с продажей (`frontend_vue/src/services/mocks/orders.ts:3550`, `:3638`) — здесь совпадение
-случайно верное. У возврата клиента `referenceId = orderReturn.id` (`frontend_vue/src/services/mocks/orders.ts:3986`), и он не
+`referenceId = shipment.id` совпадает с продажей (`frontend_vue/src/services/mocks/orders.ts:3565`, `:3653`) — здесь совпадение
+случайно верное. У возврата клиента `referenceId = orderReturn.id` (`frontend_vue/src/services/mocks/orders.ts:4001`), и он не
 совпадает ни с одной продажей: возвращённое остаётся «активной продажей» навсегда.
 
 Старый контракт называет ещё третий словарь: `"sale" | "purchase_order" | "work_order" |
@@ -857,7 +857,7 @@ filtered = filtered.filter((m) => m.batchNumber.toLowerCase().includes(filters.b
 пустоту:
 
 ```ts
-productName: { ru: '', en: '', lt: '' },     // frontend_vue/src/services/mocks/warehouse.ts:1823
+productName: { ru: '', en: '', lt: '' },     // frontend_vue/src/services/mocks/warehouse.ts:1828
 ```
 
 Путь заказа заполняет её одной строкой на все три языка (`:1692`). Поиск по вкладке дефицита
@@ -914,7 +914,7 @@ export type DeficitStatus = 'open' | 'in_progress' | 'ordered' | 'resolved' | 'c
 
 ## БАГ-26 — ручное создание нехватки заполняет шесть полей константами
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:1823-1830`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:1828-1835`
 **Severity:** Medium — созданная руками запись всегда «штуки», всегда без имени товара и всегда с нулевым текущим остатком, каким бы он ни был на самом деле.
 **Источник:** К6 (значения по умолчанию)
 
@@ -951,7 +951,7 @@ suggestedOrderQty: null,                  // :1749
 
 ## БАГ-27 — выгрузка CSV это заглушка, игнорирующая вкладку и все фильтры
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:1934-1936`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:1939-1941`
 **Severity:** Medium — кнопка «Экспорт» на пяти вкладках сохраняет файл с текстом `mock-csv-data`; 58 строк сборки параметров в клиенте не проверяются ничем.
 **Источник:** К2
 

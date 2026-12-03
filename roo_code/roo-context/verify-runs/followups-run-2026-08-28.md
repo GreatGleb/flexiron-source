@@ -241,7 +241,7 @@ $ git diff --stat e4e1a45^ aa041c9   →  пусто   (пункт 7, втора
 
 - **Коммиты:** `7fdaa7f` (**остался на ветке**), `e4e1a45` → откачен `aa041c9`.
 - **Основание отклонения (перепроверено мной по коду кончика ветки):** обрезок можно выбрать
-  в строку, но **нельзя продать**. `planShipment` (`mocks/orders.ts:3243-3244`) пропускает
+  в строку, но **нельзя продать**. `planShipment` (`mocks/orders.ts:3255-3256`) пропускает
   любую аллокацию без партии — `const batch = allocation.batchId ? batchById(...) : undefined;
   if (!batch) continue` — а у аллокации под обрезок `batchId === null`. Строка, покрытая
   куском целиком, имеет `shippable = 0` навсегда; смешанная строка (кусок + партия) не
@@ -324,7 +324,7 @@ tests/e2e/mocks/warehouse.ts:52:  priceUomId: 'uom-kg'     # фикстура, �
 Проверено по коду кончика ветки:
 
 - `emit()` (`mocks/notifications.ts:478`) не имеет никакой защиты от сида;
-- `buildShowcaseOrder()` вызывается на верхнем уровне модуля (`mocks/orders.ts:4437`, хвост файла)
+- `buildShowcaseOrder()` вызывается на верхнем уровне модуля (`mocks/orders.ts:4452`, хвост файла)
   и — по замыслу — идёт через настоящие эндпоинты, а те зовут `notifyPaymentReceived`
   (`orders.ts:3781`), `notifyStockDeficit` (`warehouse.ts:1523`) и другие.
 

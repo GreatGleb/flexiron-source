@@ -137,6 +137,7 @@ import {
   toWarehouseQuantity,
 } from '@/domain/measure'
 import type { LineMeasure } from '@/domain/measure'
+import { roundQuantity } from '@/domain/quantity'
 import { countsAsSale, isActive, isOrderStatus } from '@/domain/orderStatus'
 import { orderLineUnit, uomIdFromOrderLineUnit } from '@/domain/uom'
 import type { AuditSource } from '@/types/audit'
@@ -3230,33 +3231,47 @@ function coverFromStock(
  * The gap is read off the breakdown — quantity the batches did not cover — and
  * not asked of the warehouse a second time: the two questions would drift apart
  * the moment somebody else reserved something in between.
+ *
+ * Р4: запись дефицита — складской факт, поэтому количество в ней выражено в
+ * единице ПАРТИИ, а недостача строки считается в единице СТРОКИ. Граница одна и
+ * проходит внутри цикла: каждый `gap` переводится `toWarehouseQuantity` ДО того,
+ * как попадёт в сумму. Две строки одного товара вправе быть выражены в разных
+ * единицах — тонны и килограммы, — и сложение до перевода сложило бы их как
+ * одинаковые числа.
  */
 function syncShortages(order: StoreOrder, productId: string): void {
   clearShortages({ orderId: order.id, productId })
   let missing = 0
   let productName = ''
-  let unit = ''
+  let uomId = ''
   for (const item of order.items) {
     if (item.productId !== productId) continue
     const gap = round2(item.quantity - item.allocations.reduce((sum, a) => sum + a.quantity, 0))
     if (gap <= 0) continue
+    // Единица строки — тот же id справочника без начала, что и везде на границе:
+    // `uomIdFromOrderLineUnit` — обратная сторона того, чем строка заказа этот код
+    // и получила, а не второе правило рядом с первым.
+    const lineUomId = uomIdFromOrderLineUnit(item.unit)
     // Two lines of one product are two claims on the same shelf, so what they
     // lack adds up — `max` of the two would send somebody shopping for less than
-    // the order needs.
-    missing = round2(missing + gap)
+    // the order needs. Складываются они уже на стороне партии: килограммы и
+    // тонны до перевода — разные величины, записанные одинаковыми цифрами.
+    // Округление здесь складское (`roundQuantity`, шесть знаков), а не денежное:
+    // один килограмм недостачи у товара в тоннах — это 0,001 т, и `round2`
+    // обнулил бы его, то есть недостача исчезла бы вовсе.
+    missing = roundQuantity(missing + toWarehouseQuantity(gap, lineUomId, item.measure))
     productName = productName || item.productName
-    unit = unit || item.unit
+    // Единица записи — единица ПАРТИИ, то есть база снимка меры строки (Р3).
+    // Меры нет — переводить было нечего, множитель 1, и единицы совпадают.
+    uomId = uomId || (item.measure?.baseUomId ?? lineUomId)
   }
   if (missing <= 0) return
   // Дефицит — складская запись, и единицу он хранит ссылкой на справочник (п. 4d).
-  // Строка заказа держит тот же id без начала, поэтому здесь одно преобразование,
-  // а не второе правило: `uomIdFromOrderLineUnit` — обратная сторона того, чем
-  // строка заказа этот код и получила.
   recordShortage({
     productId,
     productName,
     quantity: missing,
-    uomId: uomIdFromOrderLineUnit(unit),
+    uomId,
     orderId: order.id,
   })
 }
