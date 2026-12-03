@@ -14,9 +14,9 @@
 
 | Id | Задача | Ветка | Из плана |
 |---|---|---|---|
-| L1 | [Сумма прописью и номер документа](L1-amount-in-words.md) | `local/L1-amount-in-words` | [этап 3, задача 4](../orders/metal-trader-stage3-documents-plan.md) |
-| L2 | [Разбор CSV и значений импорта](L2-csv-import-values.md) | `local/L2-csv-import-values` | [этап 4а, задача 3](../orders/metal-trader-stage4a-import-certificates-plan.md) |
-| L3 | [Вес по профилю сечения](L3-profile-weight.md) | `local/L3-profile-weight` | [этап 4, задача 3](../orders/metal-trader-stage4-price-cutting-plan.md) |
+| L1 | [Сумма прописью и номер документа](L1-amount-in-words.md) | `local/L1-amount-in-words` | [этап 3, задача 4](../../../../orders/metal-trader-stage3-documents-plan.md) |
+| L2 | [Разбор CSV и значений импорта](L2-csv-import-values.md) | `local/L2-csv-import-values` | [этап 4а, задача 3](../../../../orders/metal-trader-stage4a-import-certificates-plan.md) |
+| L3 | [Вес по профилю сечения](L3-profile-weight.md) | `local/L3-profile-weight` | [этап 4, задача 3](../../../../orders/metal-trader-stage4-price-cutting-plan.md) |
 
 Задачи независимы друг от друга — можно гнать в любом порядке и параллельно.
 
@@ -47,3 +47,10 @@
      задача 1 этапа 3** — остаётся, фикстуры правятся по её итогу.
    - L2: правило выбора разделителя и толкование второго разделителя как разрядного.
    - L3: тип `Result` в плане не определён — принят `{ ok: true; value: number } | { ok: false; reason: ProfileFailure }`.
+
+## Итог (2026-12-03)
+
+Все три задачи сделаны gpt-oss-120b на Corsair, приняты скептиками после трёх кругов починки
+и слиты в `main` коммитом `fd880efc`. Отчёты проб: https://claude.ai/artifact/8PAjxL2wN2AY9WMTNyyswP
+и https://claude.ai/artifact/5qRnLWmtU4nKDmg6e6UC34. Временные типы помечены в коде
+`// ВРЕМЕННО (local-llm)` — снимаются задачами «типы» этапов 3, 4 и 4а.

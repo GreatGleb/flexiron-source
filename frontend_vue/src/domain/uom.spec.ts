@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { uomCode, unitLabel, orderLineUnit } from './uom'
+import { uomCode, unitLabel, orderLineUnit, uomIdFromCode } from './uom'
 import { MOCK_SETTINGS } from '@/services/mocks/settings'
 import type { Uom } from '@/types/settings'
 
@@ -128,5 +128,58 @@ describe('запасные языки кода единицы', () => {
     // потерянная единица. null отличается тем, что вызывающий обязан решить.
     expect(uomCode('uom-none', PARTIAL, 'en')).toBeNull()
     expect(uomCode('uom-none', PARTIAL, 'ru')).toBeNull()
+  })
+})
+
+describe('uomIdFromCode', () => {
+  it('matches by any language code, case‑insensitive, trimmed', () => {
+    expect(uomIdFromCode('шт', uoms)).toBe('uom-pcs')
+    expect(uomIdFromCode('PCS', uoms)).toBe('uom-pcs')
+    expect(uomIdFromCode('  vnt  ', uoms)).toBe('uom-pcs')
+  })
+
+  it('matches by id as well', () => {
+    expect(uomIdFromCode('uom-pcs', uoms)).toBe('uom-pcs')
+  })
+
+  it('returns null for unknown code', () => {
+    expect(uomIdFromCode('parsec', uoms)).toBeNull()
+  })
+
+  it('returns null when code matches multiple units', () => {
+    const dup: Uom[] = [
+      {
+        id: 'uom-a',
+        code: { ru: 'dup', en: 'dup', lt: '' },
+        name: { ru: '', en: '', lt: '' },
+        category: 'quantity',
+      },
+      {
+        id: 'uom-b',
+        code: { ru: 'dup', en: '', lt: '' },
+        name: { ru: '', en: '', lt: '' },
+        category: 'quantity',
+      },
+    ]
+    expect(uomIdFromCode('dup', dup)).toBeNull()
+  })
+})
+
+describe('uomIdFromCode — дописано приёмкой', () => {
+  it('совпадение по code.lt в другом регистре', () => {
+    expect(uomIdFromCode('VNT', uoms)).toBe('uom-pcs')
+  })
+
+  it('пустой код → null, даже если у единицы есть пустой перевод', () => {
+    const partial: Uom[] = [
+      {
+        id: 'uom-x',
+        code: { ru: 'x', en: '', lt: '' },
+        name: { ru: '', en: '', lt: '' },
+        category: 'quantity',
+      },
+    ]
+    expect(uomIdFromCode('   ', partial)).toBeNull()
+    expect(uomIdFromCode('', partial)).toBeNull()
   })
 })
