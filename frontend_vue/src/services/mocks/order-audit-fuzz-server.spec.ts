@@ -22,6 +22,7 @@ import {
 } from './orders'
 import { mockGetClients } from './clients'
 import { allServices } from './services'
+import { STORE as PRODUCTS } from './products'
 import { batchesForProduct, batchById, mockGetMovementsFor } from './warehouse'
 import { findReservations, reservedOn } from './reservations'
 import { calcLine, round2, validateLine } from '@/domain/orderPricing'
@@ -60,8 +61,16 @@ function stockedProducts(): string[] {
   // operation count by thousands, for reasons having nothing to do with the code
   // under test. A fuzzer whose sequence turns on unrelated fixtures cannot be
   // read as a measurement of anything.
+  // Pieces only: every line the walk below adds is written with `unit: 'pcs'`,
+  // and a kilogram product would be refused as `UNIT_NOT_CONVERTIBLE` (task 5в).
+  // The refusals are the rule, not the invariant under test.
   return [...ids]
-    .filter((id) => batchesForProduct(id).reduce((s, b) => s + b.quantityRemaining, 0) > 20)
+    .filter((id) => {
+      const product = PRODUCTS.find((p) => p.id === id)
+      const own = product?.saleUomId ?? product?.warehouseUomId
+      if (own !== 'uom-pcs') return false
+      return batchesForProduct(id).reduce((s, b) => s + b.quantityRemaining, 0) > 20
+    })
     .sort()
 }
 
@@ -302,7 +311,7 @@ describe('the mock server under random operation sequences', () => {
           switch (choice) {
             case 0: {
               const p = products[Math.floor(r() * products.length)]!
-              const q = round2(1 + r() * 8)
+              const q = 1 + Math.floor(r() * 8)
               label = `addItem ${p} q=${q}`
               mockAddOrderItem(id, {
                 productId: p,
@@ -325,7 +334,9 @@ describe('the mock server under random operation sequences', () => {
             case 2:
               if (!item) continue
               label = `qty ${item.id}`
-              mockUpdateOrderItem(id, item.id, { quantity: round2(0.5 + r() * 12) })
+              mockUpdateOrderItem(id, item.id, {
+                quantity: Math.max(1, Math.floor(0.5 + r() * 12)),
+              })
               break
             case 3:
               if (!item) continue

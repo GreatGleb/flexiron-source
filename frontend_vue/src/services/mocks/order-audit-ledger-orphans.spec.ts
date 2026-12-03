@@ -24,6 +24,7 @@ import {
   mockCancelShipment,
 } from './orders'
 import { mockGetClients } from './clients'
+import { STORE as PRODUCTS } from './products'
 import {
   batchesForProduct,
   batchById,
@@ -93,10 +94,23 @@ function orderStillReadable(id: string): boolean {
     return false
   }
 }
+/**
+ * A product the shelf can cover, sold in PIECES.
+ *
+ * Every line this file builds passes `unit: 'pcs'`, so the product behind it has
+ * to be one that unit can express, and the quantities the shortage tests ask for
+ * have to be whole — a fractional piece is refused before it is written (Р5,
+ * `QUANTITY_NOT_WHOLE`), and a kilogram batch under a piece-measured product is
+ * refused as `UNIT_NOT_CONVERTIBLE`. Both of those refusals are the rule working,
+ * not the test failing, so the fixtures are what has to be brought to the truth.
+ */
 function stocked(min: number): string {
   const ids = new Set<string>()
   for (const id of allOrderIds()) for (const i of mockGetOrder(id)!.items) ids.add(i.productId)
   for (const id of ids) {
+    const product = PRODUCTS.find((p) => p.id === id)
+    const own = product?.saleUomId ?? product?.warehouseUomId
+    if (own !== 'uom-pcs') continue
     if (batchesForProduct(id).reduce((s, b) => s + b.quantityRemaining, 0) >= min) return id
   }
   throw new Error('none')
@@ -292,9 +306,12 @@ describe('LAYER 12 — what a delete leaves behind', () => {
     const productId = stocked(10)
     const onShelf = batchesForProduct(productId).reduce((s, b) => s + b.quantityRemaining, 0)
     const order = mockCreateOrder({ clientId: clientId(), documentType: 'local' })
+    // The piece count has to be whole: the point of the line is that it asks for
+    // more than the shelf holds, and the shelf's own figure can be fractional
+    // between shipments — `Math.ceil` keeps the shortage and the unit legal.
     const line = mockAddOrderItem(order.id, {
       productId,
-      quantity: round2(onShelf + 25),
+      quantity: Math.ceil(onShelf + 25),
       unit: 'pcs',
       unitPrice: 100,
     })
@@ -335,7 +352,7 @@ describe('LAYER 12 — what a delete leaves behind', () => {
     const order = mockCreateOrder({ clientId: clientId(), documentType: 'local' })
     mockAddOrderItem(order.id, {
       productId,
-      quantity: round2(onShelf + 25),
+      quantity: Math.ceil(onShelf + 25),
       unit: 'pcs',
       unitPrice: 100,
     })

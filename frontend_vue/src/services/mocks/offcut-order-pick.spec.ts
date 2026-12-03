@@ -23,10 +23,14 @@ import {
   mockReserveOrder,
   mockUpdateOrderItem,
 } from './orders'
-import { splitsWholePiece } from '@/services/orderLines'
+import { measureForProduct, splitsWholePiece } from '@/services/orderLines'
+import { convertibleUnits } from '@/domain/measure'
+import { orderLineUnit } from '@/domain/uom'
 import { mockGetClients } from './clients'
 import { resolveOffcutMaterial } from '@/domain/cutting'
 import { round2 } from '@/domain/orderPricing'
+import { mockGetSettings } from './settings'
+import { STORE as PRODUCTS_STORE } from './products'
 import type { OffcutOffer } from '@/types/warehouse'
 
 /**
@@ -39,13 +43,43 @@ import type { OffcutOffer } from '@/types/warehouse'
 
 const ALL = { page: 1, pageSize: 1000 }
 
-/** Первый товар, у которого вообще есть свободный обрезок. Данные не зашиты. */
+/**
+ * Код единицы строки, если материал куска в ней выразим, иначе `null`.
+ *
+ * Материал куска считается в единице его ПАРТИИ (`resolveOffcutMaterial`), а
+ * строка живёт в единице своего товара. Пока эти единицы совпадали, файл целиком
+ * писал `unit: 'pcs'` и был прав случайно: у большинства сидовых партий материал
+ * оказывался штучным. Товар, у которого партия в килограммах, а мера — только в
+ * штуках (`prod-001`: `whb-001` в `uom-kg`, мера `uom-pcs`), материал в единицу
+ * строки не переводит вовсе, и предлагать его как 2,36 шт нельзя.
+ *
+ * Отбор идёт через `convertibleUnits` — то же правило, что спрашивает сервер
+ * при добавлении строки (`UNIT_NOT_CONVERTIBLE`, задача 5в). Своего списка
+ * единиц здесь не заводится: второй перечень разошёлся бы с первым на первой
+ * правке (Л5).
+ */
+function lineUnitOfPiece(productId: string, batchUomId: string): string | null {
+  const product = PRODUCTS_STORE.find((p) => p.id === productId)
+  if (!product) return null
+  const ownUnitId = product.saleUomId ?? product.warehouseUomId
+  if (!ownUnitId) return null
+  const measure = measureForProduct(product, mockGetSettings().conversions)
+  if (!convertibleUnits(measure, ownUnitId).includes(batchUomId)) return null
+  return orderLineUnit(batchUomId)
+}
+
+/**
+ * Первый товар, у которого есть свободный обрезок И материал куска выразим в
+ * единице строки этого товара. Данные не зашиты.
+ */
 async function firstOffer(): Promise<OffcutOffer> {
   const offcuts = (await mockGetOffcuts({ search: '' }, ALL)).items
   for (const offcut of offcuts) {
     const offers = mockGetOffcutOffers(offcut.productId)
     const found = offers.find((o) => o.id === offcut.id)
-    if (found) return found
+    if (!found) continue
+    if (!lineUnitOfPiece(found.productId, found.batchUomId)) continue
+    return found
   }
   throw new Error('в сидах нет ни одного свободного обрезка — проверять нечего')
 }
@@ -84,6 +118,11 @@ async function wholeOffer(): Promise<OffcutOffer> {
     if (!material.ok) continue
     if (round2(material.material) !== material.material) continue
     if (material.material + TAIL > batch.quantityRemaining) continue
+    // Единица партии обязана быть выразима в единице строки этого товара —
+    // иначе материал куска не превращается в количество строки (см.
+    // `lineUnitOfPiece`). Проверка до создания куска: копия «на удачу»
+    // оставила бы после прогона кусок без строки.
+    if (!lineUnitOfPiece(row.productId, batch.uomId)) continue
     const created = await mockCreateOffcut({
       batchId: shape.batchId,
       offcutType: shape.offcutType,
@@ -110,7 +149,7 @@ async function lineCoveredByPiece() {
   const line = mockAddOrderItem(orderId, {
     productId: offer.productId,
     quantity: offer.material,
-    unit: 'pcs',
+    unit: orderLineUnit(offer.batchUomId),
     unitPrice: 100,
     offcutIds: [offer.id],
   })
@@ -155,7 +194,7 @@ describe('обрезок в строке заказа', () => {
     mockAddOrderItem(orderId, {
       productId: offer.productId,
       quantity: Math.round((offer.material + 5) * 100) / 100,
-      unit: 'pcs',
+      unit: orderLineUnit(offer.batchUomId),
       unitPrice: 100,
       offcutIds: [offer.id],
     })
@@ -175,7 +214,7 @@ describe('обрезок в строке заказа', () => {
     mockAddOrderItem(first, {
       productId: offer.productId,
       quantity,
-      unit: 'pcs',
+      unit: orderLineUnit(offer.batchUomId),
       unitPrice: 100,
       offcutIds: [offer.id],
     })
@@ -186,7 +225,7 @@ describe('обрезок в строке заказа', () => {
       mockAddOrderItem(second, {
         productId: offer.productId,
         quantity,
-        unit: 'pcs',
+        unit: orderLineUnit(offer.batchUomId),
         unitPrice: 100,
         offcutIds: [offer.id],
       })
@@ -204,7 +243,7 @@ describe('обрезок в строке заказа', () => {
     const line = mockAddOrderItem(orderId, {
       productId: offer.productId,
       quantity: Math.round((offer.material + 5) * 100) / 100,
-      unit: 'pcs',
+      unit: orderLineUnit(offer.batchUomId),
       unitPrice: 100,
       offcutIds: [offer.id],
     })
@@ -234,7 +273,7 @@ describe('обрезок в строке заказа', () => {
     const line = mockAddOrderItem(orderId, {
       productId: offer.productId,
       quantity,
-      unit: 'pcs',
+      unit: orderLineUnit(offer.batchUomId),
       unitPrice: 100,
       offcutIds: [offer.id],
     })
@@ -264,7 +303,7 @@ describe('обрезок в строке заказа', () => {
       mockAddOrderItem(orderId, {
         productId: offer.productId,
         quantity: tooSmall,
-        unit: 'pcs',
+        unit: orderLineUnit(offer.batchUomId),
         unitPrice: 100,
         offcutIds: [offer.id],
       }),
@@ -295,7 +334,7 @@ describe('обрезок в строке заказа', () => {
     const line = mockAddOrderItem(orderId, {
       productId: offer.productId,
       quantity,
-      unit: 'pcs',
+      unit: orderLineUnit(offer.batchUomId),
       unitPrice: 100,
       offcutIds: [offer.id],
     })
@@ -433,7 +472,7 @@ describe('отгрузка строки, покрытой обрезком', () 
     const line = mockAddOrderItem(orderId, {
       productId: offer.productId,
       quantity,
-      unit: 'pcs',
+      unit: orderLineUnit(offer.batchUomId),
       unitPrice: 100,
       offcutIds: [offer.id],
     })
@@ -509,7 +548,7 @@ describe('отгрузка строки, покрытой обрезком', () 
     const line = mockAddOrderItem(orderId, {
       productId: offer.productId,
       quantity,
-      unit: 'pcs',
+      unit: orderLineUnit(offer.batchUomId),
       unitPrice: 100,
       offcutIds: [offer.id],
     })
@@ -540,7 +579,7 @@ describe('отгрузка строки, покрытой обрезком', () 
     const line = mockAddOrderItem(orderId, {
       productId: offer.productId,
       quantity,
-      unit: 'pcs',
+      unit: orderLineUnit(offer.batchUomId),
       unitPrice: 100,
       offcutIds: [offer.id],
     })
@@ -616,7 +655,7 @@ describe('возврат строки, покрытой обрезком', () =>
     const line = mockAddOrderItem(orderId, {
       productId: offer.productId,
       quantity,
-      unit: 'pcs',
+      unit: orderLineUnit(offer.batchUomId),
       unitPrice: 100,
       offcutIds: [offer.id],
     })
@@ -665,7 +704,7 @@ describe('правка количества строки, покрытой об�
     const line = mockAddOrderItem(orderId, {
       productId: offer.productId,
       quantity,
-      unit: 'pcs',
+      unit: orderLineUnit(offer.batchUomId),
       unitPrice: 100,
       offcutIds: [offer.id],
     })

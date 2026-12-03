@@ -15,7 +15,9 @@ import {
   mockGetOrders,
 } from './orders'
 import { mockGetClients } from './clients'
+import { STORE as PRODUCTS } from './products'
 import { batchesForProduct } from './warehouse'
+import { orderLineUnit } from '@/domain/uom'
 import {
   type PricingLine,
   calcLine,
@@ -31,7 +33,15 @@ const say = (...p: unknown[]) => log.push(p.map(String).join(' '))
 /** The narration, as an assertion message. */
 const why = (title: string) => `\n=== ${title} ===\n` + log.join('\n') + '\n'
 
-function stocked(min: number): string {
+/**
+ * Товар, который полка покрывает, и который продаётся килограммами или метрами.
+ *
+ * Тест вводит 72,5 — количество, которое штучный товар не примет (Р5: штуки
+ * только целые, `QUANTITY_NOT_WHOLE`), а килограммы и метры принимают свободно.
+ * Единица возвращается вместе с id: строка заказа хранит её код, и второй раз
+ * выводить его из товара в тесте значило бы повторять правило вслепую.
+ */
+function stockedFluid(min: number): { id: string; unit: string } {
   const page = mockGetOrders(
     {
       search: '',
@@ -47,7 +57,12 @@ function stocked(min: number): string {
   const ids = new Set<string>()
   for (const r of page.items) for (const i of mockGetOrder(r.id)!.items) ids.add(i.productId)
   for (const id of ids) {
-    if (batchesForProduct(id).reduce((s, b) => s + b.quantityRemaining, 0) >= min) return id
+    const product = PRODUCTS.find((p) => p.id === id)
+    const own = product?.saleUomId ?? product?.warehouseUomId
+    if (own !== 'uom-kg' && own !== 'uom-m') continue
+    if (batchesForProduct(id).reduce((s, b) => s + b.quantityRemaining, 0) >= min) {
+      return { id, unit: orderLineUnit(own) }
+    }
   }
   throw new Error('none')
 }
@@ -55,7 +70,7 @@ function stocked(min: number): string {
 describe('LAYER 7b', () => {
   it('the price named on a real order reaches the line, the order and the invoice', () => {
     log.length = 0
-    const productId = stocked(80)
+    const { id: productId, unit } = stockedFluid(80)
     const order = mockCreateOrder({
       clientId: mockGetClients()[0]!.id,
       documentType: 'local',
@@ -70,7 +85,7 @@ describe('LAYER 7b', () => {
     const line = mockAddOrderItem(order.id, {
       productId,
       quantity: qty,
-      unit: 'pcs',
+      unit,
       unitPrice: price,
     })
     say(`the cost the warehouse answers : ${line.unitCost} (${line.costSource})`)

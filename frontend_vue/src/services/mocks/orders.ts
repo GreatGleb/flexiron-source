@@ -126,6 +126,7 @@ import {
   notifyWarehouseReady,
   seedQuietly,
 } from './notifications'
+import { convertibleUnits } from '@/domain/measure'
 import { countsAsSale, isActive, isOrderStatus } from '@/domain/orderStatus'
 import { orderLineUnit, uomIdFromOrderLineUnit } from '@/domain/uom'
 import type { AuditSource } from '@/types/audit'
@@ -2157,6 +2158,36 @@ export function mockAddOrderItem(
   if (!fullProduct) throw refuse('CATALOG_PRODUCT_NOT_FOUND')
   let productName = fullProduct.name[CATALOGUE_LANGUAGE]
   if (!productName) productName = data.productId
+
+  // ── The unit the line is written in ──────────────────────────────────────
+  // Two questions, both answered before the first write — §1 rule 6: a refusal
+  // must not leave a line, a shortage record or a bumped version behind it.
+  //
+  // The measure is the product's own snapshot (Р3) and is taken here, ONCE:
+  // it describes the product and does not depend on the unit the caller sent.
+  // The list of convertible units comes from the domain (`convertibleUnits`);
+  // a second list here would be a second copy of the same rule and would part
+  // company with the first on the next edit (Л5). The order line keeps a short
+  // code (`pcs`, `kg`), so the code is turned into a directory id by
+  // `uomIdFromOrderLineUnit` — the one place that convention is written down.
+  const settingsForUnits = mockGetSettings()
+  const unitId = uomIdFromOrderLineUnit(data.unit)
+  if (!settingsForUnits.uoms.some((u) => u.id === unitId)) {
+    throw refuse('UNIT_NOT_IN_CATALOG')
+  }
+  const measure = measureForProduct(fullProduct, settingsForUnits.conversions)
+  // A product is sold in its sale unit, or, with none, in its warehouse unit.
+  const ownUnitId = fullProduct.saleUomId ?? fullProduct.warehouseUomId ?? 'uom-pcs'
+  if (!convertibleUnits(measure, ownUnitId).includes(unitId)) {
+    throw refuse('UNIT_NOT_CONVERTIBLE')
+  }
+  // Р5: pieces are whole only; metres and kilograms are free. Metres that do
+  // not divide by the piece length are a "needs cutting" hint, not a refusal —
+  // that hint is task 8 of the plan, not this one.
+  if (unitId === 'uom-pcs' && !Number.isInteger(data.quantity)) {
+    throw refuse('QUANTITY_NOT_WHOLE')
+  }
+
   // The caller hands over a selling price; cost and margin are what the model
   // actually stores, so the margin is derived to land on that price.
   //
@@ -2196,12 +2227,6 @@ export function mockAddOrderItem(
       ? { marginPercent: data.marginPercent, manualUnitPrice: null }
       : pricingSeedFor(unitCost, data.unitPrice)
 
-  // Мера строки — снимок с товара (Р3), и собирается он ОДНОЙ функцией: страница
-  // создания заказа много позже позовёт ту же самую, а не свою копию (Л5). От
-  // того, что клиент прислал в `unit`, снимок не зависит — он описывает товар, и
-  // две строки одного товара в разных единицах несут одну меру. `null` у товара
-  // без складской единицы — «переводить нечего», а не «поле забыли».
-  const measure = measureForProduct(fullProduct, mockGetSettings().conversions)
   const priceUomId = fullProduct.priceUomId ?? null
   const item = buildItem({
     // A line the warehouse cannot fully cover is costed partly on a guess, and
@@ -4843,6 +4868,9 @@ const ORDERS_REFUSAL_STATUS: Record<string, number> = {
   MANUAL_COST_REASON_REQUIRED: 422,
   ALLOCATIONS_NOT_ACCEPTED: 422,
   ZERO_QUANTITY: 422,
+  UNIT_NOT_IN_CATALOG: 422,
+  UNIT_NOT_CONVERTIBLE: 422,
+  QUANTITY_NOT_WHOLE: 422,
   OFFCUTS_WITH_BATCH: 422,
   OFFCUTS_EXCEED_QUANTITY: 422,
   CORRECTION_REASON_REQUIRED: 422,

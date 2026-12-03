@@ -155,6 +155,94 @@ describe('409 — состояние заказа мешает операции'
   })
 })
 
+describe('422 — единица строки (задача 5в)', () => {
+  it('единицы нет в справочнике единиц настроек: UNIT_NOT_IN_CATALOG, 422', () => {
+    const order = freshOrder()
+    const e = refusalOf(() =>
+      mockAddOrderItem(order.id, {
+        productId: PRODUCT_ID,
+        quantity: 1,
+        unit: 'furlong',
+        unitPrice: 10,
+      }),
+    )
+    expect(e.code).toBe('UNIT_NOT_IN_CATALOG')
+    expect(e.status).toBe(422)
+    expect(e.message).toBe('UNIT_NOT_IN_CATALOG')
+    // Отказ не оставил ни строки, ни записи о дефиците.
+    expect(mockGetOrder(order.id)!.items).toEqual([])
+  })
+
+  it('мера товара в эту единицу не переводит: UNIT_NOT_CONVERTIBLE, 422', () => {
+    // prod-002 продаётся и хранится в штуках; метра в его мере нет вовсе, и
+    // список допустимых единиц спрашивается у convertibleUnits, а не заводится
+    // здесь вторым перечнем.
+    const order = freshOrder()
+    const e = refusalOf(() =>
+      mockAddOrderItem(order.id, {
+        productId: 'prod-002',
+        quantity: 1,
+        unit: 'm',
+        unitPrice: 10,
+      }),
+    )
+    expect(e.code).toBe('UNIT_NOT_CONVERTIBLE')
+    expect(e.status).toBe(422)
+    expect(e.message).toBe('UNIT_NOT_CONVERTIBLE')
+    expect(mockGetOrder(order.id)!.items).toEqual([])
+  })
+
+  it('дробные штуки: QUANTITY_NOT_WHOLE, 422', () => {
+    const order = freshOrder()
+    const e = refusalOf(() =>
+      mockAddOrderItem(order.id, {
+        productId: 'prod-002',
+        quantity: 1.5,
+        unit: 'pcs',
+        unitPrice: 10,
+      }),
+    )
+    expect(e.code).toBe('QUANTITY_NOT_WHOLE')
+    expect(e.status).toBe(422)
+    expect(e.message).toBe('QUANTITY_NOT_WHOLE')
+    expect(mockGetOrder(order.id)!.items).toEqual([])
+  })
+
+  it('дробные килограммы и метры принимаются', () => {
+    // Р5: штуки — целые, килограммы и метры — свободно. prod-031 хранится и
+    // продаётся в килограммах, prod-021 — в метрах.
+    const order = freshOrder()
+    const kilos = mockAddOrderItem(order.id, {
+      productId: 'prod-031',
+      quantity: 2.5,
+      unit: 'kg',
+      unitPrice: 10,
+    })
+    expect(kilos.quantity).toBe(2.5)
+    const metres = mockAddOrderItem(order.id, {
+      productId: 'prod-021',
+      quantity: 2.5,
+      unit: 'm',
+      unitPrice: 10,
+    })
+    expect(metres.quantity).toBe(2.5)
+  })
+
+  it('метры, не кратные длине хлыста, строку не отказывают (Р5)', () => {
+    // prod-021: хлыст 6 м, ввод 7 м — рез потребуется, но это подсказка, а не
+    // отказ. Задача 8 рисует подсказку, здесь проверяется, что отказ её не
+    // подменяет.
+    const order = freshOrder()
+    const item = mockAddOrderItem(order.id, {
+      productId: 'prod-021',
+      quantity: 7,
+      unit: 'm',
+      unitPrice: 10,
+    })
+    expect(item.quantity).toBe(7)
+  })
+})
+
 describe('422 — негодный вход', () => {
   it('неизвестный ключ сортировки: UNKNOWN_SORT_KEY, 422', () => {
     const e = refusalOf(() =>

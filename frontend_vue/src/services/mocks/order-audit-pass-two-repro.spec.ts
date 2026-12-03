@@ -19,7 +19,13 @@ import {
 } from './orders'
 import { mockGetClients } from './clients'
 import { allServices } from './services'
+import { STORE as PRODUCTS } from './products'
+import { mockGetSettings } from './settings'
 import { batchesForProduct } from './warehouse'
+import { reservedOn } from './reservations'
+import { measureForProduct } from '@/services/orderLines'
+import { convertibleUnits } from '@/domain/measure'
+import { orderLineUnit } from '@/domain/uom'
 import { calcLine, round2 } from '@/domain/orderPricing'
 import { toPricingLine } from '@/services/orderLines'
 import type { Order } from '@/types/order'
@@ -120,30 +126,77 @@ describe('FINDING 2 — the freeze does not cover a service quantity', () => {
 
 describe('FINDING 3 — growing a line hands out the same batch twice', () => {
   it('understates the cost and claims warehouse provenance for a guess', () => {
+    // Two batches at two prices, and a unit the product's own measure can express
+    // (`UNIT_NOT_CONVERTIBLE`, task 5в). A piece count has to start whole, so a
+    // piece-measured batch with a fractional remainder is skipped: the line is
+    // "the oldest batch, then a hundred more", and half a piece is not a batch.
+    /** Свободное на партии — `quantityRemaining` минус чужие удержания. Считается
+     *  здесь, в самой спеке: ожидание обязано быть независимым от того, что мок
+     *  положит в раскладку. */
+    const freeOn = (b: { id: string; quantityRemaining: number }) =>
+      round2(b.quantityRemaining - reservedOn(b.id))
+
     let target: string | null = null
+    let wanted = 0
     for (const id of allProductIds()) {
-      const bs = batchesForProduct(id).filter((b) => b.quantityRemaining > 0)
-      if (bs.length >= 2 && new Set(bs.map((b) => b.unitPrice)).size >= 2) {
-        target = id
-        break
-      }
+      // `batchesForProduct` уже сортирует по `receivedAt` — тот же порядок, в
+      // котором их берёт FIFO.
+      const positive = batchesForProduct(id).filter((b) => b.quantityRemaining > 0)
+      if (positive.length < 2 || new Set(positive.map((b) => b.unitPrice)).size < 2) continue
+      const product = PRODUCTS.find((p) => p.id === id)
+      const own = product?.saleUomId ?? product?.warehouseUomId
+      if (!product || !own) continue
+      const oldest = positive[0]!
+      const measure = measureForProduct(product, mockGetSettings().conversions)
+      if (!convertibleUnits(measure, own).includes(oldest.uomId)) continue
+      if (orderLineUnit(oldest.uomId) === 'pcs' && !Number.isInteger(oldest.quantityRemaining))
+        continue
+      // Полное покрытие свободными остатками — условие независимого ожидания: при
+      // нехватке стоимость строки считается от оценки недостачи, и «сумма партий»
+      // перестала бы быть верной. И рост обязан дойти до второй партии, иначе
+      // блендинга в случае нет вовсе.
+      const want = round2(oldest.quantityRemaining + 100)
+      const free = round2(positive.reduce((sum, b) => round2(sum + freeOn(b)), 0))
+      if (free < want) continue
+      if (freeOn(positive[1]!) <= 0) continue
+      target = id
+      wanted = want
+      break
     }
+    expect(
+      target,
+      'the stand: no product with two priced batches and enough free shelf',
+    ).not.toBeNull()
     if (!target) return
-    const batches = batchesForProduct(target)
-      .filter((b) => b.quantityRemaining > 0)
-      .sort((x, y) => x.receivedAt.localeCompare(y.receivedAt))
-    const first = batches[0]!
-    const second = batches[1]!
+    const positive = batchesForProduct(target).filter((b) => b.quantityRemaining > 0)
+    const first = positive[0]!
+    const second = positive[1]!
+
+    // Ожидание собирается из САМИХ ПАРТИЙ, а не из раскладки, которую положит мок:
+    // линия занимает префикс свободных остатков в порядке FIFO, и её стоимость —
+    // сумма «взято × цена партии» по этому префиксу.
+    let left = wanted
+    let expectedCost = 0
+    let expectedQuantity = 0
+    for (const batch of batchesForProduct(target)) {
+      if (left <= 0) break
+      const take = round2(Math.min(freeOn(batch), left))
+      if (take <= 0) continue
+      expectedCost = round2(expectedCost + take * (batch.unitPrice ?? 0))
+      expectedQuantity = round2(expectedQuantity + take)
+      left = round2(left - take)
+    }
+    expect(expectedQuantity, 'the stand: the shelves really cover the line').toBe(wanted)
 
     const order = fresh()
     const line = mockAddOrderItem(order.id, {
       productId: target,
       quantity: first.quantityRemaining,
-      unit: 'pcs',
+      unit: orderLineUnit(first.uomId),
       unitPrice: 9999,
     })
     const grown = mockUpdateOrderItem(order.id, line.id, {
-      quantity: round2(first.quantityRemaining + 100),
+      quantity: wanted,
     })
 
     const takenFromFirst = grown.allocations
@@ -152,10 +205,21 @@ describe('FINDING 3 — growing a line hands out the same batch twice', () => {
     expect(takenFromFirst, 'the breakdown may not exceed the batch').toBeLessThanOrEqual(
       first.quantityRemaining,
     )
+    // The money the line carries has to be the money of the batches it stands on,
+    // and that money is counted HERE, from the batches themselves — not read back
+    // off the breakdown the mock has just written. `unitCost` is `spent / covered`
+    // over those very allocations, so comparing the two would only say the
+    // division undid the multiplication and would pin no money at all.
     expect(
       mockGetOrder(order.id)!.totalCost,
-      'cost must be the real FIFO cost across both batches',
-    ).toBe(round2(first.quantityRemaining * first.unitPrice! + 100 * second.unitPrice!))
+      `cost must be the real FIFO cost across both batches (${expectedQuantity} units of ${wanted})`,
+    ).toBe(expectedCost)
+    // And the growth really did reach a second batch, or the case above proves
+    // nothing about blending.
+    expect(
+      grown.allocations.filter((a) => a.batchId === second.id).length,
+      'the grown line draws on the second batch',
+    ).toBeGreaterThan(0)
   })
 })
 

@@ -30,6 +30,8 @@ import {
 import { STORE as PRODUCTS_STORE } from './products'
 import { mockGetSettings } from './settings'
 import { round2 } from '@/domain/orderPricing'
+import { measureForProduct } from '@/services/orderLines'
+import { convertibleUnits } from '@/domain/measure'
 import { orderLineUnit } from '@/domain/uom'
 import type { BatchCreatePayload } from '@/types/warehouse'
 
@@ -58,7 +60,15 @@ const USD = mockGetSettings().currencies.find((c) => c.code === 'USD')!.id
 const allBatches = async (): Promise<Awaited<ReturnType<typeof mockGetBatches>>['items']> =>
   (await mockGetBatches({ search: '' }, { page: 1, pageSize: 10000 })).items
 
-/** A product an order already draws on, with stock on the shelf. */
+/**
+ * A product an order already draws on, with stock on the shelf — and one whose
+ * batches are in a unit its own measure can express.
+ *
+ * The line below asks for 120 OF THE BATCH'S UNIT, so the unit has to be one the
+ * product's measure converts into; a batch in kilograms under a product measured
+ * only in pieces would be refused (`UNIT_NOT_CONVERTIBLE`, task 5в), and the test
+ * would then be measuring the refusal rather than the currency.
+ */
 function productWithBatches(min = 1): string {
   const page = mockGetOrders(
     {
@@ -75,7 +85,14 @@ function productWithBatches(min = 1): string {
   const ids = new Set<string>()
   for (const r of page.items) for (const i of mockGetOrder(r.id)!.items) ids.add(i.productId)
   for (const id of ids) {
-    if (batchesForProduct(id).filter((b) => b.quantityRemaining > 0).length >= min) return id
+    const live = batchesForProduct(id).filter((b) => b.quantityRemaining > 0)
+    if (live.length < min) continue
+    const product = PRODUCTS_STORE.find((p) => p.id === id)
+    const own = product?.saleUomId ?? product?.warehouseUomId
+    if (!product || !own) continue
+    const measure = measureForProduct(product, mockGetSettings().conversions)
+    if (!convertibleUnits(measure, own).includes(live[0]!.uomId)) continue
+    return id
   }
   throw new Error('none')
 }
@@ -285,10 +302,15 @@ describe('FINDING 24 — the warehouse layer is one currency', () => {
     // The same money, seen from the order side: FIFO walks the same batches.
     const productId = productWithBatches(1)
     const order = mockCreateOrder({ clientId: mockGetClients()[0]!.id, documentType: 'local' })
+    // The first batch WITH STOCK — an emptied one says nothing about the shelf,
+    // and the measure check above was made against this same one.
+    const shelfUnit = orderLineUnit(
+      batchesForProduct(productId).find((b) => b.quantityRemaining > 0)!.uomId,
+    )
     const line = mockAddOrderItem(order.id, {
       productId,
       quantity: 120,
-      unit: orderLineUnit(batchesForProduct(productId)[0]!.uomId),
+      unit: shelfUnit,
       unitPrice: 400,
     })
     const ord = mockGetOrder(order.id)!

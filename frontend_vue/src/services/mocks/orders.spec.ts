@@ -584,7 +584,7 @@ describe('allocating a manual total', () => {
     mockAddOrderItem(created.id, {
       productId: 'prod-002',
       quantity: 7,
-      unit: 'm',
+      unit: 'pcs',
       unitPrice: 100,
     })
     mockCreateShipment(created.id, { lines: [{ lineId: shippedLine.id, quantity: 3 }] })
@@ -838,7 +838,7 @@ describe('payments', () => {
     mockAddOrderItem(created.id, {
       productId: 'prod-002',
       quantity: 10,
-      unit: 'm',
+      unit: 'pcs',
       unitPrice: 100,
     })
     const grown = mockGetOrder(created.id)!
@@ -935,10 +935,14 @@ describe('invoices', () => {
     // the four-decimal display value, this invoice came to 39 999,97 against an
     // order of exactly 40 000,00 — the one thing an invoice may never do.
     const created = freshOrder()
+    // 396,1 — дробное количество, и оно законно только там, где мера товара
+    // это позволяет: prod-009 хранится и продаётся в килограммах. Штуки у
+    // prod-001 дробными быть не могут (Р5), и это место, где спека прежде
+    // клала 396,1 шт.
     const item = mockAddOrderItem(created.id, {
-      productId: 'prod-001',
+      productId: 'prod-009',
       quantity: 396.1,
-      unit: 'pcs',
+      unit: 'kg',
       unitPrice: 120.5,
     })
     mockAllocateOrderTotal(created.id, 40000)
@@ -1126,7 +1130,7 @@ describe('removing a line', () => {
     const drop = mockAddOrderItem(created.id, {
       productId: 'prod-002',
       quantity: 3,
-      unit: 'm',
+      unit: 'pcs',
       unitPrice: 100,
     })
     // A negotiated price on the line that stays.
@@ -1312,7 +1316,7 @@ describe('details that only show up on real data', () => {
     mockAddOrderItem(created.id, {
       productId: 'prod-007',
       quantity: 500,
-      unit: 'kg',
+      unit: 'pcs',
       unitPrice: 1,
     })
     // Shipping the single 1000 EUR piece is half the money, but 1 of 501 "units".
@@ -2899,15 +2903,46 @@ describe('taking a manual cost back off', () => {
 
   it('divides by the real quantity, even when the line is a fraction of a unit', () => {
     // Guarding the divisor with Math.max(…, 1) halved the cost here.
-    const { orderId, lineId } = lineWithBatches(
-      [{ batchId: 'whb-001', quantity: 0.5, unitCost: 80 }],
-      0.5,
-    )
-    mockUpdateOrderItem(orderId, lineId, {
+    //
+    // Дробная строка законна только там, где мера товара это позволяет (Р5):
+    // штуки — целые, килограммы и метры — нет. Поэтому товар здесь prod-009
+    // (склад и продажа в кг) с партией whb-003 в килограммах, а не prod-001,
+    // у которого 0,5 штуки — не количество строки.
+    //
+    // Свободной оставлена РОВНО эта партия. Остальные партии того же товара
+    // пришлось временно опустошить: FIFO берёт металл от старейшей по дате
+    // прихода, а у prod-009 старейшая — whb-005, а не whb-003. Без этого тест
+    // утверждал бы раскладку из одной партии, которой заказ не получит.
+    const created = freshOrder()
+    const otherShelves = batchesForProduct('prod-009')
+      .filter((b) => b.id !== 'whb-003')
+      .map((b) => {
+        const stashed = { unitPrice: b.unitPrice, quantityRemaining: b.quantityRemaining }
+        b.quantityRemaining = round2(mockReservedQuantity(b.id))
+        return () => Object.assign(b, stashed)
+      })
+    const shelf = shelve('whb-003', 0.5, 80)
+    let item
+    try {
+      item = mockAddOrderItem(created.id, {
+        productId: 'prod-009',
+        quantity: 0.5,
+        unit: 'kg',
+        unitPrice: 500,
+      })
+    } finally {
+      shelf()
+      for (const restore of otherShelves) restore()
+    }
+    expect(item.allocations.map((a) => [a.batchId, a.quantity, a.unitCost])).toEqual([
+      ['whb-003', 0.5, 80],
+    ])
+
+    mockUpdateOrderItem(created.id, item.id, {
       manualUnitCost: 500,
       manualCostReason: 'Supplier invoice',
     })
-    const restored = mockUpdateOrderItem(orderId, lineId, { manualUnitCost: null })
+    const restored = mockUpdateOrderItem(created.id, item.id, { manualUnitCost: null })
     expect(restored.unitCost).toBe(80)
   })
 

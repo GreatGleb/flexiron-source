@@ -18,6 +18,11 @@ import { mockGetClients } from './clients'
 import { allServices } from './services'
 import { batchesForProduct, batchById } from './warehouse'
 import { reservedOn } from './reservations'
+import { STORE as PRODUCTS } from './products'
+import { mockGetSettings } from './settings'
+import { measureForProduct } from '@/services/orderLines'
+import { convertibleUnits } from '@/domain/measure'
+import { orderLineUnit } from '@/domain/uom'
 import { round2 } from '@/domain/orderPricing'
 import type { Order } from '@/types/order'
 
@@ -44,12 +49,22 @@ function allProductIds(): string[] {
 
 describe('FINDING 6 — the write-off and the hold pick different batches', () => {
   it('never promises more of a batch than the shelf holds', () => {
+    // The product has to be one whose measure can express its own batch unit —
+    // a kilogram batch under a piece-measured product is refused before anything
+    // is written (`UNIT_NOT_CONVERTIBLE`, task 5в), and the finding under test is
+    // about holds and write-offs, not about the unit rule.
     let target: string | null = null
     for (const id of allProductIds()) {
-      if (batchesForProduct(id).filter((b) => b.quantityRemaining > 2).length >= 2) {
-        target = id
-        break
-      }
+      const live = batchesForProduct(id).filter((b) => b.quantityRemaining > 2)
+      if (live.length < 2) continue
+      const product = PRODUCTS.find((p) => p.id === id)
+      const own = product?.saleUomId ?? product?.warehouseUomId
+      if (!product || !own) continue
+      const oldestOf = [...live].sort((x, y) => x.receivedAt.localeCompare(y.receivedAt))[0]!
+      const measure = measureForProduct(product, mockGetSettings().conversions)
+      if (!convertibleUnits(measure, own).includes(oldestOf.uomId)) continue
+      target = id
+      break
     }
     if (!target) return
     const batches = batchesForProduct(target)
@@ -57,12 +72,17 @@ describe('FINDING 6 — the write-off and the hold pick different batches', () =
       .sort((x, y) => x.receivedAt.localeCompare(y.receivedAt))
     const oldest = batches[0]!
 
-    // One line spanning two batches, fully reserved.
+    // One line spanning two batches, fully reserved. The unit is the batch's own,
+    // and a piece count stays whole (Р5).
+    const unit = orderLineUnit(oldest.uomId)
     const order = fresh()
     const line = mockAddOrderItem(order.id, {
       productId: target,
-      quantity: round2(oldest.quantityRemaining + 2),
-      unit: 'pcs',
+      quantity:
+        unit === 'pcs'
+          ? Math.ceil(oldest.quantityRemaining + 2)
+          : round2(oldest.quantityRemaining + 2),
+      unit,
       unitPrice: 100,
     })
     mockReserveOrder(order.id)

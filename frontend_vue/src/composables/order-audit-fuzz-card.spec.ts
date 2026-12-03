@@ -81,6 +81,7 @@ import {
 } from '@/services/mocks/orders'
 import { mockGetClients } from '@/services/mocks/clients'
 import { allServices } from '@/services/mocks/services'
+import { STORE as PRODUCTS } from '@/services/mocks/products'
 import { batchesForProduct } from '@/services/mocks/warehouse'
 import { calcLine, round2 } from '@/domain/orderPricing'
 import { toPricingLine } from '@/services/orderLines'
@@ -110,9 +111,15 @@ function productIds(): string[] {
   )
   const ids = new Set<string>()
   for (const r of page.items) for (const i of mockGetOrder(r.id)!.items) ids.add(i.productId)
-  return [...ids].filter(
-    (id) => batchesForProduct(id).reduce((s, b) => s + b.quantityRemaining, 0) > 10,
-  )
+  // Pieces only: the card below adds every line with `unit: 'pcs'`, and a
+  // product measured in kilograms would be refused as `UNIT_NOT_CONVERTIBLE`
+  // (task 5в) before the fuzzer got anywhere near the money it is about.
+  return [...ids].filter((id) => {
+    const product = PRODUCTS.find((p) => p.id === id)
+    const own = product?.saleUomId ?? product?.warehouseUomId
+    if (own !== 'uom-pcs') return false
+    return batchesForProduct(id).reduce((s, b) => s + b.quantityRemaining, 0) > 10
+  })
 }
 function netOf(o: Order): number {
   return [...o.items, ...o.services].reduce(
@@ -145,13 +152,13 @@ async function fuzz(opts: { resetPrice: boolean }): Promise<string[]> {
     // Two saved lines and a service to start from.
     mockAddOrderItem(seeded.id, {
       productId: products[Math.floor(r() * products.length)]!,
-      quantity: round2(1 + r() * 5),
+      quantity: 1 + Math.floor(r() * 5),
       unit: 'pcs',
       unitPrice: round2(10 + r() * 300),
     })
     mockAddOrderItem(seeded.id, {
       productId: products[Math.floor(r() * products.length)]!,
-      quantity: round2(1 + r() * 5),
+      quantity: 1 + Math.floor(r() * 5),
       unit: 'pcs',
       unitPrice: round2(10 + r() * 300),
     })
@@ -182,7 +189,10 @@ async function fuzz(opts: { resetPrice: boolean }): Promise<string[]> {
         case 1:
           if (!item) break
           trail.push(`qty ${item.id}`)
-          card.editLine(item.id, 'item', { field: 'quantity', value: round2(0.5 + r() * 9) })
+          card.editLine(item.id, 'item', {
+            field: 'quantity',
+            value: Math.max(1, Math.floor(0.5 + r() * 9)),
+          })
           break
         case 2:
           if (!item) break
@@ -211,7 +221,7 @@ async function fuzz(opts: { resetPrice: boolean }): Promise<string[]> {
             {
               productId: p,
               productName: p,
-              quantity: round2(1 + r() * 4),
+              quantity: 1 + Math.floor(r() * 4),
               unit: 'pcs',
               unitPrice: round2(10 + r() * 200),
             },
@@ -245,7 +255,7 @@ async function fuzz(opts: { resetPrice: boolean }): Promise<string[]> {
             {
               productId: p,
               productName: p,
-              quantity: round2(1 + r() * 3),
+              quantity: 1 + Math.floor(r() * 3),
               unit: 'pcs',
               unitPrice: round2(10 + r() * 200),
             },
