@@ -76,7 +76,7 @@ class SupervisorTest(unittest.TestCase):
     git = _pilot.PilotTest.git
 
     def run_supervisor(self, queues, batches=3, budget=10_000_000, mode="", parallel=1,
-                       idle_limit=None, finish=None, env=None):
+                       idle_limit=None, finish=None, env=None, extra=()):
         self.queues.write_text(json.dumps(queues))
         command = [sys.executable, str(SUPERVISOR), "--workspace", str(self.root),
                    "--routing", str(self.routing), "--operator-prompt", str(self.prompt),
@@ -87,6 +87,7 @@ class SupervisorTest(unittest.TestCase):
             command += ["--idle-limit", str(idle_limit)]
         if finish is not None:
             command += ["--finish-minutes", str(finish)]
+        command += list(extra)
         return subprocess.run(command, env={**self.env, "NIGHT_TEST_QUEUES": str(self.queues),
                                             "NIGHT_TEST_MODE": mode, "NIGHT_EARLY_POLL_SECONDS": "0.2",
                                             **(env or {})},
@@ -167,6 +168,33 @@ class SupervisorTest(unittest.TestCase):
         second = self.operator_prompt(2)
         self.assertIn("ЗАБРАКОВАНО ядром этой ночью", second)
         self.assertIn(f"- alpha ({blocked[0]['phase']}): {blocked[0]['reason'].strip()[:300]}", second)
+
+    def fake_gate(self, body):
+        gate = self.base / "gate.py"
+        gate.write_text("import sys, pathlib\n" + body)
+        return ["--gate", str(gate)]
+
+    def test_gate_decision_is_recorded_for_the_batch(self):
+        """Привратник пропустил порцию — его слово попадает в отчёт ночи рядом с порцией."""
+        gate = self.fake_gate("print('автор claude; запас 5%')\n")
+        result = self.run_supervisor([queue_json("alpha")], batches=1, extra=gate)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.report()["batches"][0]["gate"], "автор claude; запас 5%")
+
+    def test_gate_refusal_ends_the_night_before_the_operator(self):
+        gate = self.fake_gate("print('лимит не даёт начать порцию'); sys.exit(3)\n")
+        result = self.run_supervisor([queue_json("alpha")], batches=3, extra=gate)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = self.report()
+        self.assertEqual(report["stopped"], "привратник: лимит не даёт начать порцию")
+        self.assertEqual(report["batches"], [])
+        self.assertFalse(list(self.out.glob("operator-*")))
+
+    def test_broken_gate_ends_the_night(self):
+        """Сбой привратника — не повод тратить лимит без присмотра."""
+        gate = self.fake_gate("raise RuntimeError('нет счётчика')\n")
+        result = self.run_supervisor([queue_json("alpha")], batches=3, extra=gate)
+        self.assertTrue(self.report()["stopped"].startswith("привратник упал (1)"), self.report()["stopped"])
 
     def test_three_batches_without_accepted_tasks_stop_the_night(self):
         result = self.run_supervisor([queue_json("alpha")], batches=9, mode="no-edit")

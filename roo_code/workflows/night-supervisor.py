@@ -229,7 +229,24 @@ def discard_operator(out_dir, index):
 # Параметры ночи, которые продолжение берёт из `night.json`, а не из командной строки:
 # сторож поднимает ночь, не зная, с какими флагами её запускал владелец.
 NIGHT_PARAMS = ("workspace", "routing", "operator_prompt", "token_budget", "operator_model",
-                "operator_binary", "max_tasks", "parallel", "max_batches", "idle_limit", "finish_minutes")
+                "operator_binary", "max_tasks", "parallel", "max_batches", "idle_limit", "finish_minutes",
+                "gate")
+PATH_PARAMS = ("workspace", "routing", "operator_prompt", "gate")
+
+
+def pass_gate(gate, out, routing, index, minutes_left):
+    """Привратник порции: решает, кто пишет следующую порцию, и вправе подождать.
+
+    Скрипт сам переписывает файл маршрутизации (ядро читает его заново на каждую порцию)
+    и возвращает: 0 — порцию начинать, 3 — ночь кончать (причина в последней строке
+    stdout), иное — сбой. Сбой привратника ночь ЗАКАНЧИВАЕТ: он стережёт лимит владельца,
+    и порция без него может съесть то, что владелец оставил себе.
+    """
+    result = subprocess.run([sys.executable, str(gate), "--out", str(out), "--routing", str(routing),
+                             "--batch", str(index), "--minutes-left", f"{minutes_left:.1f}"],
+                            capture_output=True, text=True)
+    lines = result.stdout.strip().splitlines()
+    return result.returncode, (lines[-1] if lines else result.stderr.strip()[-400:])
 
 
 def number(path):
@@ -290,6 +307,9 @@ def main():
     parser.add_argument("--finish-minutes", type=float, default=0,
                         help="Запас после срока начатым задачам на доделку: срок ночи — последний "
                              "момент, когда задача НАЧИНАЕТСЯ, а не когда её обрывают")
+    parser.add_argument("--gate", type=Path,
+                        help="Скрипт-привратник перед каждой порцией: выбирает маршрутизацию по "
+                             "лимиту и может ждать (см. pass_gate)")
     parser.add_argument("--resume", action="store_true",
                         help="Продолжить ночь в --out: параметры и срок — из её night.json")
     parser.add_argument("--retry-review", type=Path,
@@ -301,7 +321,7 @@ def main():
         for key in NIGHT_PARAMS:
             # Ночь, начатая до появления параметра, его не хранит — тогда умолчание.
             value = night[key] if key in night else getattr(args, key)
-            setattr(args, key, Path(value) if key in ("workspace", "routing", "operator_prompt") else value)
+            setattr(args, key, Path(value) if key in PATH_PARAMS and value else value)
         # Срок ночи — тот, что назначил владелец при старте: продолжение его не продлевает.
         deadline_wall = night["deadline"]
         resumes = night.get("resumes", 0) + 1
@@ -415,15 +435,29 @@ def main():
             stop_early()
             return finish(f"потолок токенов исчерпан: {spent} из {args.token_budget}")
 
+        if args.gate:
+            code, said = pass_gate(args.gate, args.out, args.routing, index, minutes_left)
+            if code == 3:
+                stop_early()
+                return finish(f"привратник: {said}")
+            if code:
+                stop_early()
+                return finish(f"привратник упал ({code}): {said}")
+            operator_note = {**operator_note, "gate": said}
+            minutes_left = (deadline - time.monotonic()) / 60
+            if minutes_left <= 10:
+                stop_early()
+                return finish("время вышло")
+
         ready = None
         if early:
             ready, why = early.take(last_state, done_ids)
             early = None
             if ready:
-                operator_note = {"operator": "заранее"}
+                operator_note = {**operator_note, "operator": "заранее"}
             else:
                 discard_operator(args.out, index)
-                operator_note = {"operator": f"после порции: {why}"}
+                operator_note = {**operator_note, "operator": f"после порции: {why}"}
                 spent = measure(args.out)
         try:
             queue_path, queue, operator_spent = ready or call_operator(

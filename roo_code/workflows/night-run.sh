@@ -57,6 +57,16 @@ fi
 git -C "$repo" switch -c "auto/night-$stamp"
 mkdir -p "$out"
 echo "$peak" > "$out/deepseek-peak"
+# План расхода лимита Claude по фазам ночи (night-budget-gate.py). С ним перед каждой
+# порцией привратник выбирает автора и переписывает файл маршрутизации — поэтому
+# маршрутизация такой ночи должна быть её собственной копией, а не общим файлом.
+gate=()
+if [ -n "${FLEXIRON_BUDGET_PLAN:-}" ]; then
+    cp "$FLEXIRON_BUDGET_PLAN" "$out/budget-plan.json"
+    cp "$routing" "$out/routing.json"
+    routing="$out/routing.json"
+    gate=(--gate "$repo/roo_code/workflows/night-budget-gate.py")
+fi
 
 status=0
 python3 "$repo/roo_code/workflows/night-supervisor.py" \
@@ -69,7 +79,7 @@ python3 "$repo/roo_code/workflows/night-supervisor.py" \
     --parallel "${FLEXIRON_PARALLEL:-4}" \
     --max-batches "${FLEXIRON_MAX_BATCHES:-8}" \
     --idle-limit "${FLEXIRON_IDLE_LIMIT:-3}" \
-    --finish-minutes "${FLEXIRON_FINISH:-120}" || status=$?
+    --finish-minutes "${FLEXIRON_FINISH:-120}" "${gate[@]}" || status=$?
 
 # Сводка пишется при любом исходе: оборванную ночь утром тоже надо читать.
 python3 "$repo/roo_code/workflows/night-report.py" --out "$out" --repo "$repo" \
