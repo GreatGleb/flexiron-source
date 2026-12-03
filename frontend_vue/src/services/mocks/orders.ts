@@ -61,10 +61,12 @@ import {
 } from '@/domain/receivable'
 import {
   baseCurrencyOf,
+  batchQuantityInLineUnit,
   buildOrderItem as buildItem,
   buildOrderService as buildService,
   claimsInBatchUnits,
   fifoShareInLineUnit,
+  lineQuantityInBatchUnit,
   stockInLineUnit,
   toPricingLine,
   applyPricing,
@@ -1809,11 +1811,23 @@ function unshippedLines(order: StoreOrder): Array<{ lineId: string; quantity: nu
  * The tolerance is there because both sides are sums of rounded quantities: a
  * hold of 3.33 + 3.33 + 3.34 against a line of 10 must count as covered, and
  * bare `>=` on binary floats occasionally says it is not.
+ *
+ * Р4: хват живёт в единице ПАРТИИ, а `line.quantity` — в единице СТРОКИ, и
+ * сравнивать их напрямую нельзя. Переводится хват, и переводится снимком меры
+ * ТОЙ ЖЕ строки заказа: у двух строк одного товара единицы вправе быть разными.
+ * Строки в `order.items` нет — переводить нечем, и сравнение остаётся прежним;
+ * `unshippedLines` строит список из тех же `order.items`, так что этот случай
+ * недостижим, а не выбран.
  */
 function fullyReserved(order: StoreOrder): boolean {
   const lines = unshippedLines(order)
   if (lines.length === 0) return false
-  return lines.every((line) => reservedForLine(order.id, line.lineId) >= line.quantity - 0.005)
+  return lines.every((line) => {
+    const item = order.items.find((i) => i.id === line.lineId)
+    const held = reservedForLine(order.id, line.lineId)
+    const heldInLineUnit = item ? batchQuantityInLineUnit(held, item) : held
+    return heldInLineUnit >= line.quantity - 0.005
+  })
 }
 
 export function mockPlanStatusTransition(
@@ -3284,9 +3298,17 @@ function syncShortages(order: StoreOrder, productId: string): void {
  * everyone, because a reservation is only ever seen through what it subtracts.
  */
 function trimHoldToLine(orderId: string, item: OrderItem): void {
+  // Р4: долг строки — в единице СТРОКИ, хват — в единице ПАРТИИ. Сравниваются
+  // они в единице строки (туда переводится хват), а излишек уходит обратно в
+  // единицу партии — `releaseFromLine` списывает его со складских записей.
+  // Обратный перевод НЕ оборачивается в `round2`: у товара, который хранится в
+  // тоннах, излишек в один килограмм — это 0,001 т, и копеечное округление
+  // превратило бы его в ноль, то есть хват остался бы висеть навсегда.
   const owed = round2(item.quantity - item.shippedQuantity)
-  const held = reservedForLine(orderId, item.id)
-  if (held > owed) releaseFromLine(orderId, item.id, round2(held - owed))
+  const held = batchQuantityInLineUnit(reservedForLine(orderId, item.id), item)
+  if (held > owed) {
+    releaseFromLine(orderId, item.id, lineQuantityInBatchUnit(round2(held - owed), item))
+  }
 }
 
 /** One line of a shipment as it would happen, with the batches it would take. */
@@ -4133,8 +4155,19 @@ export function mockReserveOrder(
 
       // What nobody holds yet — including the holds of other lines of this same
       // order, which are separate claims on the same shelf.
-      const free = computeAvailable(batch.quantityRemaining, reservedOn(allocation.batchId))
-      const mine = reservedForLineOnBatch(order.id, item.id, allocation.batchId)
+      //
+      // Р4: обе эти величины — складские, то есть в единице ПАРТИИ, а
+      // `allocation.quantity` и `left` считаны из строки. Решение принимается в
+      // единице СТРОКИ, поэтому переводятся складские числа, а не строчные:
+      // `left` делит этот цикл с веткой обрезков, и перевод его сдвинул бы и её.
+      const free = batchQuantityInLineUnit(
+        computeAvailable(batch.quantityRemaining, reservedOn(allocation.batchId)),
+        item,
+      )
+      const mine = batchQuantityInLineUnit(
+        reservedForLineOnBatch(order.id, item.id, allocation.batchId),
+        item,
+      )
       // Never more than the breakdown says, never more than is left to hold, and
       // never more than the shelf can actually back.
       const quantity = round2(Math.min(round2(allocation.quantity - mine), left, free))
@@ -4146,7 +4179,11 @@ export function mockReserveOrder(
           lineId: item.id,
           batchId: allocation.batchId,
           offcutId: allocation.offcutId,
-          quantity,
+          // Удержание — складской факт (Р4), поэтому на запись количество уходит
+          // в единице ПАРТИИ. Округляет перевод сам (`roundQuantity`, шесть
+          // знаков); `round2` поверх него обнулил бы хват в один килограмм у
+          // товара, который хранится в тоннах.
+          quantity: lineQuantityInBatchUnit(quantity, item),
         }),
       )
       left = round2(left - quantity)

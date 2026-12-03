@@ -10,10 +10,19 @@
  *    to answer "what is available", so the store lives here, where orders and
  *    warehouse can both reach it without importing each other.
  *
+ * Р4: количество удержания выражено в единице ПАРТИИ — это складской факт, а не
+ * количество строки заказа. Отсюда и округление: складское `roundQuantity`
+ * (шесть знаков), а не денежное `round2`. У товара, который хранится в тоннах, а
+ * продаётся в килограммах, хват в один килограмм — это 0,001 т, и `round2`
+ * записывал бы его нулём: удержание просто исчезало бы, а полка выглядела бы
+ * свободной. Перевод через границу делают вызывающие (`batchQuantityInLineUnit`
+ * и `lineQuantityInBatchUnit` в `services/orderLines.ts`); здесь количества уже
+ * складские, и второго правила перевода в этом файле нет.
+ *
  * Model: roo_code/plans/orders/order-pricing-model.md, section 7.
  */
 import type { StockReservation } from '@/types/warehouse'
-import { round2 } from '@/domain/orderPricing'
+import { roundQuantity } from '@/domain/quantity'
 
 const RESERVATIONS: StockReservation[] = []
 
@@ -50,7 +59,7 @@ export function reservedOn(
   options?: { exceptLine?: { orderId: string; lineId: string } },
 ): number {
   const except = options?.exceptLine
-  return round2(
+  return roundQuantity(
     RESERVATIONS.filter(
       (r) =>
         r.batchId === batchId &&
@@ -72,7 +81,7 @@ export function reservedOnOffcut(
   options?: { exceptLine?: { orderId: string; lineId: string } },
 ): number {
   const except = options?.exceptLine
-  return round2(
+  return roundQuantity(
     RESERVATIONS.filter(
       (r) =>
         r.offcutId === offcutId &&
@@ -83,7 +92,7 @@ export function reservedOnOffcut(
 
 /** Сколько этого куска уже держит одна строка. */
 export function reservedForLineOnOffcut(orderId: string, lineId: string, offcutId: string): number {
-  return round2(
+  return roundQuantity(
     RESERVATIONS.filter(
       (r) => r.orderId === orderId && r.lineId === lineId && r.offcutId === offcutId,
     ).reduce((sum, r) => sum + r.quantity, 0),
@@ -92,7 +101,9 @@ export function reservedForLineOnOffcut(orderId: string, lineId: string, offcutI
 
 /** Total held by one line, across every batch it draws from. */
 export function reservedForLine(orderId: string, lineId: string): number {
-  return round2(findReservations({ orderId, lineId }).reduce((sum, r) => sum + r.quantity, 0))
+  return roundQuantity(
+    findReservations({ orderId, lineId }).reduce((sum, r) => sum + r.quantity, 0),
+  )
 }
 
 export function addReservation(reservation: StockReservation): void {
@@ -105,7 +116,7 @@ export function reservedForLineOnBatch(
   lineId: string,
   batchId: string | null,
 ): number {
-  return round2(
+  return roundQuantity(
     RESERVATIONS.filter(
       (r) => r.orderId === orderId && r.lineId === lineId && r.batchId === batchId,
     ).reduce((sum, r) => sum + r.quantity, 0),
@@ -137,7 +148,7 @@ export function holdOnBatch(hold: {
       r.offcutId === hold.offcutId,
   )
   if (existing) {
-    existing.quantity = round2(existing.quantity + hold.quantity)
+    existing.quantity = roundQuantity(existing.quantity + hold.quantity)
     return existing
   }
   const reservation: StockReservation = {
@@ -146,7 +157,7 @@ export function holdOnBatch(hold: {
     offcutId: hold.offcutId,
     orderId: hold.orderId,
     lineId: hold.lineId,
-    quantity: round2(hold.quantity),
+    quantity: roundQuantity(hold.quantity),
     createdAt: new Date().toISOString(),
   }
   RESERVATIONS.push(reservation)
@@ -174,15 +185,15 @@ export function releaseFromLine(
   for (let i = RESERVATIONS.length - 1; i >= 0 && left > 0; i--) {
     const reservation = RESERVATIONS[i]!
     if (reservation.orderId !== orderId || reservation.lineId !== lineId) continue
-    const take = round2(Math.min(reservation.quantity, left))
+    const take = roundQuantity(Math.min(reservation.quantity, left))
     if (take <= 0) continue
     released.push({
       batchId: reservation.batchId,
       offcutId: reservation.offcutId,
       quantity: take,
     })
-    reservation.quantity = round2(reservation.quantity - take)
-    left = round2(left - take)
+    reservation.quantity = roundQuantity(reservation.quantity - take)
+    left = roundQuantity(left - take)
     if (reservation.quantity <= 0) RESERVATIONS.splice(i, 1)
   }
   return released
@@ -211,7 +222,7 @@ export function releaseFromLineOnBatches(
   quantity: number,
 ): Array<{ batchId: string | null; offcutId: string | null; quantity: number }> {
   const released: Array<{ batchId: string | null; offcutId: string | null; quantity: number }> = []
-  let left = round2(quantity)
+  let left = roundQuantity(quantity)
 
   for (const consumption of consumed) {
     if (left <= 0) break
@@ -228,15 +239,15 @@ export function releaseFromLineOnBatches(
     )
     if (index === -1) continue
     const reservation = RESERVATIONS[index]!
-    const take = round2(Math.min(reservation.quantity, consumption.quantity, left))
+    const take = roundQuantity(Math.min(reservation.quantity, consumption.quantity, left))
     if (take <= 0) continue
     released.push({
       batchId: reservation.batchId,
       offcutId: reservation.offcutId,
       quantity: take,
     })
-    reservation.quantity = round2(reservation.quantity - take)
-    left = round2(left - take)
+    reservation.quantity = roundQuantity(reservation.quantity - take)
+    left = roundQuantity(left - take)
     if (reservation.quantity <= 0) RESERVATIONS.splice(index, 1)
   }
 

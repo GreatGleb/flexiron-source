@@ -292,6 +292,46 @@ export function claimsInBatchUnits(
 }
 
 /**
+ * Строка заказа в тех двух полях, которыми она называет свою единицу (Р4).
+ *
+ * `unit` — короткий код строки (`'kg'`), `measure` — её снимок меры (Р3), чей
+ * `baseUomId` и есть единица ПАРТИИ. Отдельный тип, а не `OrderItem`: граница
+ * переводит количество, а не строку, и читать из строки ей больше нечего.
+ */
+export interface LineUnits {
+  unit: string
+  measure: LineMeasure | null
+}
+
+/**
+ * Складское количество (остаток партии, удержание на ней) — в единице СТРОКИ.
+ *
+ * Та же граница Р4, что у `fifoShareInLineUnit`, но для ГОЛОГО количества: у
+ * удержания нет цены, и доли ответа FIFO у него тоже нет. Пока этой функции не
+ * было, пересчёт на стороне удержаний не делался вовсе — хват на партии в
+ * тоннах сравнивался с количеством строки в килограммах напрямую.
+ *
+ * Единица строки берётся здесь, а не у вызывающего: `uomIdFromOrderLineUnit` —
+ * одна сторона правила «код строки это id справочника без начала», и третий его
+ * экземпляр рядом с удержаниями разошёлся бы с первыми двумя (Л5).
+ */
+export function batchQuantityInLineUnit(whQty: number, line: LineUnits): number {
+  return fromWarehouseQuantity(whQty, uomIdFromOrderLineUnit(line.unit), line.measure)
+}
+
+/**
+ * Обратное направление той же границы: количество строки — в единицу ПАРТИИ.
+ *
+ * Округление здесь складское и делает его `toWarehouseQuantity` (`roundQuantity`,
+ * шесть знаков). Обернуть результат в `round2` значило бы обнулить хват в один
+ * килограмм у товара, который хранится в тоннах: 0,001 т — это ноль копеек, но
+ * не ноль металла.
+ */
+export function lineQuantityInBatchUnit(lineQty: number, line: LineUnits): number {
+  return toWarehouseQuantity(lineQty, uomIdFromOrderLineUnit(line.unit), line.measure)
+}
+
+/**
  * Остаток полки товара, выраженный в единице СТРОКИ (Р4).
  *
  * `onShelf` отвечает остатком в единице ПАРТИИ, а количество строки задаётся в
@@ -307,8 +347,12 @@ export function stockInLineUnit(
   conversions: UomConversion[],
 ): number {
   if (!product) return 0
-  const measure = measureForProduct(product, conversions)
-  return fromWarehouseQuantity(onShelf, uomIdFromOrderLineUnit(unit), measure)
+  // Перевод — тот же `batchQuantityInLineUnit`, что у удержаний: здесь отличается
+  // только источник снимка (товар, а не уже заведённая строка), а не правило.
+  return batchQuantityInLineUnit(onShelf, {
+    unit,
+    measure: measureForProduct(product, conversions),
+  })
 }
 
 // ─── Allocations ────────────────────────────────────────────────────────────

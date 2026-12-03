@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
   allocatedUnitCost,
+  batchQuantityInLineUnit,
   buildOrderItem,
   buildOrderService,
+  lineQuantityInBatchUnit,
   marginFor,
   pricingSeedFor,
   splitAllocations,
@@ -338,5 +340,52 @@ describe('splitAllocations', () => {
     ).toBe(104)
     // Nothing to read: the caller has to say what that means, not guess a zero.
     expect(allocatedUnitCost([])).toBeNull()
+  })
+})
+
+describe('граница строка ↔ партия для голого количества (Р4)', () => {
+  // Снимок меры товара, который хранится в тоннах и продаётся в килограммах
+  // (`prod-003` в сиде). База снимка — единица ПАРТИИ, по определению `LineMeasure`.
+  const tonnesAndKilos: LineMeasure = {
+    baseUomId: 'uom-t',
+    perBase: { 'uom-t': 1, 'uom-kg': 1000 },
+    source: 'product',
+  }
+
+  it('переводит складское количество в единицу строки и обратно', () => {
+    const line = { unit: 'kg', measure: tonnesAndKilos }
+    expect(batchQuantityInLineUnit(0.1, line)).toBe(100)
+    expect(lineQuantityInBatchUnit(100, line)).toBe(0.1)
+  })
+
+  it('мелкое количество не обнуляется: килограмм — это 0,001 тонны', () => {
+    // Копеечное округление (`round2`) дало бы здесь ноль, и хват в один
+    // килограмм исчез бы вместе с металлом, который он держит.
+    expect(lineQuantityInBatchUnit(1, { unit: 'kg', measure: tonnesAndKilos })).toBe(0.001)
+    expect(batchQuantityInLineUnit(0.001, { unit: 'kg', measure: tonnesAndKilos })).toBe(1)
+  })
+
+  it('принимает и короткий код строки, и id справочника — это одно и то же', () => {
+    expect(lineQuantityInBatchUnit(100, { unit: 'uom-kg', measure: tonnesAndKilos })).toBe(0.1)
+    expect(batchQuantityInLineUnit(0.1, { unit: 'uom-kg', measure: tonnesAndKilos })).toBe(100)
+  })
+
+  it('без меры и при совпадающих единицах множитель равен единице', () => {
+    expect(batchQuantityInLineUnit(7, { unit: 'pcs', measure: null })).toBe(7)
+    expect(lineQuantityInBatchUnit(7, { unit: 'pcs', measure: null })).toBe(7)
+    const pieces: LineMeasure = {
+      baseUomId: 'uom-pcs',
+      perBase: { 'uom-pcs': 1 },
+      source: 'product',
+    }
+    expect(batchQuantityInLineUnit(7, { unit: 'pcs', measure: pieces })).toBe(7)
+    expect(lineQuantityInBatchUnit(7, { unit: 'pcs', measure: pieces })).toBe(7)
+  })
+
+  it('единицы, до которой в снимке нет пути, количество не меняет', () => {
+    // Не ноль и не исключение: «пересчитать не удалось» — это исходное число,
+    // ровно как у `toWarehouseQuantity` в домене.
+    expect(batchQuantityInLineUnit(5, { unit: 'm', measure: tonnesAndKilos })).toBe(5)
+    expect(lineQuantityInBatchUnit(5, { unit: 'm', measure: tonnesAndKilos })).toBe(5)
   })
 })
