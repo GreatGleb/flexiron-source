@@ -754,31 +754,35 @@ Save-режим: только чтение, вместе с заказом (`com
 **Единственное, что двигает склад.**
 
 Реализация: `services/ordersService.ts:278` (`createOrderShipment`) · мок `mocks/index.ts:1047` →
-`mocks/orders.ts:3515` (`mockCreateShipment`)
+`mocks/orders.ts:3527` (`mockCreateShipment`)
 Бэкенд: **не реализован**.
 
 **Запрос** — `{ lines: [{ lineId, quantity }], carrier?, vehicle?, waybillNumber?, shippedAt?,
 version? }` (`services/ordersService.ts:278-297`), с обязательным `Idempotency-Key` (`:296`,
 причина — `:289-293`).
 
-**Ответ** — `ApiResponse<Shipment>` (`types/order.ts:323-334`; `mocks/orders.ts:3657`). Номер
-накладной сервер выдаёт сам, если клиент не назвал (`:3305`); `heldReleased` на строке — `null`
-при создании и заполняется тем, что реально снято (`:3310`, `:3329`).
+**Ответ** — `ApiResponse<Shipment>` (`types/order.ts:323-334`; объект `Shipment` собирается в
+`mocks/orders.ts:3568`, отдаётся `clone(shipment)` — `:3669`). Номер накладной сервер выдаёт сам,
+если клиент не назвал (`waybillNumber`, `:3575`); `heldReleased` на строке — `null` при создании
+(`:3580`) и заполняется тем, что реально снято (`:3614`).
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:3528`), `ORDER_VERSION_CONFLICT` (`:3526`),
-`SHIPMENT_HAS_NO_LINES` (`:3272`), `SHIPMENT_EXCEEDS_STOCK` (`:3276`, `:3293`), плюс отказы
-планировщика: `ORDER_ITEM_NOT_FOUND` (`:3109`), `DUPLICATE_SHIPMENT_LINE` (`:3115`),
-`SHIPMENT_QUANTITY_MUST_BE_POSITIVE` (`:3122`), `SHIPMENT_EXCEEDS_REMAINING` (`:3124`).
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:3540`), `ORDER_VERSION_CONFLICT` (вызов
+`assertVersion` — `:3541`, бросок — `:2006`), `SHIPMENT_HAS_NO_LINES` (`:3542`),
+`SHIPMENT_EXCEEDS_STOCK` (`:3546` — недостача в плане, `:3563` — кусок ушёл с полки), плюс отказы
+планировщика: `ORDER_ITEM_NOT_FOUND` (`:3370`), `DUPLICATE_SHIPMENT_LINE` (`:3376`),
+`SHIPMENT_QUANTITY_MUST_BE_POSITIVE` (`:3383`), `SHIPMENT_EXCEEDS_REMAINING` (`:3385`).
 
 Две обязанности, которые контракт домена называет не полностью:
 
-- **движение пишется одно на партию** (`mocks/orders.ts:3596-3651`), а движение по куску — против
-  его **родительской партии** с заполненным `offcutId`, и металл партии второй раз не уходит
-  (`:3279-3294`, `:3340`). §4.5 это описывает (`orders-backend-contract.md:244`), но в списке
-  шагов (`:222-227`) случая с куском нет;
+- **движение пишется одно на партию** (`writeMovement`, `mocks/orders.ts:3650`), а движение по
+  куску — против его **родительской партии** с заполненным `offcutId`, и металл партии второй раз
+  не уходит (`pieceParent` — `:3558`, подстановка родителя в движение — `:3637`). §4.5 это
+  описывает (`orders-backend-contract.md:244`), но в списке шагов (`:237-242` — от заголовка
+  `Что обязан делать сервер при создании отгрузки:` до пункта 4) случая с куском нет;
 - **снятие удержания идёт с тех же партий, что и списание** (`releaseFromLineOnBatches`,
-  `mocks/orders.ts:3585`) — правило §2 (`orders-backend-contract.md:75`), а в перечне
-  обязанностей §4.5 названо только «запомнить, сколько сняли» (`:225`).
+  `mocks/orders.ts:3603`) — правило §2 (`orders-backend-contract.md:75`), а в перечне
+  обязанностей §4.5 названо только «запомнить, сколько сняли» (`:241` — пункт
+  `Снять резерв на отгруженное и **запомнить, сколько сняли и с каких партий**`).
 
 Save-режим: quick-action со сбросом несохранённого перед вызовом — строки, на которые ссылается
 отгрузка, обязаны уже существовать на сервере (`composables/useOrderCard.ts:726-733`).
@@ -812,10 +816,10 @@ Save-режим: только чтение, отдельная панель со
 ### POST /api/orders/:id/shipments/:id/cancel
 
 Отгрузка **никогда не удаляется**: отмена делается обратными движениями `return`
-(`mocks/orders.ts:3729-3739`).
+(`writeMovement`, `mocks/orders.ts:3741`).
 
 Реализация: `services/ordersService.ts:306` (`cancelOrderShipment`) · мок `mocks/index.ts:1025` →
-`mocks/orders.ts:3669` (`mockCancelShipment`)
+`mocks/orders.ts:3681` (`mockCancelShipment`)
 Бэкенд: **не реализован**.
 
 **Запрос** — `{ correctionReason?, version? }`, тело со значением по умолчанию `{}`
@@ -823,22 +827,24 @@ Save-режим: только чтение, отдельная панель со
 операция двигает склад и выпускает документы, ровно те две причины, по которым §3 требует ключ у
 отгрузки и возврата (`orders-backend-contract.md:101`). БАГ-09 закрыт.
 
-**Ответ** — `ApiResponse<Shipment>`: отгрузка с `cancelled: true` (`mocks/orders.ts:3720`,
-`:3505`).
+**Ответ** — `ApiResponse<Shipment>`: отгрузка с `cancelled: true` (`mocks/orders.ts:3732`),
+отдаётся `clone(shipment)` (`:3817`).
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:3675`), `ORDER_VERSION_CONFLICT` (`:3673`),
-`SHIPMENT_NOT_FOUND` (`:3378`), `SHIPMENT_ALREADY_CANCELLED` (`:3379`),
-`SHIPMENT_ALREADY_INVOICED` — когда документ у клиента есть, а причина не названа (`:3386`),
-`FORBIDDEN_CORRECTION` (`:3390` → `:1858`), `SHIPMENT_BATCH_NOT_FOUND` (`:3403`).
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:3687`), `ORDER_VERSION_CONFLICT` (вызов
+`assertVersion` — `:3688`, бросок — `:2006`), `SHIPMENT_NOT_FOUND` (`:3690`),
+`SHIPMENT_ALREADY_CANCELLED` (`:3691`), `SHIPMENT_ALREADY_INVOICED` — когда документ у клиента
+есть, а причина не названа (`:3698`), `FORBIDDEN_CORRECTION` (вызов `requireRight('correction')` —
+`:3702`, бросок — `:1924`), `SHIPMENT_BATCH_NOT_FOUND` (`:3715`).
 
 **Отмена возвращает удержание — но только в пределах того, что сейчас реально свободно**
-(`mocks/orders.ts:3765-3802`), и разница с возвратом товара названа прямо (`:3748-3760`): отмена
-означает «товар не уезжал», а возврат — «уехал и приехал назад». §4.5 сводит это к полуфразе
+(`holdOnBatch` в `mockCancelShipment`, `mocks/orders.ts:3788`, и `computeAvailable` — `:3801`), и
+разница с возвратом товара названа прямо (`is NOT put back`, `:4144`): отмена означает «товар не
+уезжал», а возврат — «уехал и приехал назад». §4.5 сводит это к полуфразе
 (`orders-backend-contract.md:246`).
 
 **Отмена выпускает корректирующий счёт по каждому живому документу отгрузки**
-(`mocks/orders.ts:3713`), то есть поднимает версию столько раз, сколько документов, плюс свой шаг
-(`:3504`) — БАГ-06.
+(`mockCreateInvoice`, `mocks/orders.ts:3725`), то есть поднимает версию столько раз, сколько
+документов, плюс свой шаг (`bumpVersion`, `:3816`) — БАГ-06.
 
 Save-режим: quick-action со сбросом несохранённого (`composables/useOrderCard.ts:749-760`).
 
@@ -1051,17 +1057,18 @@ Save-режим: только чтение.
 ### DELETE /api/orders/:id/payments/:id
 
 Реализация: `services/ordersService.ts:401` (`deleteOrderPayment`) · мок `mocks/index.ts:1572` →
-`mocks/orders.ts:4320` (`mockDeleteOrderPayment`)
+`mocks/orders.ts:4332` (`mockDeleteOrderPayment`)
 Бэкенд: **не реализован**.
 
 **Запрос** — тела нет; версия — `If-Match`.
 **Ответ** — `ApiResponse<void>` (`services/ordersService.ts:405`; мок `mocks/index.ts:1579`).
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4327`), `PAYMENT_NOT_FOUND` (`:4327`),
-`ORDER_VERSION_CONFLICT` (`:4013`).
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4339`), `PAYMENT_NOT_FOUND` (`:4342`),
+`ORDER_VERSION_CONFLICT` (вызов `assertVersion` — `:4340`, бросок — `:2006`).
 
-**Ни одной проверки связности здесь нет** (`mocks/orders.ts:4320-4335`): платёж удаляется и тогда,
-когда он назвал счёт, и тогда, когда это возврат, обязанный назвать документ (`:3979`). При этом
+**Ни одной проверки связности здесь нет** (`mockDeleteOrderPayment`, `mocks/orders.ts:4332-4346`):
+платёж удаляется и тогда, когда он назвал счёт, и тогда, когда это возврат, обязанный назвать
+документ (`REFUND_INVOICE_REQUIRED`, `:4306`). При этом
 удаление платежа — **единственный законный путь назад** для отказа `ORDER_HAS_PAYMENT`
 (`orders-backend-contract.md:138`). Что делать с уже выпущенной корректировкой, оплаченной этим
 платежом, не сказано ни в моке, ни в контракте домена — см. «Что осталось нерешённым», вопрос сверх шести
