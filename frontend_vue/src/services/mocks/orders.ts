@@ -3854,6 +3854,14 @@ interface ReturnPlacement {
  * What earlier returns already took is subtracted off the front, because they
  * took from the front as well: the ladder is the same sequence seen from where
  * it now stands.
+ *
+ * Р4: ступенька выражена в единице ПАРТИИ — и количество, и цена. Обе берутся у
+ * движения `sale`, а движение склада — складской факт: его единицу задала
+ * `mockCreateShipment` (задача 05bw). Переводить их здесь нечего и нельзя: второй
+ * перевод поделил бы на коэффициент дважды, а цена ступеньки обязана остаться той,
+ * по которой товар ушёл, иначе себестоимость возврата разойдётся с себестоимостью
+ * продажи. Вычитание уже возвращённого идёт в той же единице: `restored[].quantity`
+ * пишет `mockCreateReturn` из этих же ступенек.
  */
 function returnLadder(order: StoreOrder, item: OrderItem): ReturnPlacement[] {
   const shipments = order.shipments
@@ -3886,8 +3894,11 @@ function returnLadder(order: StoreOrder, item: OrderItem): ReturnPlacement[] {
           if (left <= 0) break
           if (rung.batchId !== hold.batchId) continue
           const taken = Math.min(rung.quantity, left)
-          rung.quantity = round2(rung.quantity - taken)
-          left = round2(left - taken)
+          // Округление складское (`roundQuantity`, шесть знаков), а не денежное:
+          // обе стороны вычитания — единица ПАРТИИ, и `round2` поверх тонн стёр бы
+          // возврат в один килограмм (0,001 т) в ноль, оставив ступеньку целой.
+          rung.quantity = roundQuantity(rung.quantity - taken)
+          left = roundQuantity(left - taken)
         }
       }
     }
@@ -4024,7 +4035,16 @@ export function mockCreateReturn(
 
     const ladder = returnLadder(order, item)
     const taken: ReturnPlacement[] = []
-    let left = request.quantity
+    // Р4: ступеньки лестницы — складские факты в единице ПАРТИИ, а запрос называет
+    // количество в единице СТРОКИ. Переводится БЮДЖЕТ, и ровно один раз: всё, что
+    // из него выходит — `placement.quantity`, `restored[].quantity`, движения
+    // `return` и `write-off`, — остаётся складским. Обратный перевод был бы третьим
+    // пересчётом: `item.returnedQuantity`, `RETURN_EXCEEDS_SHIPPED` и `planCorrections`
+    // считают по `request.quantity`, то есть по строке, и границы не переходят.
+    // Для `prod-003` (склад — тонны, продажа — килограммы) без этой строки возврат
+    // 100 кг искал на лестнице сто тонн: либо `RETURN_BATCH_NOT_FOUND`, либо приход
+    // на партию в тысячу раз больше того, что уезжало.
+    let left = lineQuantityInBatchUnit(request.quantity, item)
     let pieceSkipped = false
     for (const rung of ladder) {
       if (left <= 0) break
@@ -4039,9 +4059,11 @@ export function mockCreateReturn(
         pieceSkipped = true
         continue
       }
-      const quantity = round2(Math.min(rung.quantity, left))
+      // Складское округление по той же причине, что в `returnLadder`: оба числа
+      // выражены в единице ПАРТИИ, и `round2` поверх тонн обнулил бы килограмм.
+      const quantity = roundQuantity(Math.min(rung.quantity, left))
       taken.push({ ...rung, quantity })
-      left = round2(left - quantity)
+      left = roundQuantity(left - quantity)
     }
     // The line says it shipped, and no batch will own the goods back. Something
     // upstream is inconsistent, and guessing a batch here would invent a cost.
@@ -4072,6 +4094,10 @@ export function mockCreateReturn(
       const taken = placements.get(request.lineId) ?? []
       return {
         lineId: request.lineId,
+        // Р4: строка возврата говорит о строке заказа, поэтому её количество — в
+        // единице СТРОКИ, как и `item.returnedQuantity` ниже. `restored` рядом с
+        // ним — складской факт того же рода, что `heldReleased` у отгрузки, и
+        // живёт в единице ПАРТИИ: его читают движения и следующая лестница.
         quantity: round2(request.quantity),
         condition: request.condition,
         compensated: request.compensated,
@@ -4098,6 +4124,11 @@ export function mockCreateReturn(
       // left at. Faulty ones are written off immediately afterwards rather than
       // never arriving: the shelf has to read true at every moment, and a loss
       // belongs in the write-off report, not in a gap.
+      //
+      // Р4: количество и цена движения — единица ПАРТИИ, и обе пришли готовыми со
+      // ступеньки лестницы, то есть с движения `sale`. Своего пересчёта здесь нет:
+      // бюджет перевела одна строка выше, и второй перевод в точке записи был бы
+      // той самой второй арифметикой рядом с первой.
       writeMovement({
         type: 'return',
         batchId: placement.batchId,

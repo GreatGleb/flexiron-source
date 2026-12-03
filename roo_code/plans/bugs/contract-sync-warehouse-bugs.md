@@ -467,7 +467,7 @@ frontend_vue/src/services/mocks/orders.ts:3617   referenceType: 'order-shipment'
 Второе следствие — активные продажи. `mockGetBatchActiveSales` сопоставляет возвраты продажам по
 `referenceId` (`frontend_vue/src/services/mocks/warehouse.ts:1538-1549`). У отмены отгрузки
 `referenceId = shipment.id` совпадает с продажей (`frontend_vue/src/services/mocks/orders.ts:3618`, `:3733`) — здесь совпадение
-случайно верное. У возврата клиента `referenceId = orderReturn.id` (`frontend_vue/src/services/mocks/orders.ts:4096`), и он не
+случайно верное. У возврата клиента `referenceId = orderReturn.id` (`frontend_vue/src/services/mocks/orders.ts:4122`), и он не
 совпадает ни с одной продажей: возвращённое остаётся «активной продажей» навсегда.
 
 Старый контракт называет ещё третий словарь: `"sale" | "purchase_order" | "work_order" |

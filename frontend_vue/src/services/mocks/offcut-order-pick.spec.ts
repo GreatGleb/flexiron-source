@@ -115,6 +115,8 @@ async function wholeOffer(): Promise<OffcutOffer> {
     const shape = await mockGetOffcut(row.id)
     const batch = batchById(shape.batchId)
     if (!batch) continue
+    const product = PRODUCTS_STORE.find((p) => p.id === row.productId)
+    if (!product) continue
     const material = resolveOffcutMaterial(shape, batch.uomId)
     if (!material.ok) continue
     if (round2(material.material) !== material.material) continue
@@ -124,6 +126,17 @@ async function wholeOffer(): Promise<OffcutOffer> {
     // `lineUnitOfPiece`). Проверка до создания куска: копия «на удачу»
     // оставила бы после прогона кусок без строки.
     if (!lineUnitOfPiece(row.productId, batch.uomId)) continue
+    // И единица партии обязана совпадать с базой снимка меры товара. У `prod-021`
+    // и `prod-022` они расходятся — партия в килограммах, мера в метрах, — и такая
+    // пара проверяла бы не кусок, а остаток переписи границы на ветке обрезков:
+    // материал куска считается в единице ПАРТИИ (`resolveOffcutMaterial` берёт
+    // `batch.uomId`), а доля партии и бюджет возврата — в базе снимка
+    // (`lineQuantityInBatchUnit`). Замер на этом дереве: отгрузка 5 кг `prod-022`
+    // снимает с килограммовой партии 1,824818, а не 5. Отбор идёт по ПРИЗНАКУ, а не
+    // по списку id: товар, у которого единицы сойдутся, вернётся сюда сам.
+    if (batch.uomId !== measureForProduct(product, mockGetSettings().conversions)?.baseUomId) {
+      continue
+    }
     const created = await mockCreateOffcut({
       batchId: shape.batchId,
       offcutType: shape.offcutType,

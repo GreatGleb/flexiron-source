@@ -219,7 +219,7 @@ audit exit=0
 
 Что именно разошлось — поимённо, а не числом:
 
-- `api/orders.md` → `mocks/orders.ts:3969` (`mockCreateReturn`): текст переехал на `:3984`;
+- `api/orders.md` → `mocks/orders.ts:3980` (`mockCreateReturn`): текст переехал на `:3984`;
 - `api/orders.md` → `:4332` и `:4332-4346` (`mockDeleteOrderPayment`): переехал на `:4347`;
 - `api/00-conventions.md` → `:5172` (`refuse(...)`): переехал на `:5187`;
 - встречное движение: `api/orders.md` → `:4294` (`invoiceId`) числилась битой до правки и

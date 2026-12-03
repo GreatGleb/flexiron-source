@@ -162,7 +162,7 @@
   `mocks/products.ts:14328`, `mocks/suppliers.ts:467`, `mocks/warehouse.ts:1888`, `:1908`,
   `:1924`, `:1957`. То есть запись удалить можно, а появиться ей неоткуда.
 - Журналы этих доменов **засеяны** и отдаются в ленту как источники: пять функций
-  `*AuditSources` — `mocks/products.ts:14340`, `mocks/orders.ts:5025`, `mocks/clients.ts:1180`,
+  `*AuditSources` — `mocks/products.ts:14340`, `mocks/orders.ts:5056`, `mocks/clients.ts:1180`,
   `mocks/suppliers.ts:552`, `mocks/warehouse.ts:1970`; сшивает их `allSources`
   (`frontend_vue/src/services/mocks/auditFeed.ts:23-31`).
 

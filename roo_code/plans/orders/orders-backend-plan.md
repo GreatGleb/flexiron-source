@@ -243,7 +243,7 @@ awk 'NR>=1360 && NR<1380' roo_code/roo-context/api/orders.md | grep -cE "^\| [^-
 
 Замер: `throw new Error(` в моке домена — **105**; все 105 несут код
 (`ЗАГЛАВНЫЕ_С_ПОДЧЁРКИВАНИЯМИ`), сторожей сида с человеческим текстом в этом файле **ноль**
-(103 простых плюс два тернарных — `frontend_vue/src/services/mocks/orders.ts:2588` и `:4045`,
+(103 простых плюс два тернарных — `frontend_vue/src/services/mocks/orders.ts:2588` и `:4067`,
 оба возвращают код в обеих ветках). Это половина всего мок-долга проекта: во всех двенадцати
 мок-файлах вместе (спеки не в счёт) `throw new Error(` — 204, и 105 из них здесь.
 
@@ -883,7 +883,7 @@ print(sum(len(p.findall(open(f,encoding='utf8').read())) for f in sys.argv[1:]))
 | З17 | Поля этапа 1 на сервере отсутствуют: у товара нет `price_uom_id`, `piece_length_m`, `piece_area_m2`, `weight_per_warehouse_unit_kg`; у партии — `actual_weight_per_unit_kg`, `piece_length_m`; у констант — `low_margin_percent`, `weight_basis` | `grep -n "weight\|price_uom\|piece_" backend/app/modules/products/shared/models.py` → пусто (rc 1); единицы товара — только `purchase_uom_id`, `warehouse_uom_id`, `sale_uom_id` (`:131`, `:138`, `:145`) и два `*_factor` (`:159`, `:166`); `grep -n "actual_weight\|piece_length" backend/app/modules/warehouse/shared/models.py` → пусто; `backend/app/modules/settings/shared/models.py:39` (`GlobalConstants`) |
 | З18 | П44, П62, П68, П38, П10, П46 — на схеме сделаны: `archived_at` у товара и услуги, `company_info.time_zone`, `document_count` удалён, `audit_entries`, `notification_reads`, `idempotency_keys` | `backend/app/modules/products/shared/models.py:172`; `backend/app/modules/services/shared/models.py:53`; `backend/app/modules/settings/shared/models.py:31`; `grep -n document_count backend/app/modules/finance/shared/models.py` → пусто; `backend/app/modules/audit/shared/models.py:58`; `backend/app/modules/idempotency/shared/models.py:28` |
 | З19 | Мок заказов бросает только `refuse(...)`: `throw new Error(` — 0, `refuse(` — 109 (из них 97 с литералом в одинарных кавычках) | `grep -c` по `frontend_vue/src/services/mocks/orders.ts` |
-| З20 | Каталог «код → статус» живёт **в моке**, 64 кода; неизвестный каталогу код молча становится 500 | `frontend_vue/src/services/mocks/orders.ts:5104` (`ORDERS_REFUSAL_STATUS`), `:5190` (`?? 500`) |
+| З20 | Каталог «код → статус» живёт **в моке**, 64 кода; неизвестный каталогу код молча становится 500 | `frontend_vue/src/services/mocks/orders.ts:5135` (`ORDERS_REFUSAL_STATUS`), `:5221` (`?? 500`) |
 | З21 | **Сторож §6 ослеп:** `thrownCodes()` ищет только `throw new Error\(` и видит 25 кодов вместо 87; зелёный (7 из 7) | `frontend_vue/src/services/mocks/order-audit-contract-conformance.spec.ts:27-41` (регулярка — `:32`); 87 — это Г2-1 ниже (отдельный скрипт, `refuse(` он уже видит); 25 — тот же скрипт с одной формой `throw new Error\(`; `npx vitest run --config vitest.audit.config.ts src/services/mocks/order-audit-contract-conformance.spec.ts` → `7 passed` |
 | З22 | Отказы общих слоёв (`orderPricing.ts` 30 бросков, `orderLineEdits.ts` 5) выходят из мока **голым `Error` без статуса** — обёртки на границе нет | `frontend_vue/src/services/mocks/orders.ts:2448` (`applyLineEdit` без `try`); `grep -c "throw new Error(" frontend_vue/src/domain/orderPricing.ts` → 30 |
 | З23 | `order-audit-*.spec.ts` исключены из `vitest run`: команда `npx vitest run src/services/mocks/order-audit-….spec.ts` отвечает `No test files found` и выходит **1** | `frontend_vue/vitest.config.ts:26`; запускаются только `--config vitest.audit.config.ts` (`frontend_vue/vitest.audit.config.ts:21`) или `npm run test:audit` (`frontend_vue/package.json:19`) |
@@ -899,7 +899,7 @@ print(sum(len(p.findall(open(f,encoding='utf8').read())) for f in sys.argv[1:]))
 | Место | Было | Стало |
 |---|---|---|
 | §0, §1, §2 «модуля нет, таблиц нет», «модулей 10» | — | З1, З2: модуль есть, две таблицы, ноль роутов |
-| §1, §6 гейты Г-С0-3, Г-С0-5, Г-С0-6 | читают `/tmp/night-queue-briefs/карта-кода.json` | файла нет (`ls /tmp/night-queue-briefs` → нет такого каталога). Гейты **сняты**: их цель — перевод мока на `refuse` — достигнута (З19). Счёт утверждений спек по тексту переписывать этот этап не берётся — коды на месте, а сообщения `refuse` сохраняют прежний текст (комментарий над `refuse` — `frontend_vue/src/services/mocks/orders.ts:5181-5187`), так что `toThrow('КОД')` по-прежнему доказывает код |
+| §1, §6 гейты Г-С0-3, Г-С0-5, Г-С0-6 | читают `/tmp/night-queue-briefs/карта-кода.json` | файла нет (`ls /tmp/night-queue-briefs` → нет такого каталога). Гейты **сняты**: их цель — перевод мока на `refuse` — достигнута (З19). Счёт утверждений спек по тексту переписывать этот этап не берётся — коды на месте, а сообщения `refuse` сохраняют прежний текст (комментарий над `refuse` — `frontend_vue/src/services/mocks/orders.ts:5212-5218`), так что `toThrow('КОД')` по-прежнему доказывает код |
 | §3.1 «мок-долг — первый шаг» | план | **выполнено** (З19) |
 | §3.2 «класс исключения `NotFoundError`/`ValidationError`» | брать класс ядра | ядро код не принимает (З11) — механизм задаёт Р2-2 ниже |
 | §3.3 `UNKNOWN_UNIT` | новый код | это `UNIT_NOT_IN_CATALOG` этапа 1 (П139); второго кода не заводить |
