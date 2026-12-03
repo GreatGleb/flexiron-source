@@ -401,7 +401,6 @@ const ERROR_KEYS: Array<[string, string]> = [
   // кусок уже занят — это разные события, и «не удалось сохранить» на все три говорит
   // менеджеру ровно ничего.
   ['OFFCUTS_EXCEED_QUANTITY', 'orders.error_offcuts_exceed_quantity'],
-  ['OFFCUTS_WITH_BATCH', 'orders.error_offcuts_with_batch'],
   ['OFFCUT_NOT_FOUND', 'orders.error_offcut_not_found'],
   ['OFFCUT_PRODUCT_MISMATCH', 'orders.error_offcut_product_mismatch'],
   ['OFFCUT_NOT_AVAILABLE', 'orders.error_offcut_not_available'],

@@ -36,17 +36,17 @@
 | # | Факт | Где |
 |---|---|---|
 | З1 | Счёт — **запись без документа**: `Invoice` (номер, `issuedAt`, `kind`, `shipmentId`, `correctsInvoiceId`, `withdrawsOriginal`, `coveredServiceIds`, суммы, `reason`). Виды — `'advance' \| 'regular' \| 'correction'` | `src/types/order.ts:405`, `:407-451` |
-| З2 | Номер счёта — `${order.orderNumber}/INV-${order._nextInvoiceSeq}`, счётчик **на заказ**; id — `${order.id}-INV-${n}`. Расходится с П137 п. 4 (серия на тип, сквозной счётчик) | `src/services/mocks/orders.ts:4452-4454`; счётчик `:145`, `:633` |
+| З2 | Номер счёта — `${order.orderNumber}/INV-${order._nextInvoiceSeq}`, счётчик **на заказ**; id — `${order.id}-INV-${n}`. Расходится с П137 п. 4 (серия на тип, сквозной счётчик) | `src/services/mocks/orders.ts:4550-4552`; счётчик `:147`, `:635` |
 | З3 | `mockCreateInvoice` (`orders.ts:4269`) зовут не только из роута `POST /invoices` (`mocks/index.ts:1208-1216`). Сиды: `orders.ts:762`, `orders.ts:786`, `orders.ts:1220`, `orders.ts:1250` и `issueSeedInvoices` (`orders.ts:4627`, вызов `orders.ts:4643`). **Сам мок внутри пользовательских операций:** корректировка строки `mockCorrectOrderLine` (`orders.ts:2626`, вызов `orders.ts:2738`), отмена отгрузки `mockCancelShipment` (`orders.ts:3384`, вызов `orders.ts:3428`), возврат `mockCreateReturn` (`orders.ts:3672`, вызов `orders.ts:3822`) — три выпускают `kind: 'correction'`; и **рекурсивно** сам `mockCreateInvoice` (`orders.ts:4439`) — после отзывающей корректировки выпускает **обычный** счёт `kind: 'regular'` на освободившиеся услуги. У всех трёх операций есть граница «всё проверено, дальше только запись»: `orders.ts:2704`, `orders.ts:3421`, `orders.ts:3751`. Роуты операций: `POST …/items/:itemId/correct` (`mocks/index.ts:1142`), `…/shipments/:sid/cancel` (`mocks/index.ts:1153`), `…/returns` (`mocks/index.ts:1193`) | `src/services/mocks/orders.ts`; `grep -n "mockCreateInvoice(" src/services/mocks/orders.ts` |
 | З4 | `POST /invoices` идёт **без** `withIdempotency`: в заказах обёрнуты четыре POST — отмена отгрузки (`mocks/index.ts:1153-1156`), отгрузка, платёж, возврат (`:1164-1186`); счёт — голый вызов (`:1195-1203`). Контракт подтверждает: «`Idempotency-Key` шлют **четыре** POST — отгрузка, платёж, возврат … и отмена отгрузки» | `src/services/mocks/index.ts`; `roo_code/roo-context/api/orders.md:75-79` |
-| З5 | В заказе **уже есть** поле `documents: OrderDocument[]` (`id`, `type: string`, `generatedAt`, `generatedBy`, `url`). Засеяно пустым, **не читается нигде** — ни во views, ни в композаблах, ни в сервисе | `src/types/order.ts:468-474`, `:495`; `mocks/orders.ts:620`, `:1664`; `grep -rn documents src/views/admin/orders src/composables/useOrderCard.ts src/services/ordersService.ts` — только комментарий `OrderCardPage.vue:784` |
+| З5 | В заказе **уже есть** поле `documents: OrderDocument[]` (`id`, `type: string`, `generatedAt`, `generatedBy`, `url`). Засеяно пустым, **не читается нигде** — ни во views, ни в композаблах, ни в сервисе | `src/types/order.ts:468-474`, `:495`; `mocks/orders.ts:622`, `:1664`; `grep -rn documents src/views/admin/orders src/composables/useOrderCard.ts src/services/ordersService.ts` — только комментарий `OrderCardPage.vue:784` |
 | З6 | `OrderDocumentType = 'local' \| 'export'` — тип **комплекта** документов заказа; предлагается по стране клиента `suggestedDocumentType` и правится руками | `src/types/order.ts:16`, `:457`; `src/domain/countries.ts:339`; `src/composables/useOrderCreate.ts:184` |
 | З7 | Флаг `orderDocumentGen` объявлен в трёх файлах и **не читается нигде** | `src/config/featureFlags.ts:59`, `src/types/features.ts:55`, `tests/e2e/helpers/flags.ts:79`; `grep -rn orderDocumentGen src tests` — только эти три |
 | З8 | Панель счетов карточки — `data-test="order-invoices"` под флагом `orderInvoicesPayments`; файлы заказа — `FileItem` с `download-url="#"` | `src/views/admin/orders/OrderCardPage.vue:186`, `:2084-2162`, `:2171` |
-| З9 | Выпуск счёта из UI — три quick-action вызова `createOrderInvoice`: по отгрузке, только за услуги, авансовый | `src/composables/useOrderCard.ts:1061`, `:1111`, `:1132`; сервис `src/services/ordersService.ts:410` |
-| З10 | Отгрузка: `carrier`, `vehicle`, `waybillNumber` — строки, вводятся при создании | `src/types/order.ts:323-334`; `src/services/ordersService.ts:280-300` |
-| З11 | Движение `sale` пишется **на каждую партию**, ссылается на отгрузку (`referenceType: 'order-shipment'`, `referenceId: shipment.id`), несёт `batchId`, `productId` — отсюда выводится «какие партии ушли этой отгрузкой» | `src/services/mocks/orders.ts:3404-3419`; `src/types/warehouse.ts:384-419` |
-| З12 | Платёж: `amount`, `paidAt`, `purpose: 'advance' \| 'balance' \| 'refund'`, `invoiceId`, `note`. **Способа оплаты (наличные/банк) нет**. Платёж удаляется (П134) | `src/types/order.ts:453-464`; `mocks/orders.ts:4014` (`mockAddOrderPayment`), `:4020` (`mockDeleteOrderPayment`) |
+| З9 | Выпуск счёта из UI — три quick-action вызова `createOrderInvoice`: по отгрузке, только за услуги, авансовый | `src/composables/useOrderCard.ts:1061`, `:1111`, `:1132`; сервис `src/services/ordersService.ts:411` |
+| З10 | Отгрузка: `carrier`, `vehicle`, `waybillNumber` — строки, вводятся при создании | `src/types/order.ts:323-334`; `src/services/ordersService.ts:281-301` |
+| З11 | Движение `sale` пишется **на каждую партию**, ссылается на отгрузку (`referenceType: 'order-shipment'`, `referenceId: shipment.id`), несёт `batchId`, `productId` — отсюда выводится «какие партии ушли этой отгрузкой» | `src/services/mocks/orders.ts:3502-3517`; `src/types/warehouse.ts:384-419` |
+| З12 | Платёж: `amount`, `paidAt`, `purpose: 'advance' \| 'balance' \| 'refund'`, `invoiceId`, `note`. **Способа оплаты (наличные/банк) нет**. Платёж удаляется (П134) | `src/types/order.ts:453-464`; `mocks/orders.ts:4112` (`mockAddOrderPayment`), `:4020` (`mockDeleteOrderPayment`) |
 | З13 | Режимы НДС: `standard`, `export_zero`, `reverse_charge`, `exempt`; комментарий «Zero rates need a legal basis on the invoice» — основания нигде нет | `src/domain/orderPricing.ts:16-21` |
 | З14 | Готовые доменные куски: `round2` и `formatCents` (`orderPricing.ts:114`, `:131`), `receivableDueDate(issuedAt, paymentTermsDays)` (`receivable.ts:24`), `invoiceBalances` (`receivable.ts:133`) — оплачено/к оплате по счёту | `src/domain/` |
 | З15 | Фронтовый `CompanyInfo` — `name`, `legalAddress`, `vatCode`, `bankName`, `bankAccount`, `logoUrl?`. **Отстаёт от сервера:** серверная модель и контракт уже несут `timezone`, `countryCode`, `confirmationCode`. **Кода компании, телефона, e-mail, SWIFT нет ни там, ни там** | `src/types/settings.ts:4-11`; `backend/app/modules/settings/shared/models.py:12-36`; `roo_code/roo-context/api/settings.md:112` и дальше («тип фронта … отстаёт») |
@@ -61,7 +61,7 @@
 | З24 | **Почта уже доступна другим модулям** (черновик предлагал выносить транспорт в `core/mail` — не нужно): `bcc/internal_api/interface.py` отдаёт `send_smtp_message`, `MailServerConfig`, `MailNotConfiguredError`, `is_mail_configured`; `settings` уже шлёт через него тестовое письмо, конфиг собирает `build_server_config` | `backend/app/modules/bcc/internal_api/interface.py:20-41`; `backend/app/modules/settings/features/mail/domain.py:26`, `:105-119` |
 | З25 | `settings/internal_api` отдаёт валюты, единицы, `init_company_info` — **ни реквизитов компании, ни конфига почты** другим модулям не отдаёт | `backend/app/modules/settings/internal_api/interface.py:22-72` |
 | З26 | **Тарифного шлюза на бэкенде нет:** `billing` — модели `Plan`, `PlanFeature`, `TenantFeatureOverride`, `FeatureDefinition`, `features/` пуст, функций проверки фичи нет; кода `FEATURE_NOT_IN_PLAN` нет нигде | `backend/app/modules/billing/shared/models.py:75-155`; `grep -rn "FEATURE_NOT_IN_PLAN\|require_feature" backend/app frontend_vue/src` — пусто |
-| З27 | Мок заказов отказывает через `refuse(code)`; статус берётся из `ORDERS_REFUSAL_STATUS`, **неизвестный код → 500** | `src/services/mocks/orders.ts:4830`, `:4910-4913` |
+| З27 | Мок заказов отказывает через `refuse(code)`; статус берётся из `ORDERS_REFUSAL_STATUS`, **неизвестный код → 500** | `src/services/mocks/orders.ts:4928`, `:5011-5014` |
 | З28 | Спека кодов заказов всё ещё ищет `throw new Error(` (регулярка на строке 32), а мок бросает через функцию отказа (З27), — новых кодов спека не видит — чинится первой задачей этапа 2 (А2) | `src/services/mocks/order-audit-contract-conformance.spec.ts:32`; `orders-backend-plan.md`, раздел А2 |
 | З29 | Домен контракта определяется **машиной** — первым сегментом пути: `domainOf` → `/api/orders/...` живёт в `api/orders.md`, `/api/settings/...` — в `api/settings.md`. Отдельного `api/documents.md` быть не может (спека требует файл своего домена) | `src/services/contractInventory.ts:132-135`; `src/services/contract-conformance.spec.ts:130-131` |
 | З30 | Настройки — вкладки `SettingsLayout.vue` (`SETTINGS_TABS`, `VALID_TABS` выводится из них) и дочерние роуты `admin-settings-*`; общий Save, данные — `useSettings.fetchAllSections` (девять параллельных запросов) | `src/views/admin/settings/SettingsLayout.vue:62-108`, `:116`; `src/router/index.ts:371-418`; `src/composables/useSettings.ts:251-271` |
@@ -148,7 +148,7 @@ Credit note), `waybill` (krovinio važtaraštis), `cmr`, `certificate` (серт
   `clientLegalForm`, `clientHideName`; все четыре `null`, пока у черновика нет клиента (П135/П151).
   Пишет их **одна функция снимка** `clientSnapshot(client)` в `mocks/orders.ts` — та же, что
   заводят этап 4 (Р4-8, `clientSnapshot(client, groups)`) и этап 6 (его задача 3): сегодня снимок
-  записан двумя копиями (`mocks/orders.ts:592-595` — сид, `:1650-1654` — `mockCreateOrder`). На
+  записан двумя копиями (`mocks/orders.ts:594-597` — сид, `:1652-1656` — `mockCreateOrder`). На
   сервере — поля `ClientSnapshot` из `clients/internal_api.get_client_snapshot` (задача 6 этапа 2),
   а не второе чтение клиента;
 - товар: `cnCode: string | null` (8 цифр), `toleranceText: string | null` (свободный текст
@@ -283,7 +283,7 @@ baseCurrency: string }` — то, что пришло в запросе выпи
 отгрузки выводит партии из тех же движений): чистая `shipmentBatches(movements)` в
 `src/domain/shipmentBatches.ts` — `sale` минус обратные движения отгрузки, по `(productId, batchId)`;
 у куска обрезка движение уже несёт родительскую партию (`batchId: allocation.batchId ??
-pieceParent.get(…)`, `src/services/mocks/orders.ts:3408`). Кто из этапов 3 и 4а первым, тот
+pieceParent.get(…)`, `src/services/mocks/orders.ts:3506`). Кто из этапов 3 и 4а первым, тот
 заводит её (признак — `test -f frontend_vue/src/domain/shipmentBatches.ts`), второй зовёт; на
 сервере — один порт в `backend/app/modules/orders/shared/` с тем же правилом.
 
@@ -788,7 +788,7 @@ write-back'ом задачи 8 и 10. Каждый новый эндпоинт �
 `services/settingsService.ts`, `composables/useOrderCard.ts` (только проброс `lang`/`rate` в
 `createOrderInvoice`, `correctOrderLine`, `cancelOrderShipment`, `createOrderReturn` — места
 `useOrderCard.ts:1061`, `:1111`, `:1132` (счёт), `:1599` (правка цены), `:750` (функция
-`cancelShipment`), `:815` (возврат); сервисы — `ordersService.ts:263`, `:308`, `:341`, `:410`).
+`cancelShipment`), `:815` (возврат); сервисы — `ordersService.ts:264`, `:309`, `:342`, `:411`).
 Идёт одна.
 
 - **Серии:** `mockIssueNumber(type, date)` в `mocks/settings.ts` — единственный выдающий номер;
@@ -826,7 +826,7 @@ write-back'ом задачи 8 и 10. Каждый новый эндпоинт �
 - **Снимок клиента (Д9):** `grep -n "function clientSnapshot" src/services/mocks/orders.ts` —
   нашлась (этап 4 или 6 слит раньше) — дописать в неё четыре поля Д9, второй функции не заводить;
   не нашлась — завести `clientSnapshot(client)` с полями снимка и четырьмя полями Д9 и заменить ею
-  обе копии (`mocks/orders.ts:592-595`, `:1650-1654`); этапы 4 и 6 потом дописывают её же. Без
+  обе копии (`mocks/orders.ts:594-597`, `:1652-1656`); этапы 4 и 6 потом дописывают её же. Без
   клиента (П135) — все поля снимка `null`.
 - **Отгрузка:** `carrierId` → снимок имени в `carrier`; `trailerWeightsKg`; `WAYBILL_NUMBER_MANAGED`.
 - В `ORDERS_REFUSAL_STATUS` (`orders.ts:4777`) — все новые коды §3 **и** переиспользуемые, которых
@@ -837,7 +837,7 @@ write-back'ом задачи 8 и 10. Каждый новый эндпоинт �
 - **Архив (Д26):** `mockGetArchive` собирает записи заказов из `order.documents[].renditions` плюс
   статические не-заказные; `url` записи — постоянный путь к метаданным `…/file?lang=` (Д26),
   подписи в нём нет. Без цикла импорта — тем же приёмом, что `registerProductSalesLookup`
-  (объявлен `mocks/products.ts:13897`, регистрируется из `mocks/orders.ts:1330`): `mocks/finance.ts`
+  (объявлен `mocks/products.ts:13897`, регистрируется из `mocks/orders.ts:1332`): `mocks/finance.ts`
   экспортирует `registerOrderArchiveSource(fn)`, `mocks/orders.ts` его вызывает.
 - **Сервисы:** `ordersService.ts` — `getOrderDocuments`, `getDocumentChecks`, `previewDocument`,
   `issueOrderDocument`, `addDocumentRendition`, `getDocumentFile`, `sendOrderDocument`;

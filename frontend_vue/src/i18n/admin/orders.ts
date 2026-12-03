@@ -426,7 +426,6 @@ export const adminOrders = {
       error_offcut_not_available: 'Обрезок уже занят и продан быть не может',
       error_offcut_size_not_expressible: 'Размер обрезка не выражается в единице партии',
       error_offcuts_exceed_quantity: 'Выбранные обрезки не помещаются в количество строки',
-      error_offcuts_with_batch: 'Строка берёт либо партию целиком, либо выбранные обрезки',
 
       add_service_modal_title: 'Добавить услуги',
       add_service_modal_search: 'Поиск услуг...',
@@ -954,7 +953,6 @@ export const adminOrders = {
       error_offcut_not_available: 'That offcut is already taken and cannot be sold',
       error_offcut_size_not_expressible: 'The offcut size cannot be expressed in the batch unit',
       error_offcuts_exceed_quantity: 'The chosen offcuts do not fit into the line quantity',
-      error_offcuts_with_batch: 'A line takes either a whole batch or chosen offcuts',
 
       add_service_modal_title: 'Add Services',
       add_service_modal_search: 'Search services...',
@@ -1482,7 +1480,6 @@ export const adminOrders = {
       error_offcut_not_available: 'Ši atraiža jau užimta ir parduoti jos negalima',
       error_offcut_size_not_expressible: 'Atraižos dydžio negalima išreikšti partijos vienetu',
       error_offcuts_exceed_quantity: 'Pasirinktos atraižos netelpa į eilutės kiekį',
-      error_offcuts_with_batch: 'Eilutė ima arba visą partiją, arba pasirinktas atraižas',
 
       add_service_modal_title: 'Pridėti paslaugas',
       add_service_modal_search: 'Ieškoti paslaugų...',

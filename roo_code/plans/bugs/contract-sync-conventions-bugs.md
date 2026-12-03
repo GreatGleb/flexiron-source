@@ -27,7 +27,7 @@
 
 > **Ни один код не является подстрокой другого.** Фронт местами сравнивает код подстрокой
 > (`services/orderLineEdits.ts:343-354`), поэтому «услуги нет в каталоге» называется
-> `CATALOG_SERVICE_NOT_FOUND`, а не `SERVICE_NOT_FOUND` (`mocks/orders.ts:376-379`).
+> `CATALOG_SERVICE_NOT_FOUND`, а не `SERVICE_NOT_FOUND` (`mocks/orders.ts:378-381`).
 
 Требование **уже нарушено массово**. Пересчёт по каталогам контракта, по тому, что бросает мок,
 и по ядру бэкенда даёт **172 настоящих кода и 50 пар вложенности** — то есть в 50 случаях один
@@ -66,7 +66,7 @@
 
 **Чем это грозило на самом деле.** Подстрочное сравнение до 2026-09-12 стояло в трёх местах:
 `useClients.ts:73`, `useOrderCard.ts:542,1702-1703` и таблица `ERROR_KEYS`
-(`services/orderLineEdits.ts:308-429`) через `errorMessageKey`. Внутри `ERROR_KEYS` вложенных
+(`services/orderLineEdits.ts:308-428`) через `errorMessageKey`. Внутри `ERROR_KEYS` вложенных
 пар нет (пересчитано: 0), поэтому не стреляло — но правильность держалась комментарием
 «код, содержащийся в другом, обязан идти вторым», то есть ручной дисциплиной, ничем не
 проверяемой. Первый же добавленный `NOT_FOUND` или `SHIPMENT_NOT_FOUND` в начало таблицы
@@ -108,7 +108,7 @@ root = pathlib.Path('.'); codes = {}
 def add(c, src): codes.setdefault(c, set()).add(src)
 CODE = re.compile(r'^[A-Z][A-Z0-9_]{4,}$')
 # Не коды: подставная пара из проверки warehouse.md:117, обрубок шаблона
-# `FORBIDDEN_${right}` (mocks/orders.ts:1884), два слова из прозы —
+# `FORBIDDEN_${right}` (mocks/orders.ts:1886), два слова из прозы —
 # про DUPLICATE контракт прямо пишет «кода в домене нет» (config.md:843).
 NOISE = {'BATCH_NOT', 'FORBIDDEN_', 'COUNT', 'DUPLICATE'}
 api = root / 'roo_code/roo-context/api'
@@ -184,7 +184,7 @@ frontend_vue/src` пуст; регистрация отдаёт `CONFLICT`». Р
 
 ## БАГ-02 — `Idempotency-Key` изготавливается внутри вызова, поэтому повтора с тем же ключом не бывает никогда
 
-**File:** `frontend_vue/src/services/ordersService.ts:298`, `:355`, `:389`, `frontend_vue/src/services/bccService.ts:43`, `:64`
+**File:** `frontend_vue/src/services/ordersService.ts:299`, `:355`, `:389`, `frontend_vue/src/services/bccService.ts:43`, `:64`
 **Severity:** High — механизм, на который §11 опирается против «повтора после обрыва связи», не срабатывает ни разу: каждая попытка несёт новый ключ, и сервер видит пять разных намерений вместо одного
 **Источник:** цикл проверок — учёт дефектов делты №2 (пункт 8 очереди), К6 (идемпотентность)
 **Тип:** Contract
@@ -198,7 +198,7 @@ return apiPost(`/api/orders/${orderId}/shipments`, data, {
   headers: { 'Idempotency-Key': newIdempotencyKey() },
 })
 ```
-(`ordersService.ts:297-299`; так же устроены возврат `:354-356`, платёж `:388-390` и оба вызова
+(`ordersService.ts:298-300`; так же устроены возврат `:355-357`, платёж `:389-391` и оба вызова
 `bccService.ts:41-45`, `:62-66`.)
 
 `newIdempotencyKey()` — это `crypto.randomUUID()` (`frontend_vue/src/services/api.ts:320-326`), и
@@ -216,7 +216,7 @@ return apiPost(`/api/orders/${orderId}/shipments`, data, {
 (`withIdempotency`, `frontend_vue/src/services/mocks/index.ts:322`) — обязан счесть это новым
 намерением. Грузовик выезжает второй раз, то есть ровно то, что обещает предотвратить комментарий
 над самим вызовом: «A retry — a slow answer, a double click, a reconnect — must not put a second
-truck on the road» (`ordersService.ts:292-296`).
+truck on the road» (`ordersService.ts:293-297`).
 
 Заморозка кнопки (П47, §15) прикрывает только двойной клик по живой странице. Она не переживает ни
 таймаут с показанной ошибкой, ни перезагрузку вкладки, ни повтор с другого устройства — а §11

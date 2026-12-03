@@ -41,7 +41,7 @@ export type LineEditPayload = LineEditDelta & LineEditEnvelope
 function ifMatch(version?: number): { headers: Record<string, string> } | undefined {
   return version === undefined ? undefined : { headers: { 'If-Match': String(version) } }
 }
-import type { StockReservation } from '@/types/warehouse'
+import type { BatchPick, StockReservation } from '@/types/warehouse'
 import type { PaginatedResponse, PaginationParams } from '@/types/api'
 
 /**
@@ -130,7 +130,8 @@ export async function addOrderItem(
     unitPrice: number
     marginPercent?: number
     discountPercent?: number
-    batchId?: string | null
+    /** Партии, выбранные руками, каждая со своим количеством в единице ПАРТИИ (Р9). */
+    batchPicks?: BatchPick[]
     /**
      * Обрезки, выбранные руками, — куски, с которых строка начинает своё покрытие.
      * В FIFO обрезки не попадают: их выбирают глазами по размеру (пункт 7 плана

@@ -183,9 +183,9 @@
 > — [`OrderCardPage.vue:2620`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2620) —
 > читает те же два условия в том же порядке, разойтись с подсказкой им негде. Ключи есть во
 > всех трёх языках:
-> [`i18n/admin/orders.ts:489-490`](../../../frontend_vue/src/i18n/admin/orders.ts#L489-L490) (ru),
-> [`i18n/admin/orders.ts:1016-1017`](../../../frontend_vue/src/i18n/admin/orders.ts#L1003-L1004) (en),
-> [`i18n/admin/orders.ts:1545-1546`](../../../frontend_vue/src/i18n/admin/orders.ts#L1518-L1519) (lt).
+> [`i18n/admin/orders.ts:488-489`](../../../frontend_vue/src/i18n/admin/orders.ts#L489-L490) (ru),
+> [`i18n/admin/orders.ts:1014-1015`](../../../frontend_vue/src/i18n/admin/orders.ts#L1003-L1004) (en),
+> [`i18n/admin/orders.ts:1542-1543`](../../../frontend_vue/src/i18n/admin/orders.ts#L1518-L1519) (lt).
 
 **Где видно:** `/admin/orders/ORD-099`, кнопка подтверждения возврата серая даже после
 отгрузки, и на экране ничто не объясняет причину.

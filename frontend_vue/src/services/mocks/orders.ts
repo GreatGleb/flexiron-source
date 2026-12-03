@@ -28,7 +28,7 @@ import type {
 import type { CostSource } from '@/types/order'
 import type { ClientInvoice, ClientInvoiceSummary, ClientUnassignedPayment } from '@/types/client'
 import type { Receivable } from '@/types/finance'
-import type { StockReservation } from '@/types/warehouse'
+import type { BatchPick, StockReservation } from '@/types/warehouse'
 import { ApiRequestError, type PaginatedResponse, type PaginationParams } from '@/types/api'
 import {
   type PricingLine,
@@ -112,6 +112,7 @@ import {
   batchesForProduct,
   clearShortages,
   mockFifoAllocation,
+  mockGetBatchOffers,
   mockGetMovementsFor,
   mockOffcutAllocations,
   recordShortage,
@@ -126,7 +127,8 @@ import {
   notifyWarehouseReady,
   seedQuietly,
 } from './notifications'
-import { convertibleUnits } from '@/domain/measure'
+import { convertibleUnits, fromWarehouseQuantity, priceIn } from '@/domain/measure'
+import type { LineMeasure } from '@/domain/measure'
 import { countsAsSale, isActive, isOrderStatus } from '@/domain/orderStatus'
 import { orderLineUnit, uomIdFromOrderLineUnit } from '@/domain/uom'
 import type { AuditSource } from '@/types/audit'
@@ -2106,6 +2108,87 @@ export function mockDeleteOrder(
 
 // ─── Items ───
 
+/**
+ * Доли выбранных партий в единице СТРОКИ (Р9, контракт §4.2).
+ *
+ * Возвращает раскладку, готовую лечь перед FIFO: количество переведено из единицы
+ * партии в единицу строки, цена пересчитана в цену за единицу строки, отметка
+ * `pinned: true` стоит. Своего пересчёта здесь нет — им занимаются
+ * `fromWarehouseQuantity` и `priceIn` домена, обе на том же снимке меры, что снят
+ * для строки (Р3): вторая арифметика рядом с первой разошлась бы с ней молча.
+ *
+ * Свободное на партии берётся у списка ПРЕДЛОЖЕНИЙ (`mockGetBatchOffers`) — у
+ * того же ответа, что видит менеджер в диалоге. Второй формулы свободного в моке
+ * заказов нет: она разошлась бы с первой на первом же чужом резерве. Своих
+ * удержаний у новой строки быть не может — строки ещё нет, — поэтому свободное
+ * считается по всем резервам как чужим, что для неё и верно.
+ *
+ * Отказы названы поимённо и проверяются до первой записи — §1 правило 6: строка,
+ * запись о дефиците и версия не должны пережить отказ. `BATCH_PICK_NOT_FOUND`
+ * выбран не ради краткости: `BATCH_NOT_FOUND` занят складом и целиком лежит
+ * внутри `SHIPMENT_BATCH_NOT_FOUND`, а клиент сопоставляет коды подстрокой (§2
+ * соглашений).
+ */
+function resolveBatchPicks(input: {
+  productId: string
+  unit: string
+  measure: LineMeasure | null
+  quantity: number
+  picks: readonly BatchPick[]
+}): OrderLineAllocation[] {
+  if (input.picks.length === 0) return []
+  const lineUnitId = uomIdFromOrderLineUnit(input.unit)
+  const offers = mockGetBatchOffers(input.productId)
+  const byBatch = new Map(offers.map((offer) => [offer.batchId, offer]))
+
+  const allocations: OrderLineAllocation[] = []
+  let totalInLineUnit = 0
+  for (const pick of input.picks) {
+    // Каждое число проверяется до того, как ему поверили: `NaN` и `Infinity`
+    // проходят мимо любого сравнения, а количество пика уходит прямо в раскладку.
+    requireFiniteNumbers({ batchPickQuantity: pick.quantity })
+    // Нулевой пик ничего не выбирает — это «не выбирал», а не «выбрал ноль».
+    if (pick.quantity <= 0) continue
+
+    const batch = batchById(pick.batchId)
+    if (!batch) throw refuse('BATCH_PICK_NOT_FOUND')
+    if (batch.productId !== input.productId) throw refuse('BATCH_PRODUCT_MISMATCH')
+    const offer = byBatch.get(pick.batchId)
+    // Партия товара обязана быть среди предложений: список строится по тому же
+    // товару и тому же складу. Её отсутствие — «партии этой строке не дают».
+    if (!offer) throw refuse('BATCH_PICK_NOT_FOUND')
+
+    // Сравнение — в единице ПАРТИИ: к ней относится и пик, и свободное. Чужие
+    // резервы из свободного уже вычтены (контракт §4.2), своих у новой строки нет.
+    if (pick.quantity > offer.free + 1e-9) throw refuse('BATCH_PICK_EXCEEDS_FREE')
+
+    // Единственная граница пересчёта (Р4) — `fromWarehouseQuantity` на том же
+    // снимке меры, что снимается для строки (Р3). Единица передаётся
+    // ИДЕНТИФИКАТОРОМ справочника: `perBase` снимка ключуется ими, а не короткими
+    // кодами строки (`kg`, `pcs`), и короткий код не нашёлся бы в снимке вовсе —
+    // перевод молча откатился бы на исходное количество в единице партии.
+    const quantity = fromWarehouseQuantity(pick.quantity, lineUnitId, input.measure)
+    if (quantity <= 0) continue
+    totalInLineUnit = round2(totalInLineUnit + quantity)
+    allocations.push({
+      batchId: pick.batchId,
+      offcutId: null,
+      quantity,
+      // Цена партии названа за единицу ПАРТИИ; в раскладке она за единицу СТРОКИ —
+      // как и количество, тем же правилом домена и на той же мере строки.
+      unitCost: priceIn(offer.unitCost ?? 0, offer.uomId, lineUnitId, input.measure) ?? 0,
+      currency: offer.currency,
+      source: 'stock',
+      pinned: true,
+    })
+  }
+  // Суммарный выбор не превышает количества строки. Проверяется здесь, до первой
+  // записи: `recalcOrder` отклонил бы это же, но уже после того, как строка легла
+  // в заказ.
+  if (totalInLineUnit > input.quantity) throw refuse('BATCH_PICKS_EXCEED_QUANTITY')
+  return allocations
+}
+
 export function mockAddOrderItem(
   orderId: string,
   data: {
@@ -2118,7 +2201,11 @@ export function mockAddOrderItem(
     /** Markup to apply when the product carries no price to quote. */
     marginPercent?: number
     discountPercent?: number
-    batchId?: string | null
+    /**
+     * Партии, выбранные РУКАМИ — каждая со своим количеством В ЕДИНИЦЕ ПАРТИИ
+     * (Р9, контракт §4.2). Порядок покрытия строки: обрезки, партии, FIFO.
+     */
+    batchPicks?: BatchPick[]
     /**
      * Обрезки, выбранные РУКАМИ — куски, с которых строка начинает своё покрытие.
      *
@@ -2197,25 +2284,33 @@ export function mockAddOrderItem(
   // cost, and gets none: an invented number dressed up as a warehouse figure is
   // worse than no number at all, and two sides inventing separately is worse still.
   // Выбранные куски — это то, ЧЕМ строка уже покрыта; остальное добирает FIFO из
-  // партий. Порядок именно такой: кусок выбрали руками, и подменять его партией,
-  // которая пришла раньше, значит отменить решение менеджера.
+  // партий. Порядок именно такой: обрезки, партии, FIFO (Р9). Кусок и партию
+  // выбрали руками, и подменять их очередью, которая пришла раньше, значило бы
+  // отменить решение менеджера.
   const chosen = mockOffcutAllocations(data.productId, data.offcutIds ?? [])
-  // Партия, названная целиком, и выбранные куски — два разных ответа на вопрос «чем
-  // покрыта строка», и ниже победил бы тот, что читают первым: `batchId` затирает всю
-  // разбивку. Отказ называет противоречие вместо того, чтобы разрешать его молча.
-  if (data.batchId && chosen.length > 0) throw refuse('OFFCUTS_WITH_BATCH')
   // Кусков набрали больше, чем в строке. Отказ, а не усечение: обрезок неделим —
   // урезать аллокацию до количества строки значит списать половину куска, которого
   // в природе нет, а молча выбросить лишний кусок значит потерять выбор менеджера.
   if (chosen.length > 0 && round2(chosen.reduce((sum, a) => sum + a.quantity, 0)) > data.quantity) {
     throw refuse('OFFCUTS_EXCEED_QUANTITY')
   }
+  // Выбранные партии — проверены и переведены в единицу строки до первой записи
+  // (контракт §1, правило 6), тем же снимком меры (Р3) и той же границей
+  // `fromWarehouseQuantity` (Р4), что и всё остальное в строке. Свободное — из
+  // списка предложений, а не своей формулой.
+  const picked = resolveBatchPicks({
+    productId: data.productId,
+    unit: data.unit,
+    measure,
+    quantity: data.quantity,
+    picks: data.batchPicks ?? [],
+  })
   const covered = coverFromStock(order, {
     id: null,
     productId: data.productId,
     quantity: data.quantity,
     shippedQuantity: 0,
-    allocations: chosen,
+    allocations: [...chosen, ...picked],
   })
   const { unitCost, costSource } = covered
 
@@ -2247,10 +2342,13 @@ export function mockAddOrderItem(
     // product is SOLD in — see `baseCurrencyOf`. Reading it off the product put a
     // sale-price currency on a warehouse-derived number.
     receivedCurrency: baseCurrencyOf(mockGetSettings()),
-    batchId: data.batchId ?? null,
     // Which batches this line consumes. FIFO routinely spans several, and without
     // the breakdown a partial shipment cannot write off the very batches it took.
-    allocations: data.batchId ? undefined : covered.allocations,
+    //
+    // `batchId` здесь не передаётся: это проекция первой доли раскладки, и ставит
+    // её `projectItem` — из раскладки, а не из запроса (Р9). Поле в запросе
+    // выражало только «партия целиком», а частичный выбор — это `batchPicks`.
+    allocations: covered.allocations,
   })
   // Checked BEFORE it goes into the store: `recalcOrder` validates every line and
   // throws, and a line pushed first would stay behind and take every later
@@ -3035,12 +3133,12 @@ function coverFromStock(
       exceptLine: line.id ? { orderId: order.id, lineId: line.id } : undefined,
       claimed: claimedByLine(merged, line.shippedQuantity),
     })
-    // One entry per batch, kept in the order the batches are consumed. Two entries
-    // for the same batch would still add up, but every rule expressed per entry —
-    // how much of it is already shipped, how much of it is held — would then be
-    // reading half the story.
+    // One entry per batch, in the order consumed. Two entries for one batch would
+    // still add up, but every rule read per entry — how much shipped, how much is
+    // held — would see half the story. EXCEPT a share chosen by hand (Р9): FIFO never
+    // grows it, else its `pinned: true` covered units nobody chose. Top-ups land beside.
     for (const a of fifo.allocations) {
-      const existing = merged.find((m) => m.batchId === a.batchId && m.offcutId === a.offcutId)
+      const existing = merged.find((m) => !m.pinned && sameSource(m, a))
       if (existing) {
         existing.quantity = round2(existing.quantity + a.quantity)
         continue
@@ -4838,6 +4936,7 @@ const ORDERS_REFUSAL_STATUS: Record<string, number> = {
   ORDER_AUDIT_ENTRY_NOT_FOUND: 404,
   ORDER_FILE_NOT_FOUND: 404,
   ALLOCATION_LINE_NOT_FOUND: 404,
+  BATCH_PICK_NOT_FOUND: 404,
   SHIPMENT_NOT_FOUND: 404,
   SHIPMENT_BATCH_NOT_FOUND: 404,
   RETURN_BATCH_NOT_FOUND: 404,
@@ -4871,8 +4970,10 @@ const ORDERS_REFUSAL_STATUS: Record<string, number> = {
   UNIT_NOT_IN_CATALOG: 422,
   UNIT_NOT_CONVERTIBLE: 422,
   QUANTITY_NOT_WHOLE: 422,
-  OFFCUTS_WITH_BATCH: 422,
   OFFCUTS_EXCEED_QUANTITY: 422,
+  BATCH_PRODUCT_MISMATCH: 422,
+  BATCH_PICK_EXCEEDS_FREE: 422,
+  BATCH_PICKS_EXCEED_QUANTITY: 422,
   CORRECTION_REASON_REQUIRED: 422,
   CORRECTION_NEEDS_CHANGE: 422,
   DUPLICATE_SHIPMENT_LINE: 422,
@@ -4912,4 +5013,21 @@ function refuse(message: string, fieldErrors?: Record<string, string>): ApiReque
   const code = sep === -1 ? message : message.slice(0, sep)
   const status = code.startsWith('FORBIDDEN_') ? 403 : (ORDERS_REFUSAL_STATUS[code] ?? 500)
   return new ApiRequestError({ status, message, code, fieldErrors })
+}
+
+/**
+ * Одна и та же ли это партия (и один и тот же кусок) — то, что решает, прирастить
+ * существующую долю раскладки или завести рядом новую.
+ *
+ * Отдельной функцией — не ради переиспользования, а ради длины строки: условие с
+ * `!m.pinned` не влезает в `printWidth` prettier. Перенос его на три строки сдвинул
+ * бы весь файл ниже 3141, а вместе с ним и ссылки `файл:строка` из
+ * `roo_code/roo-context/api/orders.md`, которые контроллер не перенумеровывает.
+ * Объявление в конце файла ничьих номеров не двигает.
+ */
+function sameSource(
+  a: { batchId: string | null; offcutId: string | null },
+  b: { batchId: string | null; offcutId: string | null },
+): boolean {
+  return a.batchId === b.batchId && a.offcutId === b.offcutId
 }

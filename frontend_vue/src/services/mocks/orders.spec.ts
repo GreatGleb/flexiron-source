@@ -740,7 +740,9 @@ describe('reservations', () => {
       quantity: 10,
       unit: 'pcs',
       unitPrice: 120,
-      batchId: 'whb-001',
+      // Партия выбрана целиком через `batchPicks` (Р9): поля `batchId` в запросе
+      // добавления строки больше нет, и выбор партии выражается только здесь.
+      batchPicks: [{ batchId: 'whb-001', quantity: 10 }],
     })
 
     mockReserveOrder(created.id)
@@ -1249,8 +1251,9 @@ describe('reserved quantity', () => {
       unit: 'pcs',
       unitPrice: 120,
       // A real batch with room to spare: goods cannot be held on a shelf that
-      // does not exist, and a hold is capped by what is actually free.
-      batchId: 'whb-002',
+      // does not exist, and a hold is capped by what is actually free. Партия
+      // выбрана целиком через `batchPicks` (Р9) — `batchId` из тела ушёл.
+      batchPicks: [{ batchId: 'whb-002', quantity: 7 }],
     })
     const before = mockReservedQuantity('whb-002')
 
