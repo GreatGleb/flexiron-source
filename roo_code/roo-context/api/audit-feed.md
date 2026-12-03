@@ -246,8 +246,8 @@ Save-режим: чтение, один раз на монтировании (`L
 `grep -rn -i "audit\|logs" frontend_vue/src/types/config.ts frontend_vue/src/services/mocks/config.ts`
 — пусто. Ветка мока не проверяет ничего (`mocks/index.ts:394-409`). Единственное право, применимое
 к содержимому ленты, — `seeCost`, и оно применяется **только** на пути карточки заказа
-(`mocks/orders.ts:1390-1392`, функция `maySeeCost` — `:1394-1397`), а лента идёт мимо
-(`mocks/orders.ts:4701-4708` отдаёт лог целиком) — БАГ-01; в демо это не видно, потому что профиль
+(`mocks/orders.ts:1402-1404`, функция `maySeeCost` — `:1406-1409`), а лента идёт мимо
+(`mocks/orders.ts:4714-4721` отдаёт лог целиком) — БАГ-01; в демо это не видно, потому что профиль
 по умолчанию `owner` (`mocks/settings.ts:357`), которому `seeCost` разрешён (`:64-68`). На бэкенде
 общая `check_permission` возвращает `True` безусловно с комментарием «Placeholder — implement
 actual RBAC logic here» (`backend/app/modules/auth/internal_api/interface.py:33-44`). Единственное
@@ -267,8 +267,8 @@ actual RBAC logic here» (`backend/app/modules/auth/internal_api/interface.py:33
    `If-Match` (`services/ordersService.ts:190-196`, `ifMatch` — `:41-43`), карточка её посылает
    (`composables/useOrderCard.ts:341`), а лента зовёт ту же функцию без третьего аргумента
    (`services/auditFeedService.ts:62`), и мок проверку в этом случае пропускает намеренно
-   (`mocks/orders.ts:1944-1947`). **Удаление из ленты от проверки версии освобождено** — тот, кто
-   заказа не читал, версии заявить не может (`mocks/orders.ts:1925-1933`).
+   (`mocks/orders.ts:1956-1959`). **Удаление из ленты от проверки версии освобождено** — тот, кто
+   заказа не читал, версии заявить не может (`mocks/orders.ts:1937-1945`).
 3. Повторное удаление — **ошибка, а не тихий no-op**: неизвестный `entryId` отвергается (доказано
    `mocks/audit-entry-identity.spec.ts:98-112`), лента показывает общий тост
    (`useAuditFeed.ts:103`).
@@ -276,7 +276,7 @@ actual RBAC logic here» (`backend/app/modules/auth/internal_api/interface.py:33
 **Производные значения (считать, не хранить).** (1) **Вся строка ленты производна** — своих
 записей у домена нет, `toRows` собирает её из лога сущности и её заголовка
 (`mocks/auditFeed.ts:43-64`). (2) `entityLabel` каждый источник считает по-своему: `sku || name.en
-|| id` у товара (`mocks/products.ts:14340`), `orderNumber` у заказа (`mocks/orders.ts:4705`),
+|| id` у товара (`mocks/products.ts:14340`), `orderNumber` у заказа (`mocks/orders.ts:4718`),
 `name || id` у клиента (`mocks/clients.ts:1184`), `company.en || company.ru || id` у поставщика
 (`mocks/suppliers.ts:559`), остальные пять — в `warehouseAuditSources`
 (`mocks/warehouse.ts:1942-1988`). (3) **`entityId` у остатка — это id товара**, а не строки склада
@@ -361,7 +361,7 @@ actual RBAC logic here» (`backend/app/modules/auth/internal_api/interface.py:33
 | было в прежнем тексте | чем опровергнуто |
 |---|---|
 | `Response 200` даётся голым объектом — `{ items, total, page, pageSize, totalPages }` без обёртки, и голым массивом у списка авторов | конверт общий и снимается для всех методов без исключения: `unwrap()` (`services/api.ts:128-141`, §1 соглашений). На проводе — `ApiResponse<AuditFeedResponse>` и `ApiResponse<AuditFeedUser[]>` |
-| про права не сказано ни строки: кто вправе видеть ленту и обязан ли сервер вырезать из неё записи с `sensitive: 'cost'` | пробел, а не утверждение — и он же БАГ-01: карточка заказа право `seeCost` применяет (`mocks/orders.ts:1390-1392`), лента идёт мимо. Вынесено строкой владельца 5 |
+| про права не сказано ни строки: кто вправе видеть ленту и обязан ли сервер вырезать из неё записи с `sensitive: 'cost'` | пробел, а не утверждение — и он же БАГ-01: карточка заказа право `seeCost` применяет (`mocks/orders.ts:1402-1404`), лента идёт мимо. Вынесено строкой владельца 5 |
 | «`totalPages` считает сервер» | считают **оба**, и это противоречие прежний текст не снимал: сервер отдаёт поле (`mocks/auditFeed.ts:99`), а страница считает своё (`composables/usePagination.ts:8`) и серверное не читает — БАГ-06 |
 | порядок при равных штампах не задан | не опровергнуто, а **достроено**: сервер обязан доопределить порядок вторым ключом, иначе страница перестаёт быть срезом. Правило домена 7 |
 | часовой пояс границы дня не назван | достроено строкой владельца 3: фильтр режет UTC-дату (`mocks/auditFeed.ts:39-41`), таблица печатает местное время (`LogsSettings.vue:96-106`) — БАГ-03 |

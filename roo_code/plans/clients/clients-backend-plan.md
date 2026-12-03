@@ -314,7 +314,7 @@
 строки запрещено — различие по виду строки.
 
 Спеки, утверждающие отказ по тексту, переписать на утверждение о поле:
-`frontend_vue/src/services/mocks/orders.spec.ts:325`, `:326`, `:327` сравнивают сообщение с
+`frontend_vue/src/services/mocks/orders.spec.ts:355`, `:356`, `:357` сравнивают сообщение с
 `/paymentTermsDays/` — становится проверка `code === 'VALIDATION_ERROR'` и наличия ключа
 `paymentTermsDays` в `fieldErrors`.
 

@@ -37,6 +37,7 @@ import {
 } from './orders'
 import { mockGetClients, mockPatchClient } from './clients'
 import { mockGetSettings, mockSaveSettings } from './settings'
+import { STORE as PRODUCTS_STORE } from './products'
 import { mockCreateService, mockPatchService } from './services'
 import {
   batchById,
@@ -273,10 +274,39 @@ describe('the generated store', () => {
   })
 
   it('invents no weight — the value stays hand-entered while products have none', () => {
+    // Вес остаётся введённым руками: мера знает НЕСКОЛЬКО единиц — килограммы,
+    // метры, штуки, — а не один вес, и выводить из неё `totalWeight` будет
+    // отдельная задача (Р10). Утверждение поэтому дословно прежнее.
     for (const order of orders) {
-      expect(order.items.every((i) => i.measure === null)).toBe(true)
       expect(order.totalWeight).toBe(0)
     }
+  })
+
+  it('gives each line the measure of its own product, not one value for the store', () => {
+    // Раньше здесь стояло «мера пуста у всех строк» — и это было правдой только
+    // потому, что снимок никто не снимал (Р3, задача 5в). Заменить его «любым
+    // значением» нельзя: каждая строка сверяется с товаром, из которого снимок
+    // сделан, и базой снимка обязана быть складская единица ИМЕННО ЭТОГО товара.
+    let measured = 0
+    for (const order of orders) {
+      for (const item of order.items) {
+        const product = PRODUCTS_STORE.find((p) => p.id === item.productId)!
+        if (product.warehouseUomId === null) {
+          // Товар без складской единицы — «переводить нечего», и это сказано
+          // пустой мерой, а не нулём и не пустым объектом.
+          expect(item.measure, item.productId).toBeNull()
+          continue
+        }
+        const measure = item.measure
+        expect(measure, item.productId).not.toBeNull()
+        expect(measure!.baseUomId, item.productId).toBe(product.warehouseUomId)
+        expect(measure!.source, item.productId).toBe('product')
+        measured++
+      }
+    }
+    // Прогон без единой строки с мерой удовлетворил бы утверждения выше сам по
+    // себе — пустая выборка устраивает любое правило (#68).
+    expect(measured).toBeGreaterThan(0)
   })
 
   it("carries each client's own payment terms, not one value for the whole store", () => {

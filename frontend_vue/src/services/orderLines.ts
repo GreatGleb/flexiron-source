@@ -15,7 +15,8 @@ import type {
   CostSource,
   WholePieceRange,
 } from '@/types/order'
-import type { LineMeasure } from '@/domain/measure'
+import { productMeasure, type LineMeasure, type MeasureProductInput } from '@/domain/measure'
+import type { UomConversion } from '@/types/settings'
 import { resolveOffcutMaterial, type OffcutMaterialInput } from '@/domain/cutting'
 import {
   type PricingLine,
@@ -185,6 +186,56 @@ export function stockCostFor(
   // Partly covered: the covered part has real batches, the gap is a guess, and
   // one line carries one source — so the whole line says "estimate".
   return { unitCost: round2(fifoUnitCost), costSource: hasShortage ? 'estimate' : 'stock' }
+}
+
+// ─── Measure ────────────────────────────────────────────────────────────────
+
+/**
+ * Поля товара, из которых собирается мера строки (Р3).
+ *
+ * Отдельный тип, а не `Product`: снимку нужны ровно эти поля, и перечислены они
+ * поимённо, чтобы добавление поля в товар не попадало в меру само собой.
+ * Геометрия необязательна — у `Product` она `number | null | undefined`: поле
+ * объявлено раньше, чем его начали отдавать.
+ */
+export interface ProductMeasureSource {
+  warehouseUomId: string | null
+  saleUomId: string | null
+  warehouseToSaleFactor: number | null
+  weightPerWarehouseUnitKg: number | null
+  pieceLengthM?: number | null
+  pieceAreaM2?: number | null
+}
+
+/**
+ * Снимок меры строки, снятый с товара, — ЕДИНСТВЕННАЯ его реализация (Р3).
+ *
+ * Строка запоминает, сколько каждой единицы в одной складской единице товара, и
+ * запоминает навсегда: правка товара не переписывает выписанный документ. Значит
+ * снимок делает эта функция, а не каждый вызывающий сам: мок заказов и страница
+ * создания обязаны получить одну и ту же меру, а вторая копия разошлась бы с
+ * первой на первой же правке (Л5).
+ *
+ * Своего пересчёта здесь нет. `warehouseToSaleFactor` товара — ребро графа внутри
+ * `productMeasure`, рядом со статическими правилами справочника; второе умножение
+ * на него рядом с графом и было бы той второй записью одного правила.
+ *
+ * `null` — у товара нет складской единицы, и переводить нечего. Это ответ, а не
+ * пропуск: строка живёт с пустой мерой и показывает единицу, в которой её ввели.
+ */
+export function measureForProduct(
+  product: ProductMeasureSource,
+  conversions: UomConversion[],
+): LineMeasure | null {
+  const input: MeasureProductInput = {
+    warehouseUomId: product.warehouseUomId,
+    saleUomId: product.saleUomId,
+    warehouseToSaleFactor: product.warehouseToSaleFactor,
+    weightPerWarehouseUnitKg: product.weightPerWarehouseUnitKg,
+    pieceLengthM: product.pieceLengthM ?? null,
+    pieceAreaM2: product.pieceAreaM2 ?? null,
+  }
+  return productMeasure(input, conversions)
 }
 
 // ─── Allocations ────────────────────────────────────────────────────────────

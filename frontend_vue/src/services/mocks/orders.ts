@@ -69,6 +69,7 @@ import {
   projectService,
   pricingSeedFor,
   marginFor,
+  measureForProduct,
   splitAllocations,
   stockCostFor,
   wholePieceRanges,
@@ -387,6 +388,9 @@ const TOTAL_ORDERS = 100
 
 function generateOrders(): StoreOrder[] {
   const clients = mockGetClients()
+  // Настройки читаются один раз на весь прогон: справочник пересчётов у всех строк
+  // один и тот же, и клон на строку был бы сотней копий одного ответа.
+  const settings = mockGetSettings()
   const orders: StoreOrder[] = []
   const allStatuses: OrderStatus[] = [
     'new',
@@ -479,7 +483,11 @@ function generateOrders(): StoreOrder[] {
             : undefined,
           ...pricingSeedFor(unitCost, prod.price),
           discountPercent: discount,
-          receivedCurrency: baseCurrencyOf(mockGetSettings()),
+          receivedCurrency: baseCurrencyOf(settings),
+          // Снимок меры товара (Р3) — той же функцией, что и у строки, добавленной
+          // через эндпоинт: демо-заказ не вправе утверждать, что мера его строки
+          // неизвестна, когда товар её знает (Л4).
+          measure: fullProd ? measureForProduct(fullProd, settings.conversions) : null,
         }),
       )
     }
@@ -905,6 +913,7 @@ function applyScenario(order: StoreOrder, index: number): void {
         const quantity = 4
         const fifo = mockFifoAllocation(template.productId, quantity)
         if (fifo.allocations.length === 0) return
+        const templateProduct = PRODUCTS_STORE.find((p) => p.id === template.productId)
         const extra = buildItem({
           id: `${order.id}-oi-extra`,
           lineNumber: order.items.length + 1,
@@ -915,6 +924,9 @@ function applyScenario(order: StoreOrder, index: number): void {
           unitCost: round2(fifo.weightedUnitCost),
           marginPercent: template.marginPercent,
           receivedCurrency: template.receivedCurrency,
+          measure: templateProduct
+            ? measureForProduct(templateProduct, mockGetSettings().conversions)
+            : null,
           allocations: fifo.allocations.map((a) => ({
             batchId: a.batchId,
             offcutId: a.offcutId,
@@ -2184,11 +2196,12 @@ export function mockAddOrderItem(
       ? { marginPercent: data.marginPercent, manualUnitPrice: null }
       : pricingSeedFor(unitCost, data.unitPrice)
 
-  // Мера строки — снимок со товара (Р3), а не с того, что прислал клиент:
-  // `MeasureProductInput` собирается из самого товара, и считать её графом будет
-  // задача 3. Здесь важно, что строка получает `null` осознанно — «переводить
-  // нечего», — а не потому, что поле забыли.
-  const measure = null
+  // Мера строки — снимок с товара (Р3), и собирается он ОДНОЙ функцией: страница
+  // создания заказа много позже позовёт ту же самую, а не свою копию (Л5). От
+  // того, что клиент прислал в `unit`, снимок не зависит — он описывает товар, и
+  // две строки одного товара в разных единицах несут одну меру. `null` у товара
+  // без складской единицы — «переводить нечего», а не «поле забыли».
+  const measure = measureForProduct(fullProduct, mockGetSettings().conversions)
   const priceUomId = fullProduct.priceUomId ?? null
   const item = buildItem({
     // A line the warehouse cannot fully cover is costed partly on a guess, and
