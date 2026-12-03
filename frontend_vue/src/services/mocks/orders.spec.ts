@@ -50,6 +50,7 @@ import {
 import { calcLine, round2, validateLine, netToGross, grossToNet } from '@/domain/orderPricing'
 import { invoiceBalances } from '@/domain/receivable'
 import { countsAsSale } from '@/domain/orderStatus'
+import { uomIdFromOrderLineUnit } from '@/domain/uom'
 import { toPricingLine } from '@/services/orderLines'
 import type { Order } from '@/types/order'
 import type { UserProfile } from '@/types/settings'
@@ -2277,20 +2278,46 @@ describe('the seeded data obeys the same rule as everything else', () => {
     // the demo showed "shipped" while the warehouse still held every gram of it —
     // the data contradicting the one rule the warehouse runs on.
     let checked = 0
+    let crossUnit = 0
     for (const scenario of mockOrderScenarios()) {
       const order = mockGetOrder(scenario.id)!
       for (const shipment of order.shipments) {
         const movements = mockGetMovementsFor('order-shipment', shipment.id)
         expect(movements.length).toBeGreaterThan(0)
         expect(movements.every((m) => m.type === 'sale')).toBe(true)
-        // The waybill and the ledger agree on how much left.
+        // The waybill and the ledger agree on how much left — where both are
+        // stated in ONE unit. The waybill counts in the line's unit, the ledger
+        // in the batch's (Р4): for 113 of the 114 products those are the same
+        // unit, and the two sums are directly comparable. Where they differ (a
+        // kilogram batch under a metre-measured product — prod-021/022 among the
+        // seeds) the comparison would read metres against kilograms and measure
+        // the unit boundary rather than the agreement; that case is asserted on
+        // its own, with the batch and its line, in
+        // `order-shipment-boundary.spec.ts`. Counted here, never silently
+        // dropped — the sweep says how much of itself it did not compare.
+        const batchUnit = batchById(movements[0]!.batchId)?.uomId
+        const comparable = shipment.lines.every((l) => {
+          const item = order.items.find((i) => i.id === l.lineId)
+          return item !== undefined && uomIdFromOrderLineUnit(item.unit) === batchUnit
+        })
+        if (!comparable) {
+          crossUnit++
+          continue
+        }
         const shipped = round2(shipment.lines.reduce((sum, l) => sum + l.quantity, 0))
         const written = round2(movements.reduce((sum, m) => sum + m.quantity, 0))
         expect(written).toBe(shipped)
         checked++
       }
     }
+    // Both halves of the sweep are stated: the comparison really happened, and
+    // the ones it skipped are named rather than silently lost.
     expect(checked).toBeGreaterThan(0)
+    expect(checked + crossUnit).toBeGreaterThan(0)
+    expect(
+      crossUnit,
+      'the ships the sweep skipped must be the cross-unit ones, not the whole set',
+    ).toBeLessThan(checked + crossUnit)
   })
 
   it('never ships more of a line than it ordered', () => {

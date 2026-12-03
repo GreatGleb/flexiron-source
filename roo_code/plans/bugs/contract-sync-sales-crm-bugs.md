@@ -9,7 +9,7 @@
 `SalesCrmStats` в `frontend_vue/src/types/order.ts:45-58`,
 `frontend_vue/src/composables/useSalesCrmDashboard.ts`,
 `frontend_vue/src/views/admin/sales-crm/SalesCrmPage.vue`,
-`frontend_vue/src/services/mocks/orders.spec.ts:3049-3094`,
+`frontend_vue/src/services/mocks/orders.spec.ts:3076-3121`,
 `frontend_vue/tests/e2e/admin/sales-crm/sales-crm.spec.ts`.
 Начато: 2026-09-04.
 
@@ -64,10 +64,10 @@ an average price for something nobody ended up buying (§7.2)»
 меняет**:
 
 - статус остаётся тем, что был: `mockCreateReturn` его не присваивает, и `returned` достижим
-  только явным `PATCH /status` (`frontend_vue/src/services/mocks/orders.ts:4037-4078`);
+  только явным `PATCH /status` (`frontend_vue/src/services/mocks/orders.ts:4095-4136`);
 - `totalAmount` остаётся тем, что был: возврат только увеличивает счётчик
   (`item.returnedQuantity = round2(item.returnedQuantity + request.quantity)`,
-  `frontend_vue/src/services/mocks/orders.ts:4044`, с комментарием «Counted beside what shipped,
+  `frontend_vue/src/services/mocks/orders.ts:4102`, с комментарием «Counted beside what shipped,
   never subtracted from it», `:3800-3801`), а в расчёт суммы уходит **заказанное** количество
   (`toPricingLine` отдаёт `line.quantity`, `frontend_vue/src/services/orderLines.ts:50`;
   `recalcOrder` пишет `order.totalAmount = totals.totalNet`,
@@ -75,7 +75,7 @@ an average price for something nobody ended up buying (§7.2)»
 
 То есть заказ на 10 000, из которого клиент вернул девять десятых и получил корректировочные
 счета (`mockCreateInvoice(..., kind: 'correction')`,
-`frontend_vue/src/services/mocks/orders.ts:4048-4054`), даёт в `salesMtd` те же 10 000. Третье
+`frontend_vue/src/services/mocks/orders.ts:4106-4112`), даёт в `salesMtd` те же 10 000. Третье
 определение той же выручки — по выставленным и закрытым документам — живёт в
 `frontend_vue/src/domain/receivable.ts` (`invoiceBalances`), и с первыми двумя тоже не совпадает.
 
@@ -267,7 +267,7 @@ monthStart.setHours(0, 0, 0, 0)      // orders.ts:1581-1583
 
 ## БАГ-05 — юнит-спека сводит `activeOrders` руками по более слабому предикату и зелена только из-за сида
 
-**File:** `frontend_vue/src/services/mocks/orders.spec.ts:3066-3075`
+**File:** `frontend_vue/src/services/mocks/orders.spec.ts:3093-3102`
 **Severity:** Medium — тест утверждает не то правило, что код, и не заметит возврата к правилу,
 от которого домен отказался.
 **Источник:** К3/К4 (доказательная база правила)
@@ -315,7 +315,7 @@ it('agrees with counting the orders by hand', () => {
 
 ## БАГ-06 — спека `salesMtd` и `newClientsThisMonth` дословно повторяет выражение продакшена, а e2e утверждает два числа из четырёх
 
-**File:** `frontend_vue/src/services/mocks/orders.spec.ts:3077-3093`,
+**File:** `frontend_vue/src/services/mocks/orders.spec.ts:3104-3120`,
 `frontend_vue/tests/e2e/admin/sales-crm/sales-crm.spec.ts:51-54`
 **Severity:** Medium — два из четырёх чисел домена не проверены ничем, что сломалось бы от
 неверного правила.

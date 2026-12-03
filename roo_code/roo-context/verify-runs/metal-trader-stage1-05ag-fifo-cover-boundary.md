@@ -173,9 +173,9 @@ exit=0
   самой функции;
 - `orders.md:370` — `mocks/orders.ts:2349` → `coverFromStock`, вызов в
   `mockAddOrderItem`;
-- `orders.md:393` — `mocks/orders.ts:3273` → `uomIdFromOrderLineUnit`, вызов при
+- `orders.md:393` — `mocks/orders.ts:3280` → `uomIdFromOrderLineUnit`, вызов при
   записи дефицита (`syncShortages`);
-- `orders.md:1394` — `mocks/orders.ts:3640` и `:4577`, обе строки с
+- `orders.md:1394` — `mocks/orders.ts:3698` и `:4577`, обе строки с
   `SHIPMENT_ALREADY_INVOICED`;
 - `orders.md:411` — `mocks/orders.ts:2421` → `mockUpdateOrderItem`, объявление
   функции;

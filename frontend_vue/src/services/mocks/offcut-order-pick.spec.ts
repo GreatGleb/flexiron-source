@@ -23,12 +23,13 @@ import {
   mockReserveOrder,
   mockUpdateOrderItem,
 } from './orders'
-import { measureForProduct, splitsWholePiece } from '@/services/orderLines'
+import { batchQuantityInLineUnit, measureForProduct, splitsWholePiece } from '@/services/orderLines'
 import { convertibleUnits } from '@/domain/measure'
 import { orderLineUnit } from '@/domain/uom'
 import { mockGetClients } from './clients'
 import { resolveOffcutMaterial } from '@/domain/cutting'
 import { round2 } from '@/domain/orderPricing'
+import { roundQuantity } from '@/domain/quantity'
 import { mockGetSettings } from './settings'
 import { STORE as PRODUCTS_STORE } from './products'
 import type { OffcutOffer } from '@/types/warehouse'
@@ -492,7 +493,18 @@ describe('отгрузка строки, покрытой обрезком', () 
       (m) => m.type === 'sale',
     )
     // Уехало ровно то, что обещано, и кусок среди уехавшего ровно один.
-    expect(round2(sales.reduce((sum, m) => sum + m.quantity, 0))).toBe(quantity)
+    //
+    // Сравнивать напрямую нельзя: движение склада пишется в единице ПАРТИИ (Р4),
+    // а `quantity` — количество строки. Доля куска перевода не знает — её материал
+    // ушёл с партии ещё при резке и уже выражен в её единице, — а доля партии
+    // переводится тем же `batchQuantityInLineUnit`, каким её пишет отгрузка. Сумма
+    // в единице строки и обязана дать обещанное количество.
+    const shippedInLineUnit = sales.reduce(
+      (sum, m) =>
+        round2(sum + (m.offcutId ? m.quantity : batchQuantityInLineUnit(m.quantity, line))),
+      0,
+    )
+    expect(round2(shippedInLineUnit)).toBe(quantity)
     expect(sales.filter((m) => m.offcutId === offer.id).length).toBe(1)
     expect(sales.filter((m) => m.batchId !== null && m.offcutId === null).length).toBe(
       fromBatches.length,
@@ -677,7 +689,12 @@ describe('возврат строки, покрытой обрезком', () =>
     expect(ret.lines[0]!.restored!.map((r) => r.offcutId)).toEqual([null])
     expect(round2(ret.lines[0]!.restored!.reduce((sum, r) => sum + r.quantity, 0))).toBe(back)
     expect((await mockGetOffcut(offer.id)).status).toBe('sold')
-    expect(batchById(offer.batchId)!.quantityRemaining).toBe(round2(parentBefore + back))
+    // Остаток партии — КОЛИЧЕСТВО, а не деньги: у партии в килограммах он законно
+    // несёт третий знак (630.898), и денежное `round2` подняло бы его до 630.9.
+    // Проверка разошлась бы с полкой на две тысячных, не имея к переводу единиц
+    // никакого отношения. Округление — то же, что у самого склада (`roundQuantity`,
+    // шесть знаков).
+    expect(batchById(offer.batchId)!.quantityRemaining).toBe(roundQuantity(parentBefore + back))
   })
 })
 

@@ -191,7 +191,7 @@ grep -c "reserveOnTransition: false" frontend_vue/src/services/mocks/settings.ts
 
 | операция | вложенные шаги | свой шаг |
 |---|---|---|
-| `PATCH /status` | `mockCreateShipment` (`mocks/orders.ts:1879` → `:3595`), `mockReserveOrder` (`:1879` → `:4178`) | `:1882` |
+| `PATCH /status` | `mockCreateShipment` (`mocks/orders.ts:1879` → `:3653`), `mockReserveOrder` (`:1879` → `:4236`) | `:1882` |
 | `POST /items/:id/correct` | `mockCreateInvoice` на каждый документ (`:2723` → `:4444`) | `:2733` |
 | `POST /returns` | `mockCreateInvoice` на каждую корректировку (`:3807` → `:4444`) | `:3836` |
 | `POST /shipments/:id/cancel` | `mockCreateInvoice` на каждый живой счёт (`:3413` → `:4444`) | `:3504` |
@@ -288,10 +288,10 @@ apiPost(`/api/orders/${orderId}/shipments/${shipmentId}/cancel`, data)          
 ```
 
 Отмена делает ровно то же, чем обоснован ключ у первых двух: пишет обратные движения по складу
-(`frontend_vue/src/services/mocks/orders.ts:3671-3681`) и выпускает корректирующий счёт по каждому
+(`frontend_vue/src/services/mocks/orders.ts:3729-3739`) и выпускает корректирующий счёт по каждому
 живому документу (`:3413`). Единственная защита сегодня — флаг занятости в карточке
 (`frontend_vue/src/composables/useOrderCard.ts:750`), то есть ровно то, что тот же §3 называет
-«не защита». Повтор от второго `SHIPMENT_ALREADY_CANCELLED` (`mocks/orders.ts:3621`) спасает
+«не защита». Повтор от второго `SHIPMENT_ALREADY_CANCELLED` (`mocks/orders.ts:3679`) спасает
 только при том условии, что первый запрос дошёл; при таймауте после записи клиент получит отказ
 на операцию, которая удалась.
 

@@ -126,22 +126,30 @@ describe('syncShortages — граница строки и партии у за�
     // Сложить их до перевода значит получить число, которого нет ни в одной
     // единице: 500 кг + 4,5 т дали бы «504,5», и чем бы ни подписали результат,
     // он неверен.
+    // Сколько полка отдаёт прямо сейчас — спрошено у мока, а не зашито числом:
+    // остаток prod-003 в сиде (около 17 т) больше 16 000 кг, поэтому прежние
+    // 16 000 / 20 покрывались целиком и проверять «складываются после перевода»
+    // было не на чем. Запросы взяты заведомо выше полки, и в ОБЕИХ единицах.
+    const coverable = coverableKg()
+    const kgQuantity = roundQuantity(coverable + 1000)
+    const tonnesQuantity = Math.ceil(coverable / 1000) + 1
+
     const orderId = freshOrder()
     const inKg = mockAddOrderItem(orderId, {
       productId: 'prod-003',
-      quantity: 16_000,
+      quantity: kgQuantity,
       unit: 'kg',
       unitPrice: 2,
     })
     const inTonnes = mockAddOrderItem(orderId, {
       productId: 'prod-003',
-      quantity: 20,
+      quantity: tonnesQuantity,
       unit: 't',
       unitPrice: 2000,
     })
 
-    const gapKg = 16_000 - covered(inKg.allocations)
-    const gapT = 20 - covered(inTonnes.allocations)
+    const gapKg = roundQuantity(kgQuantity - covered(inKg.allocations))
+    const gapT = roundQuantity(tonnesQuantity - covered(inTonnes.allocations))
     expect(gapKg).toBeGreaterThan(0)
     expect(gapT).toBeGreaterThan(0)
 

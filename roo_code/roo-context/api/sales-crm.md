@@ -340,7 +340,7 @@ the rules the API is held to»).
    page of the list made them stop moving as soon as the store outgrew the page — silently, which
    is the worst way for a number to be wrong» (`useSalesCrmDashboard.ts:23-28`). Дефект был живым:
    «the store holds 100 orders and the dashboard used to read exactly 100»
-   ([`services/mocks/orders.spec.ts:3052-3054`](../../../frontend_vue/src/services/mocks/orders.spec.ts)),
+   ([`services/mocks/orders.spec.ts:3079-3081`](../../../frontend_vue/src/services/mocks/orders.spec.ts)),
    и e2e назван по нему
    ([`tests/e2e/admin/sales-crm/sales-crm.spec.ts:24`](../../../frontend_vue/tests/e2e/admin/sales-crm/sales-crm.spec.ts)).
    **Для сервера отсюда запрет: сводка не собирается из ответа списка, у неё своя выборка по всему

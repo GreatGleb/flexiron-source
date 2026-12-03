@@ -3260,7 +3260,14 @@ function syncShortages(order: StoreOrder, productId: string): void {
   let uomId = ''
   for (const item of order.items) {
     if (item.productId !== productId) continue
-    const gap = round2(item.quantity - item.allocations.reduce((sum, a) => sum + a.quantity, 0))
+    // Недостача строки — КОЛИЧЕСТВО, а не деньги: округлять её копейками значит
+    // терять третий знак у тонн и метров. 1000 кг недостачи — это 1 т, но 1001,5 кг
+    // у товара в тоннах — 1,0015 т, и `round2` превращал это в 1,001 (замер:
+    // запись говорила «2», а две строки вместе просили 2,0015). Складское округление
+    // то же, что у остальных количеств на этой стороне (`roundQuantity`, шесть знаков).
+    const gap = roundQuantity(
+      item.quantity - item.allocations.reduce((sum, a) => sum + a.quantity, 0),
+    )
     if (gap <= 0) continue
     // Единица строки — тот же id справочника без начала, что и везде на границе:
     // `uomIdFromOrderLineUnit` — обратная сторона того, чем строка заказа этот код
@@ -3437,10 +3444,19 @@ export function planShipment(
       // somebody else. Shipping straight off the remainder would walk past every
       // reservation another order is holding, which is the same tonne sold twice
       // by a different route.
+      //
+      // Р4: `computeAvailable` отвечает в единице ПАРТИИ, `size` пришёл из
+      // раскладки строки — в единице СТРОКИ. Сравнивать их напрямую значит
+      // сравнивать тонны с килограммами. Переводится складская величина, а не
+      // строчная: `size`, `take`, `offerable`, `missing` и `shortages`
+      // описывают строку и остаются в её единице.
       const free = batch
-        ? computeAvailable(
-            batch.quantityRemaining,
-            reservedOn(batch.id, { exceptLine: { orderId: order.id, lineId: item.id } }),
+        ? batchQuantityInLineUnit(
+            computeAvailable(
+              batch.quantityRemaining,
+              reservedOn(batch.id, { exceptLine: { orderId: order.id, lineId: item.id } }),
+            ),
+            item,
           )
         : 0
       const take = round2(Math.min(size, free))
@@ -3578,7 +3594,22 @@ export function mockCreateShipment(
     // because cancelling has to put back exactly this much off exactly these
     // batches, and a record of the wrong batch puts it back in the wrong place.
     const consumed = planned.find((l) => l.lineId === item.id)?.consume ?? []
-    const released = releaseFromLineOnBatches(order.id, item.id, consumed, shipLine.quantity)
+    // Р4: `consumed` и `shipLine.quantity` — единица СТРОКИ, а `RESERVATIONS`
+    // после задачи 05bt живут в единице ПАРТИИ. Переводятся доли, названные
+    // партией, и бюджет снятия; доля обрезка остаётся как есть — её хват
+    // ставится без перевода (ветка обрезков — отдельный остаток переписи 05ar),
+    // значит и снимается в той же единице. `heldReleased` пишется в единице
+    // ПАРТИИ: его читает отмена отгрузки.
+    const released = releaseFromLineOnBatches(
+      order.id,
+      item.id,
+      consumed.map((allocation) =>
+        allocation.offcutId && !allocation.batchId
+          ? allocation
+          : { ...allocation, quantity: lineQuantityInBatchUnit(allocation.quantity, item) },
+      ),
+      lineQuantityInBatchUnit(shipLine.quantity, item),
+    )
     // Nothing held is `null`, not an absent key — see the shipment above.
     shipLine.heldReleased = released.length > 0 ? released : null
   }
@@ -3588,13 +3619,40 @@ export function mockCreateShipment(
   // shipment. Movements are never edited or deleted afterwards; a cancellation
   // adds the opposite ones, so the warehouse history always adds up.
   for (const line of planned) {
+    const item = order.items.find((i) => i.id === line.lineId)!
     for (const allocation of line.consume) {
+      // Движение склада — складской факт (Р4): количество и цена выражены в
+      // единице ПАРТИИ. Переводит их ОДНА пара той же границы, что и остальные
+      // складские величины: `lineQuantityInBatchUnit` и `priceIn` на снимке меры
+      // строки. Здесь нет своего `convertQuantity` в `batch.uomId` — это была бы
+      // вторая арифметика рядом с первой. У `prod-021`/`prod-022` база снимка и
+      // единица партии расходятся (мера в метрах, партия в килограммах), и второй
+      // перевод разошёлся с тем, которым считает `planShipment`: полка отдавала
+      // меньше, чем списывалось, и сидовые отгрузки уводили остаток в минус
+      // (замер: `sale=498.42` при `received 350`). Цена переводится на том же
+      // снимке, иначе произведение «количество × цена» перестанет совпадать с
+      // себестоимостью доли раскладки. Доля обрезка не переводится — её материал
+      // уже в единице партии (`offcutAllocation`).
+      const isPiece = Boolean(allocation.offcutId) && !allocation.batchId
+      const batchId = allocation.batchId ?? pieceParent.get(allocation.offcutId!)!
+      const lineUomId = uomIdFromOrderLineUnit(item.unit)
+      const quantity = isPiece
+        ? allocation.quantity
+        : lineQuantityInBatchUnit(allocation.quantity, item)
+      const unitPrice = isPiece
+        ? allocation.unitCost
+        : (priceIn(
+            allocation.unitCost,
+            lineUomId,
+            item.measure?.baseUomId ?? lineUomId,
+            item.measure,
+          ) ?? allocation.unitCost)
       writeMovement({
         type: 'sale',
-        batchId: allocation.batchId ?? pieceParent.get(allocation.offcutId!)!,
+        batchId,
         offcutId: allocation.offcutId,
-        quantity: allocation.quantity,
-        unitPrice: allocation.unitCost,
+        quantity,
+        unitPrice,
         referenceType: 'order-shipment',
         referenceId: shipment.id,
         // The day the goods left, not the moment the record was written. A

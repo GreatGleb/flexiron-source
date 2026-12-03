@@ -131,7 +131,7 @@
   `audit-feed · Настройки, которых мок не отслеживает`.
   (5) **Ни одна из четырёх величин не проверена тестом, который сломался бы от неверного
   правила.** Юнит-спека либо считает по своему, более слабому предикату
-  (`mocks/orders.spec.ts:3069-3074`, БАГ-05), либо повторяет выражение продакшена буквально
+  (`mocks/orders.spec.ts:3096-3101`, БАГ-05), либо повторяет выражение продакшена буквально
   (`:3006-3015`, БАГ-06); e2e утверждает два числа из четырёх
   (`tests/e2e/admin/sales-crm/sales-crm.spec.ts:51-54`).
 - Источник истины: **мок + клиент**, второй уровень старшинства. Бэкенда нет (шапка), замысла,
@@ -176,7 +176,7 @@
   `grep -cin "sales\|crm" frontend_vue/src/services/mocks/notifications.ts` → `0`. Обратная сторона
   тоже верна и важнее: домен **показывает** результат чужих событий, не подписываясь ни на одно.
   Три события заказов — смена статуса, готовность склада, поступление оплаты
-  (`mocks/orders.ts:1896`, `:4179`, `:4255`) — двигают ровно те статусы, из которых считаются
+  (`mocks/orders.ts:1896`, `:4237`, `:4313`) — двигают ровно те статусы, из которых считаются
   `activeOrders`, `pendingOrders` и `salesMtd`, но дашборд узнаёт об этом только при следующем
   `onMounted` (`useSalesCrmDashboard.ts:70`). Правило «событие — это переход, а не момент» уже
   выведено соседями: см. аудит orders, графа «События и уведомления», и аудит notifications,
@@ -317,7 +317,7 @@
    (`src/composables/useSalesCrmDashboard.ts:23-28`). Это не стилистика: дефект был живым — «the
    store holds 100 orders and the dashboard used to read exactly 100: the 101st entered its window
    from the top and the oldest fell out, so the counts never moved»
-   (`frontend_vue/src/services/mocks/orders.spec.ts:3052-3054`), и e2e назван по нему — «KPI counts
+   (`frontend_vue/src/services/mocks/orders.spec.ts:3079-3081`), и e2e назван по нему — «KPI counts
    include an order created after them» (`tests/e2e/admin/sales-crm/sales-crm.spec.ts:24`). Для
    сервера отсюда следует запрет: сводка не собирается из ответа списка, у неё своя выборка по
    всему хранилищу.
