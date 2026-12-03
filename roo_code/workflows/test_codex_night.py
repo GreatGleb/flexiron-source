@@ -45,17 +45,28 @@ if mode.startswith('{'):
 work = args[args.index('--sandbox') + 1] == 'workspace-write'
 schema = pathlib.Path(args[args.index('--output-schema') + 1]).name
 assert schema == ('schema.json' if work else 'schema-review.json'), schema
-# Раунд доработки виден по имени файла результата: plan-fix1-work.json.
-stage = '-fix1' if '-fix1-' in pathlib.Path(args[args.index('--output-last-message') + 1]).name else ''
+# Раунд доработки виден по имени файла результата: plan-fix1-work.json, plan-fix1-widen-work.json.
+import re
+found = re.search(r'-(fix\d+(?:-widen)?)-', pathlib.Path(args[args.index('--output-last-message') + 1]).name)
+stage = '-' + found.group(1) if found else ''
 with pathlib.Path(os.environ['NIGHT_TEST_CALLS']).open('a') as calls:
     calls.write(task['id'] + stage + (':work' if work else ':review') + '\n')
 FINDING = {'lens': 'Л5', 'where': 'plan.md:1', 'problem': 'второй экземпляр правила'}
-if work and stage:
+REVIEW_FIX = ('reject-fix', 'reject-fix-outside', 'reject-fix-refute', 'reject-twice', 'reject-then-need')
+if work and stage.endswith('-widen') or (work and stage and mode in ('need-file', 'need-fallback')):
+    assert 'Контроллер добавил в outputs' in prompt and 'extra.md' in prompt, 'автор не узнал о новых outputs'
+elif work and 'ДОРАБОТКА после машинных проверок' in prompt:
+    assert 'Выдержка из логов' in prompt and 'КРАСНЫЕ' in prompt, 'автор не получил красную проверку'
+    with pathlib.Path(os.environ['NIGHT_TEST_CALLS']).open('a') as calls:
+        calls.write('excerpt:' + prompt.split('Выдержка из логов:', 1)[1].strip().replace('\n', ' | ')[:200] + '\n')
+elif work and stage:
     assert 'ДОРАБОТКА, раунд 1' in prompt and 'второй экземпляр правила' in prompt, 'автор не получил находки'
 if not work:
     assert 'Находки.' in prompt
-    if stage:
+    if stage and mode in REVIEW_FIX:
         assert 'повторная приёмка' in prompt and 'второй экземпляр правила' in prompt, 'приёмщик не получил прошлые находки'
+    if 'повторная приёмка' in prompt:
+        assert mode in REVIEW_FIX or mode == 'reject-first-review', 'повторная приёмка без прошлой'
 if os.environ.get('NIGHT_TEST_DBLOG'):
     with pathlib.Path(os.environ['NIGHT_TEST_DBLOG']).open('a') as seen:
         seen.write('%s:%s=%s\n' % (task['id'], 'work' if work else 'review',
@@ -65,7 +76,10 @@ if os.environ.get('NIGHT_TEST_DBLOG'):
 if work:
     if mode == 'must-not-repeat-author':
         sys.exit(55)
-    if mode not in ('no-edit-blocked', 'no-edit-done') and not (stage and mode == 'reject-fix-refute'):
+    asking = (mode in ('need-file', 'need-forbidden', 'need-fallback') and not stage) or (
+        mode == 'reject-then-need' and stage == '-fix1')
+    if mode not in ('no-edit-blocked', 'no-edit-done') and not (stage and mode == 'reject-fix-refute') and not (
+            mode == 'reject-then-need' and stage == '-fix1'):
         for name in task['outputs']:
             path = pathlib.Path(name)
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -107,6 +121,20 @@ if mode.startswith('service-') and (not work or mode == 'service-writer'):
 blocked = (work and mode in ('work-blocked', 'no-edit-blocked', 'mixed-blocked', 'outside-blocked')) or (
     not work and mode in ('reject', 'review-writes-blocked'))
 findings = []
+evidence = ['read plan.md']
+summary = 'test result'
+if work and asking:
+    blocked = True
+    if mode == 'need-forbidden':
+        evidence.append('нужен файл: roo_code/workflows/codex-night.py')
+    elif mode == 'need-fallback':
+        summary = 'автор: критерий 7 требует `extra.md`, которого нет среди `outputs`'
+    else:
+        evidence.append('нужен файл: extra.md')
+if not work and mode == 'reject-first-review' and 'повторная приёмка' not in prompt:
+    blocked, findings = True, [FINDING]
+if not work and mode == 'reject-then-need' and not stage:
+    blocked, findings = True, [FINDING]
 if work and stage and mode == 'reject-fix-refute':
     blocked = True   # как aider-runner: заход без правок — blocked
 if not work and stage and mode == 'reject-fix-refute':
@@ -115,7 +143,7 @@ if not work and (mode == 'reject-twice' or (mode in ('reject-fix', 'reject-fix-o
                                              and not stage)):
     blocked, findings = True, [FINDING]
 result = {'status': 'blocked' if blocked else 'done',
-          'summary': 'test result', 'evidence': ['read plan.md']}
+          'summary': summary, 'evidence': evidence}
 if not work:
     result['findings'] = findings
 pathlib.Path(args[args.index('--output-last-message') + 1]).write_text(json.dumps(result))
@@ -422,6 +450,108 @@ class PilotTest(unittest.TestCase):
         manifest = json.loads((Path(blocked["archive"]) / "manifest.json").read_text())
         self.assertEqual(sorted(manifest), ["plan.md", "unrelated.md"])
 
+    # --- Красная проверка — автору на доработку, а не брак сразу ---
+
+    def test_red_check_goes_back_to_the_author_with_the_failure_excerpt(self):
+        result = self.invoke({"_npm": "first-check-red"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.calls()
+        self.assertEqual([c for c in calls if not c.startswith("excerpt:")],
+                         ["plan:work", "plan-fix1:work", "plan-fix1:review"])
+        # Автор увидел вывод упавшей проверки, а не одно «код 1».
+        self.assertIn("fake verification 1", next(c for c in calls if c.startswith("excerpt:")))
+        self.assertEqual(self.state()["status"], "completed")
+        self.assertEqual(self.git("show", "HEAD:plan.md"), "fixed")
+
+    def test_red_check_does_not_eat_the_round_for_review_findings(self):
+        result = self.invoke({"plan": "reject-first-review", "_npm": "first-check-red"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([c for c in self.calls() if not c.startswith("excerpt:")],
+                         ["plan:work", "plan-fix1:work", "plan-fix1:review",
+                          "plan-fix2:work", "plan-fix2:review"])
+        self.assertEqual(self.state()["completed"][0]["fix_rounds"], 2)
+
+    def test_check_fix_rounds_are_bounded(self):
+        result = self.invoke({"_npm": "verify-red"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([c for c in self.calls() if not c.startswith("excerpt:")],
+                         ["plan:work", "plan-fix1:work"])
+        self.assertEqual(self.state()["blocked"][0]["phase"], "checks-fix1")
+
+    # --- Автор попросил файл вне outputs — границы расширяются, задача доделывается ---
+
+    def test_author_asking_for_a_file_gets_it_and_finishes(self):
+        result = self.invoke("need-file")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["plan:work", "plan-fix1:work", "plan-fix1:review"])
+        self.assertEqual(self.state()["status"], "completed")
+        self.assertEqual(self.state()["widened"], [{"task": "plan", "files": ["extra.md"]}])
+        self.assertEqual(sorted(self.git("show", "--name-only", "--format=", "HEAD").split()),
+                         ["extra.md", "plan.md"])
+
+    def test_bounds_complaint_without_the_marker_is_understood(self):
+        result = self.invoke("need-fallback")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.state()["widened"], [{"task": "plan", "files": ["extra.md"]}])
+        self.assertEqual(self.state()["status"], "completed")
+
+    def test_forbidden_file_is_not_given(self):
+        result = self.invoke("need-forbidden")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["plan:work"])
+        self.assertEqual(self.state()["blocked"][0]["phase"], "work")
+        self.assertNotIn("widened", self.state())
+
+    def test_no_widening_without_fix_rounds(self):
+        result = self.invoke("need-file", extra=("--fix-rounds", "0"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["plan:work"])
+        self.assertEqual(self.state()["blocked"][0]["phase"], "work")
+
+    def test_author_of_a_fix_round_can_ask_for_a_file_too(self):
+        result = self.invoke("reject-then-need")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["plan:work", "plan:review", "plan-fix1:work",
+                                        "plan-fix1-widen:work", "plan-fix1:review"])
+        self.assertEqual(self.state()["status"], "completed")
+        self.assertIn("extra.md", self.git("show", "--name-only", "--format=", "HEAD"))
+
+    def test_requested_files_filter(self):
+        spec = importlib.util.spec_from_file_location("core_under_test", RUNNER)
+        core = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(core)
+        (self.root / "frontend_vue/src/services/mocks").mkdir(parents=True)
+        (self.root / "frontend_vue/src/services/mocks/warehouse.ts").write_text("x")
+        task = {"outputs": ["plan.md"], "checks": []}
+        ask = lambda *lines: core.requested_files(self.root, task, {"summary": "", "evidence": list(lines)})
+        # путь от src и от frontend_vue находится; новая спека в существующем каталоге — годна
+        self.assertEqual(ask("нужен файл: services/mocks/warehouse.ts"),
+                         ["frontend_vue/src/services/mocks/warehouse.ts"])
+        self.assertEqual(ask("нужен файл: `frontend_vue/src/services/mocks/new.spec.ts`"),
+                         ["frontend_vue/src/services/mocks/new.spec.ts"])
+        # нельзя: скрипты прогона, ответы владельца, выход из корня, бэкенд без проверок,
+        # новый не-спек файл, уже свой, занятый соседом
+        for line in ("нужен файл: roo_code/workflows/codex-night.py", "нужен файл: ../etc/passwd",
+                     "нужен файл: roo_code/plans/api/audit/00-решения-владельца.md",
+                     "нужен файл: backend/app/x.py", "нужен файл: frontend_vue/src/new.ts",
+                     "нужен файл: plan.md"):
+            self.assertEqual(ask(line), [], line)
+        self.assertEqual(core.requested_files(self.root, task, {"summary": "", "evidence": [
+            "нужен файл: services/mocks/warehouse.ts"]}, frozenset({"frontend_vue/src/services/mocks/warehouse.ts"})), [])
+        # без слов о границах бэктики в отчёте — не просьба
+        self.assertEqual(core.requested_files(self.root, task, {"summary": "поправил `plan.md` и `extra.md`",
+                                                                "evidence": []}), [])
+        # штатный отказ aider без правок — тоже не просьба, хоть в нём и есть «outputs»
+        self.assertEqual(core.requested_files(self.root, task, {
+            "summary": "aider не изменил ни одного файла из outputs; автор: нужно решение по `extra.md`",
+            "evidence": []}), [])
+        # три формулировки настоящих браковок ночи 2026-12-03-0021 (05p, 12b, 05e)
+        for said in ("расхождение лежит в `services/mocks/warehouse.ts`, который не открыт для правки",
+                     "требует файла спеки `frontend_vue/src/services/mocks/warehouse.ts`, которого нет среди `outputs`",
+                     "правка файла, который лежит вне моих outputs — `frontend_vue/src/services/mocks/warehouse.ts`"):
+            self.assertEqual(core.requested_files(self.root, task, {"summary": said, "evidence": []}),
+                             ["frontend_vue/src/services/mocks/warehouse.ts"], said)
+
     def test_review_lenses_follow_the_touched_files_and_the_skill_headings(self):
         spec = importlib.util.spec_from_file_location("controller_lenses", RUNNER)
         core = importlib.util.module_from_spec(spec)
@@ -685,7 +815,10 @@ class PilotTest(unittest.TestCase):
                 try:
                     case.tasks(("plan", {}), ("independent", {}))
                     modes = {"plan": mode} if mode != "verify-red" else {"_npm": "first-check-red"}
-                    result = case.invoke(modes, max_tasks=2)
+                    # Красная проверка теперь идёт автору на доработку; брак сразу — при
+                    # --fix-rounds 0, его и проверяем здесь (доработка — отдельные тесты).
+                    extra = ("--fix-rounds", "0") if mode == "verify-red" else ()
+                    result = case.invoke(modes, max_tasks=2, extra=extra)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     state = case.state()
                     self.assertEqual(state["status"], "completed-with-blockers")
@@ -743,11 +876,20 @@ class PilotTest(unittest.TestCase):
                           "doc = pathlib.Path('..', os.environ['CONTRACT_REFS']).read_text()\n"
                           "print(f'[ссылки] документов 1 · ссылок 3 · битых {doc.count(\"prepared\")}')\n")
         vitest.chmod(0o755)
-        result = self.invoke()
+        result = self.invoke(extra=("--fix-rounds", "0"))
         self.assertEqual(result.returncode, 0, result.stderr)
         blocked = self.state()["blocked"]
         self.assertEqual([(b["task"], b["phase"]) for b in blocked], [("plan", "checks")])
         self.assertIn("plan.md: битых ссылок стало больше — было 0, стало 1", blocked[0]["reason"])
+        # С доработкой автор чинит ссылку («fixed» — не битая), и задача проходит.
+        shutil.rmtree(self.logs)
+        (self.base / "calls").unlink()
+        self.git("stash", "drop")
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.state()["completed"][0]["task"], "plan")
+        self.assertEqual([c for c in self.calls() if not c.startswith("excerpt:")],
+                         ["plan:work", "plan-fix1:work", "plan-fix1:review"])
 
     def test_link_report_is_parsed_from_the_last_count(self):
         self.assertIsNone(refs_shift.broken_links("vitest упал до отчёта"))
@@ -866,9 +1008,13 @@ class PilotTest(unittest.TestCase):
                    ("independent", {}))
         result = self.invoke(max_tasks=2)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.state()["blocked"][0]["phase"], "checks")
+        # Красная после доработки — брак на её проверках; приёмщик так и не позван.
+        self.assertEqual(self.state()["blocked"][0]["phase"], "checks-fix1")
         self.assertEqual([x["task"] for x in self.state()["completed"]], ["independent"])
         self.assertFalse((self.logs / "plan-review.json").exists())
+        self.assertFalse((self.logs / "plan-fix1-review.json").exists())
+        self.assertEqual([c for c in self.calls() if not c.startswith("excerpt:")],
+                         ["plan:work", "plan-fix1:work", "independent:work", "independent:review"])
 
     def test_failed_extra_baseline_stops_before_author(self):
         queue = json.loads(self.queue.read_text())

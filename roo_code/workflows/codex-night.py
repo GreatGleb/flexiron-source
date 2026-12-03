@@ -102,12 +102,92 @@ FIX_EXTRA = """
 {findings}"""
 
 
+CHECK_FIX_EXTRA = """
+ДОРАБОТКА после машинных проверок, раунд {round} из {rounds}. Работа по задаче уже лежит в этом checkout — не
+начинай заново и не переписывай файлы целиком. Контроллер прогнал проверки на ней, и они КРАСНЫЕ.
+Найди причину по выдержке ниже и полным логам и почини её в своих outputs. Проверку не ослабляй:
+чужие тесты не правь и не удаляй ради зелёного, эталоны снимков не перезаписывай. Если причина в
+файле вне outputs — не обходи запрет: верни status=blocked и в evidence строку
+`нужен файл: <путь от корня репозитория>` на каждый такой файл. После тебя контроллер снова
+прогонит проверки, а работу посмотрит приёмщик.
+Причина: {summary}
+Полные логи: {logs}
+Выдержка из логов:
+{excerpt}"""
+
+WIDEN_EXTRA = """
+ДОРАБОТКА после расширения границ. Ты вернул blocked, потому что нужного файла не было в outputs.
+Контроллер добавил в outputs: {files}. Работа по задаче уже лежит в этом checkout — продолжай с
+того места, на котором остановился, доделай задачу целиком по её критериям и верни отчёт."""
+
+# Просьба автора расширить границы. Явный маркер — то, что ему велено писать; запасной путь —
+# пути в бэктиках рядом со словами о границах: так звучали все четыре браковки ночи
+# 2026-12-03-0021 (12a, 12b, 05e, 05p), погибшие в нарезке, а не у автора.
+NEED_FILE = re.compile(r"нужен файл:\s*`?([^\s`'\",;]+)", re.IGNORECASE)
+BOUNDS_WORDS = re.compile(r"вне (?:моих |своих )?`?outputs|нет (?:среди|в) `?outputs|не входит в `?outputs"
+                          r"|не открыт|только для чтения|read-only|открыть .{0,40}не дали", re.IGNORECASE)
+BACKTICKED_PATH = re.compile(r"`([\w./-]+\.\w+)`")
+# Расширять нельзя: скрипты прогона, служебное, ответы владельца, зависимости, чужие планы.
+WIDEN_FORBIDDEN = ("roo_code/workflows/", ".git/", ".claude/", "roo_code/plans/local-llm/", "node_modules/")
+WIDEN_FORBIDDEN_NAMES = ("package.json", "package-lock.json", "00-решения-владельца.md")
+WIDEN_LIMIT = 6
+FAILURE_LINE = re.compile(r"×|✗|\bFAIL\b|error TS\d+|AssertionError|Error:|битых ссылок стало больше"
+                          r"|Command failed|exit code|ERR!")
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
 def finding_line(finding):
     return f'[{finding["lens"]}] {finding["where"]} — {finding["problem"]}'
 
 
 def findings_text(findings):
     return "".join(f"- {finding_line(f)}\n" for f in findings)
+
+
+def failure_excerpt(paths, limit=60, chars=6000):
+    """Что упало: строки провала из логов красной проверки, а не весь лог.
+
+    Лог `npm run verify` — десятки тысяч строк, и тысяча из них — унаследованные битые
+    ссылки, которые задачу не валят. Автору нужны строки провала; нет таких — хвост.
+    """
+    out = []
+    for path in paths:
+        try:
+            text = ANSI.sub("", Path(path).read_text(errors="replace"))
+        except OSError:
+            continue
+        lines = [line.rstrip() for line in text.splitlines() if line.strip()]
+        picked = [line for line in lines if FAILURE_LINE.search(line)] or lines[-25:]
+        if picked:
+            out.append(f"--- {Path(path).name} ---")
+            out.extend(picked[:limit])
+    return "\n".join(out)[:chars] or "(логи пусты — смотри полные логи)"
+
+
+def requested_files(root, task, work, taken=frozenset()):
+    """Файлы, которые автор попросил открыть, — годные к расширению outputs.
+
+    Годен файл репозитория (или новый файл спеки/документа в существующем каталоге), не
+    в outputs, не занятый соседом, не скрипт прогона и не ответы владельца; `backend/` —
+    только задаче с явными проверками, как требует проверка очереди.
+    """
+    text = "\n".join([str(work.get("summary", "")), *map(str, work.get("evidence", []))])
+    found = [m.group(1) for m in NEED_FILE.finditer(text)]
+    if not found and BOUNDS_WORDS.search(text):
+        found = BACKTICKED_PATH.findall(text)
+    wanted = []
+    for raw in found:
+        name = raw.strip().rstrip(".:)").removeprefix("./")
+        candidates = [name, f"frontend_vue/{name}", f"frontend_vue/src/{name}"]
+        name = next((c for c in candidates if (root / c).is_file()), None) or next(
+            (c for c in candidates if c.endswith((".spec.ts", ".md")) and (root / c).parent.is_dir()), None)
+        if (not name or name in wanted or name in task["outputs"] or name in taken
+                or Path(name).is_absolute() or ".." in Path(name).parts
+                or name.startswith(WIDEN_FORBIDDEN) or Path(name).name in WIDEN_FORBIDDEN_NAMES
+                or (name.startswith("backend/") and not task.get("checks"))):
+            continue
+        wanted.append(name)
+    return wanted[:WIDEN_LIMIT]
 
 
 class CommandFailed(RuntimeError):
@@ -660,6 +740,11 @@ def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env
     else:
         instruction += (
             "Ты исполнитель. Подготовь результат и тесты в разрешённых файлах. "
+            "Нужно править или создать файл, которого нет в outputs (спеку, мок, документ, "
+            "который требует критерий задачи), — не обходи запрет и не бросай задачу молча: "
+            "верни status=blocked и в evidence на каждый такой файл строку "
+            "`нужен файл: <путь от корня репозитория>`. Контроллер добавит его в outputs и "
+            "вернёт задачу тебе доделывать — сделанное в checkout сохранится. "
             "Твой done означает готовность кандидата к приёмке, а не успешное прохождение тестов. "
             "Контроллер сам выполнит npm run verify, task.checks и проверку ссылок "
             "после твоего ответа, затем передаст фактические логи независимому проверяющему. "
@@ -1022,15 +1107,34 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                                          "status": review["status"], "summary": review["summary"],
                                          "findings": review["findings"]}, ensure_ascii=False) + "\n")
 
-        def fix(task, rnd, findings, expected_git, between):
-            """Раунд доработки: автор чинит названное приёмщиком прямо в checkout.
+        widened = set()   # id задач, чьи границы уже расширялись: раз на задачу
 
+        def taken_by_others():
+            """Файлы задач, которые сейчас пишут или ждут приёмки, — их не отдать расширением.
+
+            Одиночному прогону занимать нечем; конвейер переопределяет функцию ниже."""
+            return frozenset()
+
+        def widen(task, wanted):
+            """Добавить в outputs то, что попросил автор, — запись в журнал, чтобы утром было видно."""
+            task["outputs"] = [*task["outputs"], *wanted]
+            widened.add(task["id"])
+            state.setdefault("widened", []).append({"task": task["id"], "files": wanted})
+            save("task-widened")
+
+        def fix(task, rnd, todo, expected_git, between, suffix=""):
+            """Раунд доработки: автор чинит названное прямо в checkout.
+
+            todo — (вид, что чинить, номер раунда этого вида): «review» — находки приёмщика,
+            «checks» — красная проверка (summary и логи), «widen» — файлы, добавленные в outputs.
             Возвращает результат-брак или None, если правка готова к проверкам. Границы те же,
             что у первого захода: Git не трогать, вне outputs — брак задачи. Перенумерованные
             контроллером документы лежат вне outputs, поэтому сравнивается снимок, а не
-            список изменённых путей.
+            список изменённых путей. Автор доработки, попросивший файл вне outputs, получает
+            его и ещё один заход (раз на задачу) — суффикс `-widen` в именах файлов.
             """
-            stage = f"-fix{rnd}"
+            kind, items, number = todo
+            stage = f"-fix{rnd}{suffix}"
             before = file_snapshot(root)
             env = dict(databases.env_for(task["id"]))
             if parallel > 1:
@@ -1040,7 +1144,14 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                 temp = run_dir / f'tmp-{task["id"]}{stage}'
                 temp.mkdir(exist_ok=True)
                 env.update(PW_PORT=str(port), TMPDIR=str(temp))
-            extra = FIX_EXTRA.format(round=rnd, rounds=fix_rounds, findings=findings_text(findings))
+            if kind == "review":
+                extra = FIX_EXTRA.format(round=number, rounds=fix_rounds, findings=findings_text(items))
+            elif kind == "checks":
+                extra = CHECK_FIX_EXTRA.format(round=number, rounds=fix_rounds, summary=items["summary"],
+                                               logs=", ".join(items["evidence"]),
+                                               excerpt=failure_excerpt(items["evidence"]))
+            else:
+                extra = WIDEN_EXTRA.format(files=", ".join(items))
             # Его лог дописывается, пока конвейер считает потолок: как у пишущих авторов,
             # расход засчитается, когда он закончит (spent_tokens, unfinished).
             writing.add(task["id"] + stage)
@@ -1065,6 +1176,11 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                         "summary": f'Доработка изменила файлы вне задачи: {outside}'[:500],
                         "evidence": [str(run_dir / f'{task["id"]}{stage}-work.stdout.log'),
                                      f'Разрешено было: {sorted(task["outputs"])}']}
+            if work["status"] == "blocked" and task["id"] not in widened and budget_allows():
+                wanted = requested_files(root, task, work, taken_by_others())
+                if wanted:
+                    widen(task, wanted)
+                    return fix(task, rnd, ("widen", wanted, 1), expected_git, between, f"{suffix}-widen")
             if work["status"] == "blocked" and after == before:
                 # Ни одной правки — это возражение, а не брак: aider-runner ставит blocked
                 # любому заходу без правок («не изменил ни одного файла из outputs»), даже
@@ -1073,12 +1189,32 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                 # это CommandFailed, остановка ночи.
                 return None
             if work["status"] == "blocked":
-                return {**work, "evidence": [*work["evidence"], "Находки приёмщика:",
-                                             *map(finding_line, findings)]}
+                if kind == "review":
+                    told = ["Находки приёмщика:", *map(finding_line, items)]
+                elif kind == "checks":
+                    told = [f'Красная проверка: {items["summary"]}']
+                else:
+                    told = [f'Расширены outputs: {items}']
+                return {**work, "evidence": [*work["evidence"], *told]}
             return None
 
         def accept(task, work, expected_git, links_before, patch=None, between=None):
             """После автора: применить, проверить, отдать приёмщику, закоммитить или забраковать."""
+            # Автор упёрся в границы задачи — не брак, а просьба: нужного файла нет в outputs.
+            # Ночь 2026-12-03-0021 потеряла так четыре задачи из одиннадцати браковок, и все
+            # четыре погибли в нарезке оператора, а не у автора. Файл добавляется в outputs,
+            # автор доделывает в раунде доработки. Раз на задачу и только без выхода за
+            # границы: тот, кто уже правил чужое, просьбой его не узаконит.
+            pending = None
+            if (work["status"] == "blocked" and fix_rounds and task["id"] not in widened
+                    and "| вне задачи:" not in work["summary"]
+                    and not work["summary"].startswith("Исполнитель изменил файлы вне задачи")
+                    and not (patch is None and changed(root) - set(task["outputs"]))):
+                wanted = requested_files(root, task, work, taken_by_others())
+                if wanted and budget_allows():
+                    widen(task, wanted)
+                    pending = ("widen", wanted, 1)
+                    work = {**work, "status": "widened"}
             if patch is not None and work["status"] != "blocked":
                 execute(["git", "apply", "--binary", str(patch)], root,
                         run_dir / f'{task["id"]}-apply', deadline)
@@ -1099,10 +1235,10 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
             if outside:
                 note = f'Исполнитель изменил файлы вне задачи: {sorted(outside)}'
                 allowed = f'Разрешено было: {sorted(task["outputs"])}'
-                if work["status"] == "blocked":
+                if work["status"] in ("blocked", "widened"):
                     # Автор уже признал брак — но выход за границы всё равно обязан
                     # попасть в причину: иначе утром это не с чем связать.
-                    work = {**work, "summary": f'{work["summary"]} | {note}'[:500],
+                    work = {**work, "status": "blocked", "summary": f'{work["summary"]} | {note}'[:500],
                             "evidence": [*work["evidence"], allowed]}
                 else:
                     work = {"status": "blocked", "summary": note[:500],
@@ -1112,7 +1248,7 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                 databases.release(task["id"])
                 state["current"] = None
                 return
-            if not changed(root):
+            if not pending and not changed(root):
                 block(task, "work", {"summary": "Исполнитель сообщил done без изменений; нужна сверка очереди",
                                      "evidence": work.get("evidence", [])}, expected_git)
                 databases.release(task["id"])
@@ -1125,17 +1261,28 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
             carried = carried_refs if retry and task["id"] == retry["current"] else set()
             renumbered_all = []
             review, reviewed = None, 0   # reviewed — раунд последней приёмки
-            for rnd in range(fix_rounds + 1):
+            # Раунды доработки трёх видов, у каждого свой счётчик до fix_rounds: находки
+            # приёмщика, красная машинная проверка, расширенные границы (раз, выше).
+            # Красная проверка прежде браковала сразу — так погибли 05c и 05j ночи
+            # 2026-12-03-0021: верная по сути работа, два красных случая мока, и ни одной
+            # попытки их починить. Раздельный счёт — чтобы красный тест не съедал раунд,
+            # положенный находкам приёмщика.
+            rnd = 1 if pending else 0
+            check_fixes = review_fixes = 0
+            while True:
                 stage = f"-fix{rnd}" if rnd else ""
-                if rnd:
-                    # Отказ приёмщика с находками — не конец задачи: автор чинит названное
-                    # в том же checkout, затем проверки и НОВЫЙ приёмщик. Без находок или
-                    # на последнем раунде — брак, как раньше.
-                    if not review["findings"] or not budget_allows():
-                        break
-                    failed = fix(task, rnd, review["findings"], expected_git, between)
+                if pending:
+                    failed = fix(task, rnd, pending, expected_git, between)
+                    pending = None
                     if failed:
                         block(task, "fix", failed, expected_git)
+                        databases.release(task["id"])
+                        state["current"] = None
+                        return
+                    if not changed(root):
+                        block(task, "fix", {"summary": "После доработки в checkout нет ни одной правки",
+                                            "evidence": [str(run_dir / f'{task["id"]}{stage}-work.stdout.log')]},
+                              expected_git)
                         databases.release(task["id"])
                         state["current"] = None
                         return
@@ -1175,12 +1322,17 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                 if git_state(root) != expected_git or file_snapshot(root) != files_before:
                     raise RuntimeError("Машинная проверка изменила проверенные файлы")
                 if check_failure:
+                    if check_fixes < fix_rounds and budget_allows():
+                        check_fixes += 1
+                        pending = ("checks", check_failure, check_fixes)
+                        rnd += 1
+                        continue
                     block(task, f"checks{stage}", check_failure, expected_git)
                     databases.release(task["id"])
                     state["current"] = None
                     return
                 extra = ""
-                if rnd:
+                if review is not None:
                     # Повторный приёмщик — свежий, но не слепой: прошлые находки ему
                     # список того, что обязано быть закрыто.
                     extra = ("\nЭто повторная приёмка после доработки. Прошлый приёмщик не принял "
@@ -1210,6 +1362,14 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                 note_findings(task, rnd, review)
                 if review["status"] == "done":
                     break
+                # Отказ приёмщика с находками — не конец задачи: автор чинит названное
+                # в том же checkout, затем проверки и НОВЫЙ приёмщик. Без находок или
+                # на последнем раунде — брак, как раньше.
+                if not review["findings"] or review_fixes >= fix_rounds or not budget_allows():
+                    break
+                review_fixes += 1
+                pending = ("review", review["findings"], review_fixes)
+                rnd += 1
             if review["status"] == "blocked":
                 block(task, f"review-fix{reviewed}" if reviewed else "review",
                       {**review, "evidence": [*review["evidence"],
@@ -1290,6 +1450,11 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
 
             def in_flight():
                 return [*running.values(), *(item[0] for item in finished), *accepting]
+
+            def taken_by_others():
+                # Пишущие и ждущие приёмки соседи; принимаемая задача (accepting) — своя.
+                return frozenset(name for t in [*running.values(), *(item[0] for item in finished)]
+                                 for name in t["outputs"])
 
             def fill(checkout_clean=True):
                 nonlocal attempts
