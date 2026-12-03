@@ -496,6 +496,11 @@ def drive(config_path):
     io = NightIO(pretty=False, fancy_input=False, chat_history_file=CONFIG["chat_history"],
                  input_history_file=CONFIG["input_history"], root=str(ROOT))
     model = Model(CONFIG["model"])
+    if CONFIG.get("reasoning_effort"):
+        # В тело запроса верхним полем, как велит API DeepSeek (thinking_mode). Замер
+        # 2026-12-03 на deepseek-v4-flash: max — 1923 токена рассуждения против 1163 у
+        # умолчания (high) на той же задаче; ответ тот же, вызов дольше на две секунды.
+        model.extra_params = {**(model.extra_params or {}), "reasoning_effort": CONFIG["reasoning_effort"]}
     repo = GitRepo(io, OUTPUTS, str(ROOT), models=model.commit_message_models())
     coder = Coder.create(
         main_model=model, edit_format=CONFIG["edit_format"], io=io, repo=repo,

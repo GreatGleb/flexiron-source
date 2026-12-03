@@ -742,6 +742,8 @@ class AiderRunTest(unittest.TestCase):
         self.assertEqual(self.aider_config()["edit_format"], "diff")
         # Свой потолок aider — 8192 токена истории; в агентском цикле это два-три вывода.
         self.assertEqual(self.aider_config()["history_tokens"], 65536)
+        # Глубина рассуждения не задана — решает API (у DeepSeek V4 это high).
+        self.assertIsNone(self.aider_config()["reasoning_effort"])
         # Потолки — решение владельца: 100 ходов, 60 минут на команду и на проверку.
         self.assertEqual({k: self.aider_config()[k] for k in ("max_reflections", "command_timeout", "check_timeout")},
                          {"max_reflections": 100, "command_timeout": 3600, "check_timeout": 3600})
@@ -852,13 +854,16 @@ class AiderRoutingTest(unittest.TestCase):
     def test_ceilings_from_the_routing_reach_the_runner(self):
         argv = backends.AiderBackend({"model": "deepseek/deepseek-chat", "max_reflections": 7,
                                       "command_timeout": 11, "check_timeout": 13, "history_tokens": 17,
-                                      "edit_format": "whole", "timeout_seconds": 19}).build(
+                                      "edit_format": "whole", "timeout_seconds": 19,
+                                      "reasoning_effort": "max"}).build(
             "work", Path("/r"), Path("/d"), Path("/d/t.json"))
         pairs = dict(zip(argv, argv[1:]))
         self.assertEqual({k: pairs[k] for k in ("--max-reflections", "--command-timeout", "--check-timeout",
-                                                "--history-tokens", "--edit-format", "--timeout")},
+                                                "--history-tokens", "--edit-format", "--timeout",
+                                                "--reasoning-effort")},
                          {"--max-reflections": "7", "--command-timeout": "11", "--check-timeout": "13",
-                          "--history-tokens": "17", "--edit-format": "whole", "--timeout": "19"})
+                          "--history-tokens": "17", "--edit-format": "whole", "--timeout": "19",
+                          "--reasoning-effort": "max"})
 
     def test_aider_without_model_is_refused_on_preflight(self):
         with self.assertRaises(ValueError):
