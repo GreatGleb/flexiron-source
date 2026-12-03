@@ -19,7 +19,7 @@
 
 ## БАГ-01 — право `seeCost` обходится через общую ленту: записи истории с ценой видны тому, кому цена закрыта
 
-**File:** `frontend_vue/src/services/mocks/auditFeed.ts:43-60`, `frontend_vue/src/types/audit.ts:63-74`, `frontend_vue/src/services/mocks/orders.ts:5069-5076`
+**File:** `frontend_vue/src/services/mocks/auditFeed.ts:43-60`, `frontend_vue/src/types/audit.ts:63-74`, `frontend_vue/src/services/mocks/orders.ts:5095-5102`
 **Severity:** High — то же право, обойдённое другой дорогой: карточка заказа его соблюдает, а лента отдаёт те же записи целиком.
 **Источник:** К6 (обязанности сервера: права), К4 (форма ответа теряет поле)
 
@@ -41,7 +41,7 @@ if (!maySeeCost()) {
 вторую, признанную вторичной, занавеску — `frontend_vue/src/views/admin/orders/OrderCardPage.vue:311-313`.)
 
 Общая лента идёт мимо этой функции. `orderAuditSources()` отдаёт `o.auditLog` из хранилища как
-есть (`frontend_vue/src/services/mocks/orders.ts:5069-5076`), `toRows` собирает строку из девяти
+есть (`frontend_vue/src/services/mocks/orders.ts:5095-5102`), `toRows` собирает строку из девяти
 полей и `sensitive` среди них нет (`frontend_vue/src/services/mocks/auditFeed.ts:47-60`), а
 `AuditFeedRow` такого поля не объявляет вовсе (`frontend_vue/src/types/audit.ts:63-74`). То есть:
 

@@ -42,8 +42,8 @@
 | З5 | `mockCreateOrder` требует клиента: `refuse('CLIENT_NOT_FOUND')` и снимок четырёх реквизитов при создании; `vatMode` выводится из `documentType` | `src/services/mocks/orders.ts:1660-1735` (отказ `:1667`, снимок `:1677-1682`, `vatMode` `:1690`) |
 | З6 | `mockPatchOrder` принимает восемь полей белым списком; `clientId` среди них нет | `src/services/mocks/orders.ts:1745-1785` |
 | З7 | `mockPatchOrderStatus`: порядок проверок — `UNKNOWN_ORDER_STATUS`, версия, затем склад; проверки клиента нет | `src/services/mocks/orders.ts:1859-1903` |
-| З8 | Отгрузка, счёт и платёж **не проверяют статус** — заказ в `new` можно отгрузить, выставить счёт, принять платёж напрямую; кнопки карточки тоже не зависят от статуса | `mockCreateShipment` `src/services/mocks/orders.ts:3552`, `mockCreateInvoice` `:4269`, `mockAddOrderPayment` `:3961`; кнопки `src/views/admin/orders/OrderCardPage.vue:1879-1895`, `:2033-2039`, `:2088-2104` |
-| З9 | Каталог «код → статус» мока — `ORDERS_REFUSAL_STATUS`; код вне него уходит 500 | `src/services/mocks/orders.ts:5160-5235`, `refuse()` `:5243-5248` |
+| З8 | Отгрузка, счёт и платёж **не проверяют статус** — заказ в `new` можно отгрузить, выставить счёт, принять платёж напрямую; кнопки карточки тоже не зависят от статуса | `mockCreateShipment` `src/services/mocks/orders.ts:3563`, `mockCreateInvoice` `:4269`, `mockAddOrderPayment` `:3961`; кнопки `src/views/admin/orders/OrderCardPage.vue:1879-1895`, `:2033-2039`, `:2088-2104` |
+| З9 | Каталог «код → статус» мока — `ORDERS_REFUSAL_STATUS`; код вне него уходит 500 | `src/services/mocks/orders.ts:5186-5261`, `refuse()` `:5269-5274` |
 | З10 | Сторож каталога ищет только `throw new Error(` — новый `refuse('…')` без строки в §6 его не покраснит (это находка А2 этапа 2, чинится его задачей 1) | `src/services/mocks/order-audit-contract-conformance.spec.ts:32` |
 | З11 | Сообщения человеку по коду — `ERROR_KEYS`; сторож требует ключ у каждого кода §6 | `src/services/orderLineEdits.ts:308`, `CLIENT_NOT_FOUND` `:365`; сторож — тот же спек, `it('every documented code reaches a human message')` |
 | З12 | Список: поиск по `clientName.toLowerCase()`, сортировка сравнением `<`/`>` по колонке, ключ `clientName` разрешён — `null` в имени уронит поиск и даст неопределённый порядок | `src/services/mocks/orders.ts:1548-1553`, `:1453-1462`, `:1580-1593` |
@@ -60,8 +60,8 @@
 | З23 | Список партий — вкладка `batches` страницы склада; в строке — `row-actions` с `action-icon-btn` и `@click.stop` | `src/views/admin/warehouse/WarehousePage.vue:2021`, строка `:2430`, действия `:2460-2479` |
 | З24 | У `BatchListItem` свободного остатка нет — только `quantityRemaining`; FIFO берёт **все** партии товара с остатком, без фильтра по статусу, свободное — `computeAvailable(quantityRemaining, reservedOn)` | `src/types/warehouse.ts:159-175`; `mockFifoAllocation` `src/services/mocks/warehouse.ts:1898-1925` |
 | З25 | Этап 1 не реализован: `UnitAmountInput`, `orderBatchPick`, `BatchOffer`, `BatchPick` в коде не встречаются; `addOrderItem` ещё шлёт `batchId` | `grep -rn "UnitAmountInput\|orderBatchPick\|BatchOffer\|BatchPick" src tests` — пусто; `src/services/ordersService.ts:133` |
-| З26 | Цена новой строки «из каталога, иначе наценка от себестоимости» живёт внутри модалки (`priceFor`); мок понимает оба входа: `unitPrice` или `marginPercent` (наценка от себестоимости раскладки) | `src/views/admin/orders/AddOrderItemsModal.vue:505-510`; `src/services/mocks/orders.ts:2361-2364` |
-| З27 | Читатели клиента заказа вне домена: дашборд CRM (`order.clientName`), реестр входящих (`orderReceivables` копирует `clientId`/`clientName` заказа в `Receivable` с типом `string`) | `src/views/admin/sales-crm/SalesCrmPage.vue:204`; `src/services/mocks/orders.ts:5108-5129`; `src/types/finance.ts:107-108` |
+| З26 | Цена новой строки «из каталога, иначе наценка от себестоимости» живёт внутри модалки (`priceFor`); мок понимает оба входа: `unitPrice` или `marginPercent` (наценка от себестоимости раскладки) | `src/views/admin/orders/AddOrderItemsModal.vue:505-510`; `src/services/mocks/orders.ts:2372-2375` |
+| З27 | Читатели клиента заказа вне домена: дашборд CRM (`order.clientName`), реестр входящих (`orderReceivables` копирует `clientId`/`clientName` заказа в `Receivable` с типом `string`) | `src/views/admin/sales-crm/SalesCrmPage.vue:204`; `src/services/mocks/orders.ts:5134-5155`; `src/types/finance.ts:107-108` |
 | З28 | Литералы `OrderFilters` у четырёх вызывающих `getOrders` | `src/composables/useOrders.ts:15-23`, `src/composables/useSalesCrmDashboard.ts:32-42`, `src/composables/useClientCard.ts:179-190`, `src/views/admin/clients/ClientsListPage.vue:105` |
 | З29 | Эталоны снимков, которые этап заденет: строка вкладки партий и шапка карточки партии | `tests/e2e/admin/warehouse/warehouse-visual.spec.ts:77` (`warehouse-row-batches.png`), `:113` (`warehouse-batch-card-header.png`) |
 | З30 | Бэкенд: `orders.client_id` и четыре колонки снимка — `nullable=False`; автора нет; слайсов заказа нет — в `features/` лежит только `__init__.py`, ни одного `action.py` (пустым каталог по `ls` **не** выглядит, поэтому признак — счёт `action.py`) | `backend/app/modules/orders/shared/models.py:25-30`, `:52-55`; `ls -A backend/app/modules/orders/features` — `__init__.py`; `find backend/app/modules/orders/features -name action.py \| wc -l` — `0` |
@@ -141,7 +141,7 @@ min(free, toWarehouseQuantity(qty, unit, measure)) }]`; если просили 
 - `catalogPriceOf(product) !== null` → тело `{ unitPrice: <цена каталога> }`, как у модалки;
 - иначе → `{ unitPrice: 0, marginPercent: <defaultMarginPercent целевого заказа> }`; сервер кладёт
   наценку на себестоимость **фактической** раскладки (доля партии + FIFO), строка хранит
-  `marginPercent` = наценке заказа и `manualUnitPrice: null` (`src/services/mocks/orders.ts:2361-2364`).
+  `marginPercent` = наценке заказа и `manualUnitPrice: null` (`src/services/mocks/orders.ts:2372-2375`).
   `unitPrice: 0` — потому что поле в подписи `addOrderItem` обязательное (`ordersService.ts:130`),
   а при `marginPercent` мок его не читает (`mocks/orders.ts:2236`); `requireFiniteNumbers` нуль
   пропускает (`mocks/orders.ts:2040-2047`).

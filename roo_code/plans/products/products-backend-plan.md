@@ -600,15 +600,15 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 | 6 | движение `return`, не двигающее обрезок | `frontend_vue/src/services/mocks/warehouse.ts:1358-1360` | `avgCostPrice` |
 | 7 | коррекция прихода (`correction` с `referenceType === 'receipt'`) — выставляет остаток **напрямую** | `frontend_vue/src/services/mocks/warehouse.ts:1361-1365` | `avgCostPrice` |
 | 8 | пересчёт остатков из журнала (`syncBatchQuantities`) | `frontend_vue/src/services/mocks/warehouse.ts:425-438` | `avgCostPrice` — на бэкенде это старт с сохранённого журнала, и копия обязана пережить его так же |
-| 9 | отгрузка строки заказа | `shippedQuantity` — `frontend_vue/src/services/mocks/orders.ts:3613` | `avgSalePrice` |
-| 10 | **отмена отгрузки** | `frontend_vue/src/services/mocks/orders.ts:3761` | `avgSalePrice` — `shippedQuantity` уменьшается, возврата при этом нет |
-| 11 | возврат строки заказа | `returnedQuantity` — `frontend_vue/src/services/mocks/orders.ts:4185` | `avgSalePrice` |
+| 9 | отгрузка строки заказа | `shippedQuantity` — `frontend_vue/src/services/mocks/orders.ts:3624` | `avgSalePrice` |
+| 10 | **отмена отгрузки** | `frontend_vue/src/services/mocks/orders.ts:3771` | `avgSalePrice` — `shippedQuantity` уменьшается, возврата при этом нет |
+| 11 | возврат строки заказа | `returnedQuantity` — `frontend_vue/src/services/mocks/orders.ts:4200` | `avgSalePrice` |
 | 12 | смена статуса заказа через границу `countsAsSale` — подтверждение черновика, аннулирование, полный возврат и обратный переход | предикат `frontend_vue/src/domain/orderStatus.ts:121-123`, отсечка `frontend_vue/src/services/mocks/orders.ts:1362` | `avgSalePrice` — ни отгрузки, ни возврата строки при этом не происходит |
-| 13 | правка ценообразования строки (`unitCost`, `costSource`, `marginPercent`, `discountPercent`, `manualUnitPrice`/`namedUnitPrice`) | `frontend_vue/src/services/mocks/orders.ts:2421`, состав слагаемого — `frontend_vue/src/services/orderLines.ts:46-61` | `avgSalePrice` — количество то же, нетто другое |
-| 14 | коррекция строки после документа (`unitPrice`/`unitCost`) | `frontend_vue/src/services/mocks/orders.ts:2814-2831` | `avgSalePrice` |
+| 13 | правка ценообразования строки (`unitCost`, `costSource`, `marginPercent`, `discountPercent`, `manualUnitPrice`/`namedUnitPrice`) | `frontend_vue/src/services/mocks/orders.ts:2432`, состав слагаемого — `frontend_vue/src/services/orderLines.ts:46-61` | `avgSalePrice` — количество то же, нетто другое |
+| 14 | коррекция строки после документа (`unitPrice`/`unitCost`) | `frontend_vue/src/services/mocks/orders.ts:2825-2842` | `avgSalePrice` |
 | 15 | добавление строки с этим товаром | `mockAddOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2230` | `avgSalePrice` |
-| 16 | удаление строки заказа | `mockDeleteOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2549-2562` | `avgSalePrice` |
-| 17 | деление строки при частичной отгрузке | `frontend_vue/src/services/mocks/orders.ts:2968`, `:2997` | `avgSalePrice` — сумма слагаемых сохраняется, но строк становится две; обработчик обязан **пересчитать заново**, а не подвинуть дельтой |
+| 16 | удаление строки заказа | `mockDeleteOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2560-2573` | `avgSalePrice` |
+| 17 | деление строки при частичной отгрузке | `frontend_vue/src/services/mocks/orders.ts:2979`, `:3008` | `avgSalePrice` — сумма слагаемых сохраняется, но строк становится две; обработчик обязан **пересчитать заново**, а не подвинуть дельтой |
 | 18 | удаление заказа целиком | `frontend_vue/src/services/mocks/orders.ts:2117`, `:2133` | `avgSalePrice` — все его строки перестают быть слагаемыми |
 
 **Что из этого следует для С11.** Обработчик копии не складывает дельты: событий, выставляющих

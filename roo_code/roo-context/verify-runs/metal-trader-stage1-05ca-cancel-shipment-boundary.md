@@ -219,7 +219,7 @@ audit exit=0
 
 Что именно разошлось — поимённо, а не числом:
 
-- `api/orders.md` → `mocks/orders.ts:4005` (`mockCreateReturn`): текст переехал на `:3984`;
+- `api/orders.md` → `mocks/orders.ts:4020` (`mockCreateReturn`): текст переехал на `:3984`;
 - `api/orders.md` → `:4332` и `:4332-4346` (`mockDeleteOrderPayment`): переехал на `:4347`;
 - `api/00-conventions.md` → `:5172` (`refuse(...)`): переехал на `:5187`;
 - встречное движение: `api/orders.md` → `:4294` (`invoiceId`) числилась битой до правки и
@@ -232,7 +232,7 @@ mockDeleteOrderPayment(`, `function refuse(message: string, …`). Это ров
 
 **Отдельно и прямо: одна ссылка ведёт в текст, который я ИЗМЕНИЛ, и починить её нечем.**
 `roo_code/roo-context/api/orders.md` в абзаце «Отмена возвращает удержание — но только в
-пределах того, что сейчас реально свободно» ссылается на `mocks/orders.ts:3826` со словом
+пределах того, что сейчас реально свободно» ссылается на `mocks/orders.ts:3841` со словом
 `computeAvailable`: это была та самая строка `const free = computeAvailable(...)`. Теперь
 `computeAvailable` стоит внутри вызова `batchQuantityInLineUnit`, а на `:3801` лежит
 комментарий. Резолвер эту ссылку битой не числит (в его отчёте её нет ни до, ни после), но

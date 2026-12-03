@@ -355,7 +355,7 @@ export async function mockDeleteService(id: string): Promise<boolean> {
 (`frontend_vue/src/services/mocks/orders.ts:388`), — и после удаления добавить эту услугу в
 заказ уже нельзя: `serviceEntry` бросает `CATALOG_SERVICE_NOT_FOUND`
 (`mocks/orders.ts:389-392`). Уже проданное не рушится, потому что строка заказа держит снимок
-имени и себестоимости (`mocks/orders.ts:2606-2613`), — но `serviceId` в ней остаётся ссылкой в
+имени и себестоимости (`mocks/orders.ts:2617-2624`), — но `serviceId` в ней остаётся ссылкой в
 никуда.
 
 Старый контракт обещает обратное: «сервер отклоняет удаление если услуга используется в

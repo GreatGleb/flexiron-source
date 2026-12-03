@@ -162,7 +162,7 @@
   `mocks/products.ts:14328`, `mocks/suppliers.ts:467`, `mocks/warehouse.ts:1888`, `:1908`,
   `:1924`, `:1957`. То есть запись удалить можно, а появиться ей неоткуда.
 - Журналы этих доменов **засеяны** и отдаются в ленту как источники: пять функций
-  `*AuditSources` — `mocks/products.ts:14340`, `mocks/orders.ts:5081`, `mocks/clients.ts:1180`,
+  `*AuditSources` — `mocks/products.ts:14340`, `mocks/orders.ts:5107`, `mocks/clients.ts:1180`,
   `mocks/suppliers.ts:552`, `mocks/warehouse.ts:1970`; сшивает их `allSources`
   (`frontend_vue/src/services/mocks/auditFeed.ts:23-31`).
 
@@ -182,7 +182,7 @@
 - Неизвестный `entryId` — отказ, а не тихий no-op, и это уже сделано. **Но кодов два:**
   `AUDIT_ENTRY_NOT_FOUND` у восьми видов (`mocks/clients.ts:1142`, `mocks/suppliers.ts:466`,
   `mocks/products.ts:14327`, `mocks/warehouse.ts:1885`, `:1887`, `:1905`, `:1907`, `:1921`,
-  `:1923`, `:1937`) и свой у заказа — `ORDER_AUDIT_ENTRY_NOT_FOUND` (`mocks/orders.ts:2682`,
+  `:1923`, `:1937`) и свой у заказа — `ORDER_AUDIT_ENTRY_NOT_FOUND` (`mocks/orders.ts:2693`,
   словарь `services/orderLineEdits.ts:360`, каталог §6 контракта заказов —
   `roo_code/plans/orders/orders-backend-contract.md:442`).
 
@@ -291,7 +291,7 @@
    равенством, `errorMessageKey` (`frontend_vue/src/services/apiErrorCode.ts:64-74`), сравнение
    `candidate` (`:71`). То есть живой опасности нет; запрет держится как записанное правило,
    а решает первый довод — один код на одно условие.
-   Снятие кода трогает три места: `frontend_vue/src/services/mocks/orders.ts:2682`,
+   Снятие кода трогает три места: `frontend_vue/src/services/mocks/orders.ts:2693`,
    `frontend_vue/src/services/orderLineEdits.ts:360` и каталог §6 контракта заказов
    (`roo_code/plans/orders/orders-backend-contract.md:442`), который **читает спека**
    `order-audit-contract-conformance.spec.ts`, — значит правится одной задачей, вместе.
@@ -380,7 +380,7 @@
       свойства чувствительны, какой путь удаления. Ссылка на этот файл вместо копии правила.
 
 Дополнительно **только для `orders`:** снять `ORDER_AUDIT_ENTRY_NOT_FOUND` в трёх местах
-разом — `mocks/orders.ts:2682`, `services/orderLineEdits.ts:360`,
+разом — `mocks/orders.ts:2693`, `services/orderLineEdits.ts:360`,
 `roo_code/plans/orders/orders-backend-contract.md:442` — и поправить i18n-ключ, на который
 словарь ссылается. Замер отставания: мутирующих операций 24, пишут 6 (П36).
 
@@ -549,7 +549,7 @@ grep -rn "AUDIT_ENTRY_NOT_FOUND" frontend_vue/src --include=*.ts | wc -l      # 
 ```
 
 Сегодняшний замер: `ORDER_AUDIT_ENTRY_NOT_FOUND` — три места
-(`frontend_vue/src/services/mocks/orders.ts:2682`, `frontend_vue/src/services/orderLineEdits.ts:360`,
+(`frontend_vue/src/services/mocks/orders.ts:2693`, `frontend_vue/src/services/orderLineEdits.ts:360`,
 `roo_code/plans/orders/orders-backend-contract.md:442`). Третье читает спека
 `order-audit-contract-conformance.spec.ts`, поэтому все три правятся одной задачей.
 

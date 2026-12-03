@@ -2325,7 +2325,18 @@ export function mockAddOrderItem(
   // партий. Порядок именно такой: обрезки, партии, FIFO (Р9). Кусок и партию
   // выбрали руками, и подменять их очередью, которая пришла раньше, значило бы
   // отменить решение менеджера.
-  const chosen = mockOffcutAllocations(data.productId, data.offcutIds ?? [])
+  //
+  // Р4: склад отдаёт долю куска в единице ПАРТИИ — `offcutAllocation` считает материал
+  // `resolveOffcutMaterial`'ом по `batch.uomId`, а цену берёт ценой партии за её
+  // единицу. В строку доля входит ЗДЕСЬ, и здесь же переходит границу — той же парой
+  // и тем же снимком меры (Р3), что доли FIFO в `coverFromStock`: количество и цена
+  // вместе, иначе строка ответила бы деньгами за тонну на вопрос о килограммах.
+  // Перевод стоит ДО проверки `OFFCUTS_EXCEED_QUANTITY` ниже: она сравнивает сумму
+  // долей с `data.quantity`, то есть с количеством в единице СТРОКИ.
+  const chosen = mockOffcutAllocations(data.productId, data.offcutIds ?? []).map((a) => ({
+    ...a,
+    ...fifoShareInLineUnit(a, unitId, measure),
+  }))
   // Кусков набрали больше, чем в строке. Отказ, а не усечение: обрезок неделим —
   // урезать аллокацию до количества строки значит списать половину куска, которого
   // в природе нет, а молча выбросить лишний кусок значит потерять выбор менеджера.
@@ -3620,19 +3631,20 @@ export function mockCreateShipment(
     // batches, and a record of the wrong batch puts it back in the wrong place.
     const consumed = planned.find((l) => l.lineId === item.id)?.consume ?? []
     // Р4: `consumed` и `shipLine.quantity` — единица СТРОКИ, а `RESERVATIONS`
-    // после задачи 05bt живут в единице ПАРТИИ. Переводятся доли, названные
-    // партией, и бюджет снятия; доля обрезка остаётся как есть — её хват
-    // ставится без перевода (ветка обрезков — отдельный остаток переписи 05ar),
-    // значит и снимается в той же единице. `heldReleased` пишется в единице
-    // ПАРТИИ: его читает отмена отгрузки.
+    // после задачи 05bt живут в единице ПАРТИИ. Переводятся ВСЕ доли и бюджет
+    // снятия — доля обрезка в том числе: с задачи 05cd она входит в строку
+    // переведённой (`mockAddOrderItem`), и хват на кусок ставится той же парой
+    // границы, что хват на партию (`mockReserveOrder`). Особого случая «кусок не
+    // переводится» здесь больше нет: он снимал бы хват числом в единице партии с
+    // доли, выраженной в единице строки. `heldReleased` пишется в единице ПАРТИИ:
+    // его читает отмена отгрузки.
     const released = releaseFromLineOnBatches(
       order.id,
       item.id,
-      consumed.map((allocation) =>
-        allocation.offcutId && !allocation.batchId
-          ? allocation
-          : { ...allocation, quantity: lineQuantityInBatchUnit(allocation.quantity, item) },
-      ),
+      consumed.map((allocation) => ({
+        ...allocation,
+        quantity: lineQuantityInBatchUnit(allocation.quantity, item),
+      })),
       lineQuantityInBatchUnit(shipLine.quantity, item),
     )
     // Nothing held is `null`, not an absent key — see the shipment above.
@@ -3656,22 +3668,20 @@ export function mockCreateShipment(
       // меньше, чем списывалось, и сидовые отгрузки уводили остаток в минус
       // (замер: `sale=498.42` при `received 350`). Цена переводится на том же
       // снимке, иначе произведение «количество × цена» перестанет совпадать с
-      // себестоимостью доли раскладки. Доля обрезка не переводится — её материал
-      // уже в единице партии (`offcutAllocation`).
-      const isPiece = Boolean(allocation.offcutId) && !allocation.batchId
+      // себестоимостью доли раскладки. Доля обрезка переводится ТАК ЖЕ, как доля
+      // партии: с задачи 05cd она входит в строку в единице СТРОКИ
+      // (`mockAddOrderItem`), и особого случая «её материал уже складской» здесь
+      // больше нет — он записал бы в движение строчное число под видом складского.
       const batchId = allocation.batchId ?? pieceParent.get(allocation.offcutId!)!
       const lineUomId = uomIdFromOrderLineUnit(item.unit)
-      const quantity = isPiece
-        ? allocation.quantity
-        : lineQuantityInBatchUnit(allocation.quantity, item)
-      const unitPrice = isPiece
-        ? allocation.unitCost
-        : (priceIn(
-            allocation.unitCost,
-            lineUomId,
-            item.measure?.baseUomId ?? lineUomId,
-            item.measure,
-          ) ?? allocation.unitCost)
+      const quantity = lineQuantityInBatchUnit(allocation.quantity, item)
+      const unitPrice =
+        priceIn(
+          allocation.unitCost,
+          lineUomId,
+          item.measure?.baseUomId ?? lineUomId,
+          item.measure,
+        ) ?? allocation.unitCost
       writeMovement({
         type: 'sale',
         batchId,
@@ -3808,14 +3818,19 @@ export function mockCancelShipment(
         // поэтому вместо вычитания чужого хвата здесь проверка, что чужого хвата нет.
         if (!shelvedOffcut(hold.offcutId)) continue
         if (reservedOnOffcut(hold.offcutId) > 0) continue
-        const quantity = round2(Math.min(hold.quantity, left))
+        // Р4, как в ветке партии ниже: `hold.quantity` — снятый отгрузкой хват, то
+        // есть складской факт в единице ПАРТИИ, а `left` считан из строки. С задачи
+        // 05cd хват на кусок ставится переведённым, значит и сравнивать его с
+        // бюджетом надо через границу, а не напрямую.
+        const held = batchQuantityInLineUnit(hold.quantity, item)
+        const quantity = round2(Math.min(held, left))
         if (quantity <= 0) continue
         holdOnBatch({
           orderId: order.id,
           lineId: item.id,
           batchId: null,
           offcutId: hold.offcutId,
-          quantity,
+          quantity: lineQuantityInBatchUnit(quantity, item),
         })
         left = round2(left - quantity)
         continue
@@ -3827,8 +3842,8 @@ export function mockCancelShipment(
       // `hold.quantity` — снятый отгрузкой хват, то есть складской факт в единице
       // ПАРТИИ; `free` приходит из остатка партии — тоже единица ПАРТИИ; а `owed`
       // и `left` считаны из строки. Переводятся складские числа, а не строчные:
-      // `left` делит этот цикл с веткой обрезков, чьи хваты ставятся без
-      // перевода, и сдвиг бюджета поехал бы и по ней.
+      // `left` делит этот цикл с веткой обрезков, и она с задачи 05cd читает свой
+      // хват той же границей, то есть бюджет у обеих ветвей один и строчный.
       const free = batchQuantityInLineUnit(
         computeAvailable(batch.quantityRemaining, reservedOn(hold.batchId)),
         item,
@@ -4263,7 +4278,15 @@ export function mockReserveOrder(
           }) > 0
         )
           continue
-        const mine = reservedForLineOnOffcut(order.id, item.id, allocation.offcutId)
+        //
+        // Р4, ровно как в ветке партии ниже: удержание — складской факт и хранится в
+        // единице ПАРТИИ, а решение принимается в единице СТРОКИ. Поэтому уже
+        // поставленный хват читается через границу, а новый через неё же пишется.
+        // Бюджет `left` цикл делит с веткой партии и остаётся строчным.
+        const mine = batchQuantityInLineUnit(
+          reservedForLineOnOffcut(order.id, item.id, allocation.offcutId),
+          item,
+        )
         const quantity = round2(Math.min(round2(allocation.quantity - mine), left))
         if (quantity <= 0) continue
         created.push(
@@ -4272,7 +4295,9 @@ export function mockReserveOrder(
             lineId: item.id,
             batchId: null,
             offcutId: allocation.offcutId,
-            quantity,
+            // Округляет перевод сам (`roundQuantity`, шесть знаков): `round2` поверх
+            // тонн обнулил бы хват в один килограмм.
+            quantity: lineQuantityInBatchUnit(quantity, item),
           }),
         )
         left = round2(left - quantity)
@@ -4288,7 +4313,8 @@ export function mockReserveOrder(
       // Р4: обе эти величины — складские, то есть в единице ПАРТИИ, а
       // `allocation.quantity` и `left` считаны из строки. Решение принимается в
       // единице СТРОКИ, поэтому переводятся складские числа, а не строчные:
-      // `left` делит этот цикл с веткой обрезков, и перевод его сдвинул бы и её.
+      // `left` делит этот цикл с веткой обрезков, которая с задачи 05cd читает и
+      // пишет свой хват той же парой границы.
       const free = batchQuantityInLineUnit(
         computeAvailable(batch.quantityRemaining, reservedOn(allocation.batchId)),
         item,

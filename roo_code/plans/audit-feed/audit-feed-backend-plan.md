@@ -768,7 +768,7 @@ cd backend && python3 -m unittest discover -s tests -t .
 `entityLabel` производен и после П38 не лежит рядом с записью. Разрешается **группировкой по
 `entity_type`**: страница даёт не более десяти групп, каждая — один запрос в чужой модуль через
 `internal_api`. Правила подписи берутся у мока, вид за видом: заказ — номер заказа
-(`frontend_vue/src/services/mocks/orders.ts:5085`), склад — пять правил
+(`frontend_vue/src/services/mocks/orders.ts:5111`), склад — пять правил
 (`frontend_vue/src/services/mocks/warehouse.ts:2056-2086`), и **у остатка `entityId` — это id
 товара**, а не строки склада — `item.productId` (`frontend_vue/src/services/mocks/warehouse.ts:2061-2065`): ссылка строки
 ведёт на карточку остатка по нему.
