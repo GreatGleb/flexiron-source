@@ -15,7 +15,15 @@ import type {
   CostSource,
   WholePieceRange,
 } from '@/types/order'
-import { productMeasure, type LineMeasure, type MeasureProductInput } from '@/domain/measure'
+import {
+  fromWarehouseQuantity,
+  priceIn,
+  productMeasure,
+  toWarehouseQuantity,
+  type LineMeasure,
+  type MeasureProductInput,
+} from '@/domain/measure'
+import { uomIdFromOrderLineUnit } from '@/domain/uom'
 import type { UomConversion } from '@/types/settings'
 import { resolveOffcutMaterial, type OffcutMaterialInput } from '@/domain/cutting'
 import {
@@ -236,6 +244,71 @@ export function measureForProduct(
     pieceAreaM2: product.pieceAreaM2 ?? null,
   }
   return productMeasure(input, conversions)
+}
+
+// ─── The line ↔ batch boundary (Р4) ─────────────────────────────────────────
+
+/**
+ * Одна доля ответа FIFO, переведённая в единицу СТРОКИ заказа.
+ *
+ * Склад называет количество и цену в единице ПАРТИИ — в тоннах, если товар
+ * хранится в тоннах; раскладка строки и её себестоимость живут в единице
+ * СТРОКИ. Оба поля переводятся здесь и только здесь: строка, которая умножила
+ * количество и оставила цену, ответила бы деньгами за тонну на вопрос о
+ * килограммах. Живёт рядом с `measureForProduct` по той же причине: граница
+ * пересчёта — правило домена, и второй его экземпляр в моке разошёлся бы с
+ * этим на первой правке.
+ */
+export function fifoShareInLineUnit(
+  a: { quantity: number; unitCost: number },
+  lineUomId: string,
+  measure: LineMeasure | null,
+): { quantity: number; unitCost: number } {
+  return {
+    quantity: fromWarehouseQuantity(a.quantity, lineUomId, measure),
+    unitCost:
+      priceIn(a.unitCost, measure?.baseUomId ?? lineUomId, lineUomId, measure) ?? a.unitCost,
+  }
+}
+
+/**
+ * Заявка строки по партиям, переведённая в единицу ПАРТИИ — вход границы (Р4).
+ *
+ * `claimedByLine` читает разбивку строки, поэтому её количества выражены в
+ * единице строки, а FIFO вычитает их из остатка партии в её собственной единице.
+ * Ключ карты — `batchId` — не переводится: у партии нет единицы измерения, её
+ * id это имя, а не количество.
+ */
+export function claimsInBatchUnits(
+  claimed: Map<string, number>,
+  lineUomId: string,
+  measure: LineMeasure | null,
+): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const [batchId, quantity] of claimed) {
+    out.set(batchId, toWarehouseQuantity(quantity, lineUomId, measure))
+  }
+  return out
+}
+
+/**
+ * Остаток полки товара, выраженный в единице СТРОКИ (Р4).
+ *
+ * `onShelf` отвечает остатком в единице ПАРТИИ, а количество строки задаётся в
+ * единице продажи. Пока их путали, `prod-003` (склад — тонны, продажа —
+ * килограммы) проходил проверку «меньше 40» с тремя тоннами на полке — то есть
+ * с тремя тысячами килограммов, — и строка «с недостачей» оказывалась покрыта
+ * полностью: состояния «недостача» в showcase не появлялось вовсе.
+ */
+export function stockInLineUnit(
+  onShelf: number,
+  unit: string,
+  product: ProductMeasureSource | undefined,
+  conversions: UomConversion[],
+): number {
+  if (!product) return 0
+  const measure = measureForProduct(product, conversions)
+  return fromWarehouseQuantity(onShelf, uomIdFromOrderLineUnit(unit), measure)
 }
 
 // ─── Allocations ────────────────────────────────────────────────────────────

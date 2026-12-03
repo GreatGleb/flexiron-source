@@ -63,6 +63,9 @@ import {
   baseCurrencyOf,
   buildOrderItem as buildItem,
   buildOrderService as buildService,
+  claimsInBatchUnits,
+  fifoShareInLineUnit,
+  stockInLineUnit,
   toPricingLine,
   applyPricing,
   projectItem,
@@ -127,7 +130,12 @@ import {
   notifyWarehouseReady,
   seedQuietly,
 } from './notifications'
-import { convertibleUnits, fromWarehouseQuantity, priceIn } from '@/domain/measure'
+import {
+  convertibleUnits,
+  fromWarehouseQuantity,
+  priceIn,
+  toWarehouseQuantity,
+} from '@/domain/measure'
 import type { LineMeasure } from '@/domain/measure'
 import { countsAsSale, isActive, isOrderStatus } from '@/domain/orderStatus'
 import { orderLineUnit, uomIdFromOrderLineUnit } from '@/domain/uom'
@@ -1128,15 +1136,30 @@ function buildShowcaseOrder(): void {
   // than the shelf holds is the only way to produce that state honestly — which
   // means picking a product the shelf is genuinely short of rather than one with
   // no price, whose line would say nothing about cost at all.
+  //
+  // Считается это в единице СТРОКИ, а не партии — `stockInLineUnit` из
+  // `services/orderLines`; причина и правило перевода — в её описании.
+  const inLine = (productId: string, unit: string) =>
+    stockInLineUnit(
+      onShelf(productId),
+      unit,
+      PRODUCTS_STORE.find((row) => row.id === productId),
+      mockGetSettings().conversions,
+    )
   const short = PRODUCTS.find((p) => {
-    const stock = onShelf(p.id)
+    const stock = inLine(p.id, p.unit)
     return stock > 0 && stock < 40
   })
   if (short) {
     try {
+      // Целое для штук (Р5) — отказ `QUANTITY_NOT_WHOLE` иначе съедался `catch`
+      // ниже, и showcase молча оставался без строки «с недостачей». Вверх —
+      // только увеличивает недостачу, ради которой строка и создаётся.
+      const wanted = inLine(short.id, short.unit) + 25
+      const quantity = short.unit === 'pcs' ? Math.ceil(wanted) : round2(wanted)
       mockAddOrderItem(order.id, {
         productId: short.id,
-        quantity: round2(onShelf(short.id) + 25),
+        quantity,
         unit: short.unit,
         unitPrice: short.price,
       })
@@ -2305,10 +2328,15 @@ export function mockAddOrderItem(
     quantity: data.quantity,
     picks: data.batchPicks ?? [],
   })
+  // Единица и мера строки уходят на границу вместе с количеством (Р4): без них
+  // `coverFromStock` не может ни спросить склад в единице ПАРТИИ, ни перевести
+  // ответ в единицу строки, и молча кладёт тонны в килограммы (задача 5б).
   const covered = coverFromStock(order, {
     id: null,
     productId: data.productId,
     quantity: data.quantity,
+    unit: data.unit,
+    measure,
     shippedQuantity: 0,
     allocations: [...chosen, ...picked],
   })
@@ -3121,33 +3149,56 @@ function coverFromStock(
     id: string | null
     productId: string
     quantity: number
+    /**
+     * Единица, в которой выражено `quantity`, — короткий код строки (`'kg'`),
+     * а не id справочника. В id его переводит `uomIdFromOrderLineUnit` — одна
+     * сторона правила, а не второй его экземпляр.
+     */
+    unit: string
+    /** Снимок меры строки (Р3). `null` — переводить нечего, множитель 1. */
+    measure: LineMeasure | null
     shippedQuantity: number
     allocations: OrderLineAllocation[]
   },
 ): { allocations: OrderLineAllocation[]; unitCost: number; costSource: CostSource } {
   const merged = line.allocations.map((a) => ({ ...a }))
   const missing = round2(line.quantity - merged.reduce((sum, a) => sum + a.quantity, 0))
+  // Один вопрос о единицах на оба края границы: и для запроса к складу, и для
+  // перевода ответа единица строки одна и та же.
+  const lineUomId = uomIdFromOrderLineUnit(line.unit)
 
   if (missing > 0) {
-    const fifo = mockFifoAllocation(line.productId, missing, {
-      exceptLine: line.id ? { orderId: order.id, lineId: line.id } : undefined,
-      claimed: claimedByLine(merged, line.shippedQuantity),
-    })
+    // Вход границы: `missing` посчитано в единице СТРОКИ, а FIFO обходит остатки
+    // партий в единице ПАРТИИ. Без перевода строка 100 кг спрашивала бы у склада
+    // 100 тонн, а строка 0,1 т — 0,1 кг.
+    const fifo = mockFifoAllocation(
+      line.productId,
+      toWarehouseQuantity(missing, lineUomId, line.measure),
+      {
+        exceptLine: line.id ? { orderId: order.id, lineId: line.id } : undefined,
+        claimed: claimsInBatchUnits(
+          claimedByLine(merged, line.shippedQuantity),
+          lineUomId,
+          line.measure,
+        ),
+      },
+    )
     // One entry per batch, in the order consumed. Two entries for one batch would
     // still add up, but every rule read per entry — how much shipped, how much is
     // held — would see half the story. EXCEPT a share chosen by hand (Р9): FIFO never
     // grows it, else its `pinned: true` covered units nobody chose. Top-ups land beside.
     for (const a of fifo.allocations) {
+      const inLine = fifoShareInLineUnit(a, lineUomId, line.measure)
       const existing = merged.find((m) => !m.pinned && sameSource(m, a))
       if (existing) {
-        existing.quantity = round2(existing.quantity + a.quantity)
+        existing.quantity = round2(existing.quantity + inLine.quantity)
         continue
       }
       merged.push({
         batchId: a.batchId,
         offcutId: a.offcutId,
-        quantity: a.quantity,
-        unitCost: a.unitCost,
+        quantity: inLine.quantity,
+        unitCost: inLine.unitCost,
         currency: a.currency,
         source: a.source,
         // Добор недостающего — это FIFO по определению; выбор руками уже в

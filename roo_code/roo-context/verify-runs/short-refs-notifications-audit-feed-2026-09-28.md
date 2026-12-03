@@ -229,7 +229,7 @@ roo_code/roo-context/api/audit-feed.md: ссылок 183, битых 14, гла�
   roo_code/roo-context/api/audit-feed.md:313 → types/audit.ts:127-130 — нет токена в диапазоне: в 127-130 нет ни одного из: «entryId»
   roo_code/roo-context/api/audit-feed.md:322 → services/auditFeedService.ts:57-77 — вне границ: в frontend_vue/src/services/auditFeedService.ts 75 строк, ссылка на 57-77
   roo_code/roo-context/api/audit-feed.md:336 → types/audit.ts:35-45 — нет токена в диапазоне: в 35-45 нет ни одного из: «:id»
-  roo_code/roo-context/api/audit-feed.md:364 → mocks/orders.ts:1405-1407 — нет токена в диапазоне: в 1387-1389 нет ни одного из: «seeCost»
+  roo_code/roo-context/api/audit-feed.md:364 → mocks/orders.ts:1428-1430 — нет токена в диапазоне: в 1387-1389 нет ни одного из: «seeCost»
 [ссылки] документов 1 · ссылок 183 · битых 14
 
  Test Files  1 passed (1)
@@ -315,7 +315,7 @@ roo_code/roo-context/api/audit-feed.md: ссылок 183, битых 14, гла�
   roo_code/roo-context/api/audit-feed.md:313 → types/audit.ts:127-130 — нет токена в диапазоне: в 127-130 нет ни одного из: «entryId»
   roo_code/roo-context/api/audit-feed.md:322 → services/auditFeedService.ts:57-77 — вне границ: в frontend_vue/src/services/auditFeedService.ts 75 строк, ссылка на 57-77
   roo_code/roo-context/api/audit-feed.md:336 → types/audit.ts:35-45 — нет токена в диапазоне: в 35-45 нет ни одного из: «:id»
-  roo_code/roo-context/api/audit-feed.md:364 → mocks/orders.ts:1405-1407 — нет токена в диапазоне: в 1387-1389 нет ни одного из: «seeCost»
+  roo_code/roo-context/api/audit-feed.md:364 → mocks/orders.ts:1428-1430 — нет токена в диапазоне: в 1387-1389 нет ни одного из: «seeCost»
 [ссылки] документов 1 · ссылок 183 · битых 14
 
  Test Files  1 passed (1)
