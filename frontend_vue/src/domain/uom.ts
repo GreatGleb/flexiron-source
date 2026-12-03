@@ -82,3 +82,12 @@ export function orderLineUnit(uomId: string | null | undefined): string {
 export function uomIdFromOrderLineUnit(unit: string): string {
   return unit.startsWith('uom-') ? unit : `uom-${unit}`
 }
+export function uomIdFromCode(code: string, uoms: Uom[]): string | null {
+  const trimmed = code.trim().toLowerCase()
+  const matches = uoms.filter((u) => {
+    const codes = [u.id, u.code.ru, u.code.en, u.code.lt].map((c) => c.toLowerCase())
+    return codes.includes(trimmed)
+  })
+  if (matches.length === 1) return matches[0]!.id
+  return null
+}
