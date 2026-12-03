@@ -11,7 +11,8 @@
 Правило владельца (2026-12-03): лимит тратится равномерно — к каждому часу не больше
 допуска, а не «весь запас фазы сразу». Хватает допуска на порцию Claude — пишет Claude; не
 хватает — DeepSeek, если не пик; в пик — ждать, пока допуск подрастёт: порция, начатая без
-лимита, пропадёт зря. Фаза с `prefer: deepseek` наоборот: DeepSeek, а Claude — только в пик
+лимита, пропадёт зря. Фаза с `prefer: claude-only` DeepSeek не берёт вовсе — ждёт допуска на
+Claude. Фаза с `prefer: deepseek` наоборот: DeepSeek, а Claude — только в пик
 и только в пределах допуска.
 
 Оценка порции учится на замерах: доля недели после порции минус доля до неё.
@@ -98,6 +99,10 @@ def allowance(phase, base, base_time, now):
 def choose(phase, head, five_ok, peak, estimate):
     claude_ok = five_ok and head >= estimate["claude"]
     deepseek_ok = five_ok and not peak and head >= estimate["deepseek"]
+    if phase.get("prefer") == "claude-only":
+        # Решение владельца 2026-12-03, 22:40: порция DeepSeek съела ~3% недели на приёмках
+        # своих раундов доработки и ничего не сдала — дешевле подождать допуск на Opus.
+        return "claude" if claude_ok else None
     if phase.get("prefer", "claude") == "claude":
         return "claude" if claude_ok else "deepseek" if deepseek_ok else None
     return "deepseek" if deepseek_ok else "claude" if peak and claude_ok else None
