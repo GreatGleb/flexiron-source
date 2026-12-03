@@ -36,20 +36,61 @@ export function decodeText(
 
 const DELIMITERS_BY_PRIORITY: readonly CsvDelimiter[] = [';', ',', '\t']
 
-/** Разделитель по первой непустой строке. Разделитель внутри кавычек не считается — и какая
- *  кавычка открывает поле, решает сам `parseCsv`: второго правила кавычек здесь нет. Иначе
- *  «Vamzdis 1/2";10;5,5» прятал бы все `;` за кавычкой дюймов и давал `,`. */
+function isDelimiter(ch: string | undefined): ch is CsvDelimiter {
+  return ch === ';' || ch === ',' || ch === '\t'
+}
+
+/** Начало первой непустой строки (строка из одних пробелов — пустая). */
+function firstNonEmptyLineStart(text: string): number {
+  let start = 0
+  for (;;) {
+    const nl = text.indexOf('\n', start)
+    const line = text.slice(start, nl === -1 ? text.length : nl)
+    if (line.trim() !== '' || nl === -1) return start
+    start = nl + 1
+  }
+}
+
+/** Разделитель по первой непустой строке: считаются `;`, `,` и таб вне двойных кавычек.
+ *
+ *  Правило кавычек то же, что в `parseCsv`: кавычка открывает поле только в начале поля, посреди
+ *  поля она — обычный символ («Vamzdis 1/2"» — дюймы). Разделитель ещё неизвестен, поэтому
+ *  началом поля считается начало строки и место сразу после ЛЮБОГО из трёх разделителей.
+ *  Перебирать кандидатов через `parseCsv` нельзя: при «чужом» кандидате кавычка второго поля
+ *  оказывается посреди поля, и разделители внутри кавычек засчитываются.
+ *  Строка читается до перевода строки вне кавычек — поле с переводом строки её не обрывает. */
 export function detectDelimiter(text: string): CsvDelimiter {
-  const firstNonEmpty = text.split(/\r?\n/).find((l) => l.trim() !== '') ?? ''
+  const counts: Record<CsvDelimiter, number> = { ';': 0, ',': 0, '\t': 0 }
+  let inQuotes = false
+  let fieldStart = true
+  for (let i = firstNonEmptyLineStart(text); i < text.length; i++) {
+    const ch = text[i]
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') i++
+        else inQuotes = false
+      }
+      continue
+    }
+    if (ch === '\n' || ch === '\r') break
+    if (ch === '"' && fieldStart) {
+      inQuotes = true
+      fieldStart = false
+    } else if (isDelimiter(ch)) {
+      counts[ch]++
+      fieldStart = true
+    } else {
+      fieldStart = false
+    }
+  }
+
   let best: CsvDelimiter = ','
   let bestCount = 0
   for (const delimiter of DELIMITERS_BY_PRIORITY) {
-    const fields = parseCsv(firstNonEmpty, delimiter)[0]?.length ?? 0
-    const count = Math.max(0, fields - 1)
     // строго больше: при равенстве остаётся более ранний по приоритету
-    if (count > bestCount) {
+    if (counts[delimiter] > bestCount) {
       best = delimiter
-      bestCount = count
+      bestCount = counts[delimiter]
     }
   }
   return best
