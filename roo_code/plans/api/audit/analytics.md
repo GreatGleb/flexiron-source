@@ -26,7 +26,7 @@
 ### GET /api/analytics/:id
 - Вызывающий: `src/services/analyticsService.ts:5`
 - Бэкенд: **нет**
-- Мок: `mocks/index.ts:310`
+- Мок: `mocks/index.ts:311`
 - Форма запроса: **только сегмент пути, ни одного query-параметра и ни одного заголовка.**
   Клиент — шесть строк целиком: `apiGet<DashboardData>(\`/api/analytics/${page}\`)`
   (`src/services/analyticsService.ts:5`), вызванный без второго и третьего аргументов, то есть без
@@ -41,7 +41,7 @@
   (`SupplyPage.vue:8`), `'staff'` (`StaffPage.vue:8`), `'logistics'` (`LogisticsPage.vue:8`),
   `'pl-report'` (`PlReportPage.vue:10`), `'deficit'` (`DeficitPage.vue:8`). Мок принимает
   `page: string` без сужения (`mocks/analytics.ts:1018`), а его ветка ловит регуляркой
-  `/^\/api\/analytics\/(.+)$/` (`mocks/index.ts:402`) — то есть любой хвост, включая слэши
+  `/^\/api\/analytics\/(.+)$/` (`mocks/index.ts:403`) — то есть любой хвост, включая слэши
   (см. БАГ-07).
 - Форма ответа: `ApiResponse<DashboardData>` — конверт снимает `unwrap()`, возвращая `json.data`
   (`src/services/api.ts:127-138`), тип объявлен `src/types/analytics.ts:216-251`.
@@ -94,7 +94,7 @@
   (`:to="'/admin/analytics/' + section.key"`, `DashboardPage.vue:173`) и ключ перевода
   (`t('sub.' + section.key)`, `:176`) — и на значении `'pl-report'` перевод отсутствует, БАГ-01.
 - Коды ошибок: **каталог домена пуст.** Мок не бросает ничего: `grep -c "throw"
-  frontend_vue/src/services/mocks/analytics.ts` → `0`, ветка `mocks/index.ts:310-313` тоже без
+  frontend_vue/src/services/mocks/analytics.ts` → `0`, ветка `mocks/index.ts:311-314` тоже без
   бросков. Бэкенда нет, поэтому и общих кодов ядра
   (`NOT_FOUND`, `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `CONFLICT` —
   `backend/app/core/exceptions.py:20,27,34,41,48`) домен не наследует ни одного: наследовать
@@ -355,6 +355,6 @@
 | БАГ-04 | `icon` шлётся всегда, читает его одна страница из восьми, и знает 5 имён из 10 | `DashboardPage.vue:15-24,95` · `WarehousePage.vue:48` |
 | БАГ-05 | три разных форматирования одних и тех же денег, одно из них — локаль браузера | `DashboardPage.vue:131` · `SalesPage.vue:84` · `StaffPage.vue:124` |
 | БАГ-06 | `percentage` — доля от целого в одном поле и произвольный масштаб в двух соседних | `mocks/analytics.ts:81-85,420-449,453-459` |
-| БАГ-07 | неизвестное значение `page` даёт 200 с пустым ответом вместо ошибки | `mocks/analytics.ts:1036-1042` · `mocks/index.ts:310` |
+| БАГ-07 | неизвестное значение `page` даёт 200 с пустым ответом вместо ошибки | `mocks/analytics.ts:1036-1042` · `mocks/index.ts:311` |
 | БАГ-08 | число из отчёта («29 сделок») лежит в файле переводов | `i18n/admin/analytics.ts:51,251,451` |
 | БАГ-09 | ошибка показывается сырым текстом сервера: без кода, перевода, `data-test` и стиля | `useAnalytics.ts:18` · восемь страниц |

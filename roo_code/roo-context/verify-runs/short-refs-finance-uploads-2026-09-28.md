@@ -125,7 +125,7 @@ roo_code/roo-context/api/finance.md: ссылок 344, битых 39, глаза
   roo_code/roo-context/api/finance.md:129 → views/admin/finance/IncomingPaymentsPage.vue:40-47 — нет токена в диапазоне: в 40-47 нет ни одного из: «ReceivableStatus»
   roo_code/roo-context/api/finance.md:136 → services/financeService.ts:20-20 — нет токена в диапазоне: в 20-20 нет ни одного из: «options?.headers»
   roo_code/roo-context/api/finance.md:168 → mocks/notifications.ts:684-684 — нет токена в диапазоне: в 684-684 нет ни одного из: «notifyPaymentOverdue»
-  roo_code/roo-context/api/finance.md:207 → mocks/index.ts:451-451 — нет токена в диапазоне: в 451-451 нет ни одного из: «page», «pageSize»
+  roo_code/roo-context/api/finance.md:207 → mocks/index.ts:452-452 — нет токена в диапазоне: в 451-451 нет ни одного из: «page», «pageSize»
   roo_code/roo-context/api/finance.md:222 → mocks/finance.ts:416-416 — нет токена в диапазоне: в 416-416 нет ни одного из: «documents.length»
   roo_code/roo-context/api/finance.md:231 → mocks/finance.ts:72-72 — нет токена в диапазоне: в 72-72 нет ни одного из: «receivables()»
   roo_code/roo-context/api/finance.md:262 → services/financeService.ts:41-43 — нет токена в диапазоне: в 41-43 нет ни одного из: «encodeURIComponent»
@@ -136,12 +136,12 @@ roo_code/roo-context/api/finance.md: ссылок 344, битых 39, глаза
   roo_code/roo-context/api/finance.md:331 → mocks/finance.ts:522-522 — нет токена в диапазоне: в 522-522 нет ни одного из: «notes»
   roo_code/roo-context/api/finance.md:351 → b2619dfeb90f_phase_10_finance.py:44-45 — нет токена в диапазоне: в 44-45 нет ни одного из: «TimestampMixin»
   roo_code/roo-context/api/finance.md:359 → mocks/finance.ts:474-475 — нет токена в диапазоне: в 474-475 нет ни одного из: «PAYMENT_NOT_FOUND», «VALIDATION_ERROR»
-  roo_code/roo-context/api/finance.md:406 → mocks/index.ts:343-343 — нет токена в диапазоне: в 343-343 нет ни одного из: «parseFinanceListParams»
+  roo_code/roo-context/api/finance.md:406 → mocks/index.ts:344-344 — нет токена в диапазоне: в 343-343 нет ни одного из: «parseFinanceListParams»
   roo_code/roo-context/api/finance.md:455 → backend/app/modules/finance/features/archive/action.py:18-18 — нет токена в диапазоне: в 18-18 нет ни одного из: «list_archive_items»
   roo_code/roo-context/api/finance.md:501 → mocks/notifications.ts:684-684 — нет токена в диапазоне: в 684-684 нет ни одного из: «notifyPaymentOverdue»
   roo_code/roo-context/api/finance.md:503 → mocks/finance.ts:483-486 — нет токена в диапазоне: в 483-486 нет ни одного из: «overdue»
   roo_code/roo-context/api/finance.md:511 → mocks/finance.ts:522-522 — нет токена в диапазоне: в 522-522 нет ни одного из: «commit»
-  roo_code/roo-context/api/finance.md:522 → mocks/index.ts:392-393 — нет токена в диапазоне: в 392-393 нет ни одного из: «finance_payments»
+  roo_code/roo-context/api/finance.md:522 → mocks/index.ts:393-394 — нет токена в диапазоне: в 392-393 нет ни одного из: «finance_payments»
   roo_code/roo-context/api/finance.md:539 → mocks/config.ts:183-183 — нет токена в диапазоне: в 183-183 нет ни одного из: «Accounting», «description»
   roo_code/roo-context/api/finance.md:559 → types/finance.ts:64-64 — нет токена в диапазоне: в 64-64 нет ни одного из: «String(50)»
   roo_code/roo-context/api/finance.md:569 → mocks/orders.ts:4743-4743 — нет токена в диапазоне: в 4715-4715 нет ни одного из: «tenant_id», «tenants.id», «ondelete="CASCADE"»
@@ -207,7 +207,7 @@ roo_code/roo-context/api/finance.md: ссылок 344, битых 39, глаза
   roo_code/roo-context/api/finance.md:129 → views/admin/finance/IncomingPaymentsPage.vue:40-47 — нет токена в диапазоне: в 40-47 нет ни одного из: «ReceivableStatus»
   roo_code/roo-context/api/finance.md:136 → services/financeService.ts:20-20 — нет токена в диапазоне: в 20-20 нет ни одного из: «options?.headers»
   roo_code/roo-context/api/finance.md:168 → mocks/notifications.ts:684-684 — нет токена в диапазоне: в 684-684 нет ни одного из: «notifyPaymentOverdue»
-  roo_code/roo-context/api/finance.md:207 → mocks/index.ts:451-451 — нет токена в диапазоне: в 451-451 нет ни одного из: «page», «pageSize»
+  roo_code/roo-context/api/finance.md:207 → mocks/index.ts:452-452 — нет токена в диапазоне: в 451-451 нет ни одного из: «page», «pageSize»
   roo_code/roo-context/api/finance.md:222 → mocks/finance.ts:416-416 — нет токена в диапазоне: в 416-416 нет ни одного из: «documents.length»
   roo_code/roo-context/api/finance.md:231 → mocks/finance.ts:72-72 — нет токена в диапазоне: в 72-72 нет ни одного из: «receivables()»
   roo_code/roo-context/api/finance.md:262 → services/financeService.ts:41-43 — нет токена в диапазоне: в 41-43 нет ни одного из: «encodeURIComponent»
@@ -218,12 +218,12 @@ roo_code/roo-context/api/finance.md: ссылок 344, битых 39, глаза
   roo_code/roo-context/api/finance.md:331 → mocks/finance.ts:522-522 — нет токена в диапазоне: в 522-522 нет ни одного из: «notes»
   roo_code/roo-context/api/finance.md:351 → b2619dfeb90f_phase_10_finance.py:44-45 — нет токена в диапазоне: в 44-45 нет ни одного из: «TimestampMixin»
   roo_code/roo-context/api/finance.md:359 → mocks/finance.ts:474-475 — нет токена в диапазоне: в 474-475 нет ни одного из: «PAYMENT_NOT_FOUND», «VALIDATION_ERROR»
-  roo_code/roo-context/api/finance.md:406 → mocks/index.ts:343-343 — нет токена в диапазоне: в 343-343 нет ни одного из: «parseFinanceListParams»
+  roo_code/roo-context/api/finance.md:406 → mocks/index.ts:344-344 — нет токена в диапазоне: в 343-343 нет ни одного из: «parseFinanceListParams»
   roo_code/roo-context/api/finance.md:455 → backend/app/modules/finance/features/archive/action.py:18-18 — нет токена в диапазоне: в 18-18 нет ни одного из: «list_archive_items»
   roo_code/roo-context/api/finance.md:501 → mocks/notifications.ts:684-684 — нет токена в диапазоне: в 684-684 нет ни одного из: «notifyPaymentOverdue»
   roo_code/roo-context/api/finance.md:503 → mocks/finance.ts:483-486 — нет токена в диапазоне: в 483-486 нет ни одного из: «overdue»
   roo_code/roo-context/api/finance.md:511 → mocks/finance.ts:522-522 — нет токена в диапазоне: в 522-522 нет ни одного из: «commit»
-  roo_code/roo-context/api/finance.md:522 → mocks/index.ts:392-393 — нет токена в диапазоне: в 392-393 нет ни одного из: «finance_payments»
+  roo_code/roo-context/api/finance.md:522 → mocks/index.ts:393-394 — нет токена в диапазоне: в 392-393 нет ни одного из: «finance_payments»
   roo_code/roo-context/api/finance.md:539 → mocks/config.ts:183-183 — нет токена в диапазоне: в 183-183 нет ни одного из: «Accounting», «description»
   roo_code/roo-context/api/finance.md:559 → types/finance.ts:64-64 — нет токена в диапазоне: в 64-64 нет ни одного из: «String(50)»
   roo_code/roo-context/api/finance.md:569 → mocks/orders.ts:4743-4743 — нет токена в диапазоне: в 4715-4715 нет ни одного из: «tenant_id», «tenants.id», «ondelete="CASCADE"»

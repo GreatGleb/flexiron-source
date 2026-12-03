@@ -577,7 +577,7 @@ typecheck.
 | `frontend_vue/src/services/mocks/bcc.ts:507` | `BCC_EVENT_NOT_FOUND` | `ApiRequestError` 404, `code` тот же |
 
 Образец формы — уже переведённые места соседа: `throw new ApiRequestError({ status, message, code })`
-(`frontend_vue/src/services/mocks/index.ts:287-291`). Текст сообщения сохраняется человеческим, а не
+(`frontend_vue/src/services/mocks/index.ts:288-292`). Текст сообщения сохраняется человеческим, а не
 повторяет код: код читается из поля.
 
 **Часть 2 — спеки.** Отказ по тексту утверждают **три** места, а не два, как считала прошлая

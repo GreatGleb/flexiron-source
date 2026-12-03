@@ -2,6 +2,7 @@ import { apiGet, apiPost, apiPatch, apiDelete } from './api'
 import type { PaginationParams } from '@/types/api'
 import type {
   WarehouseBatch,
+  BatchOffer,
   BatchCreatePayload,
   BatchPatchPayload,
   WarehouseOffcut,
@@ -147,6 +148,24 @@ export async function getOffcuts(
  */
 export async function getOffcutOffers(productId: string): Promise<OffcutOffer[]> {
   return apiGet<OffcutOffer[]>('/api/warehouse/offcuts/offers', { productId })
+}
+
+/**
+ * Партии, из которых строка заказа может выбрать себе доли.
+ *
+ * `orderId`/`lineId` отделяют свои удержания строки от чужих: своя доля входит в
+ * «свободно», чужая — нет. У ещё не сохранённой строки их нет, и это законно —
+ * тогда `free` не исключает ничьего резерва.
+ */
+export async function getBatchOffers(
+  productId: string,
+  orderId?: string,
+  lineId?: string,
+): Promise<BatchOffer[]> {
+  const params: Record<string, string> = { productId }
+  if (orderId) params.orderId = orderId
+  if (lineId) params.lineId = lineId
+  return apiGet<BatchOffer[]>('/api/warehouse/batches/offers', params)
 }
 
 export async function getOffcut(id: string): Promise<WarehouseOffcut> {

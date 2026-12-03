@@ -19,7 +19,7 @@
 
 ## БАГ-01 — клиент склада не шлёт ни одного заголовка на всех 37 путях
 
-**File:** `frontend_vue/src/services/warehouseService.ts:1-374`
+**File:** `frontend_vue/src/services/warehouseService.ts:1-393`
 **Severity:** High — против настоящего бэкенда ни один из 37 запросов домена не опознается: сервер не узнает ни арендатора, ни пользователя, а шесть таблиц схемы требуют `tenant_id` обязательным.
 **Источник:** К6 (мультиарендность), К4 (формы запроса)
 
@@ -37,7 +37,7 @@
 
 Хуже всего это видно на удалении записей аудита: **та же лента**, которая свои чтения подписывает
 (`frontend_vue/src/services/auditFeedService.ts:20-24`, `:41`), для удаления зовёт складские функции без подписи
-(`frontend_vue/src/services/auditFeedService.ts:66-76` → `frontend_vue/src/services/warehouseService.ts:332`, `:342`, `:352`, `:362`, `:372`).
+(`frontend_vue/src/services/auditFeedService.ts:66-76` → `frontend_vue/src/services/warehouseService.ts:351`, `:342`, `:352`, `:362`, `:372`).
 
 Схема требует `tenant_id` `nullable=False, index=True` у всех шести таблиц домена
 (`backend/app/modules/warehouse/shared/models.py:16-21`, `:96-101`, `:136-141`, `:173-178`,
@@ -50,7 +50,7 @@
 ### Actual
 
 Заголовков нет ни на одном. `Idempotency-Key` (`frontend_vue/src/services/api.ts:258-264`) и
-`If-Match` (ветка мока умеет его читать — `frontend_vue/src/services/mocks/index.ts:1578`,
+`If-Match` (ветка мока умеет его читать — `frontend_vue/src/services/mocks/index.ts:1591`,
 `:1428`) тоже не используются.
 
 ---
@@ -210,7 +210,7 @@
 
 ## БАГ-07 — четыре ветки мока содержат недостижимую проверку `path.endsWith('/audit')`
 
-**File:** `frontend_vue/src/services/mocks/index.ts:647`
+**File:** `frontend_vue/src/services/mocks/index.ts:648`
 **Severity:** Low — мёртвый код, который читается как работающая маршрутизация.
 **Источник:** К2 (мок ↔ контракт ↔ код)
 
@@ -219,7 +219,7 @@
 Четыре ветки карточек проверяют внутри себя, не аудит ли это:
 
 ```
-frontend_vue/src/services/mocks/index.ts:644  /^\/api\/warehouse\/stock\/([^/]+)$/
+frontend_vue/src/services/mocks/index.ts:645  /^\/api\/warehouse\/stock\/([^/]+)$/
 :647    if (path.endsWith('/audit')) { … mockGetStockAudit … }
 :679  /^\/api\/warehouse\/batches\/([^/]+)$/     → :682
 :730  /^\/api\/warehouse\/offcuts\/([^/]+)$/     → :733
@@ -307,7 +307,7 @@ Save сервер вернул новый набор: `originalFiles.value = upd
 (`frontend_vue/src/composables/useWarehouseBatch.ts:305`).
 
 Метаданные для превращения id в файл у мока есть — `uploadedFiles`
-(`frontend_vue/src/services/mocks/index.ts:281`, заполнение `:1675`), и домен заказов ими
+(`frontend_vue/src/services/mocks/index.ts:282`, заполнение `:1688`), и домен заказов ими
 пользуется (`:1098`, `:1405`).
 
 ### Expected
@@ -719,9 +719,9 @@ export async function mockDeleteOffcut(id: string): Promise<void> {   // :1111
 
 ### Problem
 
-Клиент собирает параметр (`frontend_vue/src/services/warehouseService.ts:182-183` для движений,
+Клиент собирает параметр (`frontend_vue/src/services/warehouseService.ts:201-202` для движений,
 `:234-235` для дефицита), ветка мока его читает и передаёт
-(`frontend_vue/src/services/mocks/index.ts:765`, `:789`), сигнатура функции его объявляет
+(`frontend_vue/src/services/mocks/index.ts:766`, `:790`), сигнатура функции его объявляет
 (`frontend_vue/src/services/mocks/warehouse.ts:1226`, `:1682`) — и в теле фильтра по нему нет:
 
 ```
@@ -964,7 +964,7 @@ export async function mockExportWarehouseCsv(_tab: string): Promise<string> {
 ```
 
 Клиент при этом собирает запрос подробно и по-разному для каждой из пяти вкладок
-(`frontend_vue/src/services/warehouseService.ts:262-324`), включая `_locale`
+(`frontend_vue/src/services/warehouseService.ts:281-343`), включая `_locale`
 (`:267-268`), и сохраняет ответ файлом (`frontend_vue/src/views/admin/warehouse/WarehousePage.vue:327-332`).
 
 ### Expected
@@ -1042,7 +1042,7 @@ product_id: Mapped[uuid.UUID] = mapped_column(
 дельтой в единственный PATCH товара (`useProductCard.ts:233-256`) и ложится в стор товаров
 (`mocks/products.ts:14247`, запись — `:14286`). У склада порог — собственное поле строки остатка, засеянное отдельно
 (`frontend_vue/src/mocks/warehouse-stock.ts`, `grep -c minStock` → 72) и правимое собственным
-маршрутом `PATCH` остатка (`mocks/index.ts:1439` → `mocks/warehouse.ts:553-561`, `Object.assign(item, delta)`).
+маршрутом `PATCH` остатка (`mocks/index.ts:1452` → `mocks/warehouse.ts:553-561`, `Object.assign(item, delta)`).
 Комментарий типа обещает вывод из товара — «Minimum stock threshold (**from product**)»
 (`types/warehouse.ts:627-628`), но вывода нет: `grep -n minStock frontend_vue/src/services/mocks/warehouse.ts`
 даёт ровно две строки, `:474` и `:522`, и обе читают `row.minStock`, то есть собственную копию.

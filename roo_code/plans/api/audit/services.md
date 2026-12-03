@@ -13,7 +13,7 @@
 > `ApiResponse`, клиент снимает обёртку в `unwrap()`, мок конверта не строит вовсе, потому что
 > `getMock`/`postMock` вызываются вместо `fetch`. Для этого домена важна вторая половина: бэкенда
 > у него нет, поэтому **сегодня конверта нет ни на одном из пяти вызовов** — всё, что видит
-> клиент, приходит из мока голым значением (`frontend_vue/src/services/mocks/index.ts:464`,
+> клиент, приходит из мока голым значением (`frontend_vue/src/services/mocks/index.ts:465`,
 > `:469`, `:958`, `:1240`, `:1519`). Клиент к обёртке готов: `unwrap` принимает и её, и голое
 > тело (`frontend_vue/src/services/api.ts:128-141`).
 >
@@ -61,19 +61,19 @@
 ### DELETE /api/services/:id
 - Вызывающий: `src/services/servicesService.ts:76`
 - Бэкенд: **нет**
-- Мок: `mocks/index.ts:1512`
-- Форма запроса: тела нет и заголовков нет — `apiDelete(`/api/services/${id}`)`, `src/services/servicesService.ts:76` (второго аргумента `options` не передаётся, см. врезку «Заголовки»). Мок принимает любую непустую строку id: регулярка `/^\/api\/services\/([^/]+)$/` (`mocks/index.ts:1512`), проверки формата нет ни в клиенте, ни в моке. Бэкенд принял бы `uuid.UUID` (`backend/app/modules/services/shared/models.py:10` наследует `UUIDMixin`, `backend/app/core/base.py:34-39`), а мок раздаёт id вида `svc-001` (`mocks/services.ts:120`) — форматы id у фронта и у сервера разные, и это правило домену ещё не назначено.
-- Форма ответа: `Promise<void>` в подписи (`servicesService.ts:75`); мок возвращает `delay(undefined as T)` (`mocks/index.ts:1520`). Тела успеха нет — ни счёта, ни id удалённого.
-- Коды ошибок: один — `CATALOG_SERVICE_NOT_FOUND`, и бросает его **ветка мока, а не функция**: `mockDeleteService` возвращает `false` (`mocks/services.ts:170`), а `throw` стоит в `mocks/index.ts:1519`. Имя выбрано так, чтобы не быть подстрокой `ORDER_SERVICE_NOT_FOUND` — фронт сравнивает коды подстрокой, причина записана в `mocks/orders.ts:375-377`. Ни один код до человека не доходит: `useServices.deleteService` ловит любую ошибку и показывает один тост `services.toast_error_delete` (`frontend_vue/src/composables/useServices.ts:45-47`), кода в нём нет. Проверки «услуга используется в заказах» нет нигде: `mockDeleteService` (`mocks/services.ts:168-173`) смотрит только на существование.
+- Мок: `mocks/index.ts:1525`
+- Форма запроса: тела нет и заголовков нет — `apiDelete(`/api/services/${id}`)`, `src/services/servicesService.ts:76` (второго аргумента `options` не передаётся, см. врезку «Заголовки»). Мок принимает любую непустую строку id: регулярка `/^\/api\/services\/([^/]+)$/` (`mocks/index.ts:1525`), проверки формата нет ни в клиенте, ни в моке. Бэкенд принял бы `uuid.UUID` (`backend/app/modules/services/shared/models.py:10` наследует `UUIDMixin`, `backend/app/core/base.py:34-39`), а мок раздаёт id вида `svc-001` (`mocks/services.ts:120`) — форматы id у фронта и у сервера разные, и это правило домену ещё не назначено.
+- Форма ответа: `Promise<void>` в подписи (`servicesService.ts:75`); мок возвращает `delay(undefined as T)` (`mocks/index.ts:1533`). Тела успеха нет — ни счёта, ни id удалённого.
+- Коды ошибок: один — `CATALOG_SERVICE_NOT_FOUND`, и бросает его **ветка мока, а не функция**: `mockDeleteService` возвращает `false` (`mocks/services.ts:170`), а `throw` стоит в `mocks/index.ts:1532`. Имя выбрано так, чтобы не быть подстрокой `ORDER_SERVICE_NOT_FOUND` — фронт сравнивает коды подстрокой, причина записана в `mocks/orders.ts:375-377`. Ни один код до человека не доходит: `useServices.deleteService` ловит любую ошибку и показывает один тост `services.toast_error_delete` (`frontend_vue/src/composables/useServices.ts:45-47`), кода в нём нет. Проверки «услуга используется в заказах» нет нигде: `mockDeleteService` (`mocks/services.ts:168-173`) смотрит только на существование.
 - Save-режим: quick-action. `confirmDelete` открывает модалку подтверждения (`frontend_vue/src/views/admin/products/ServicesPage.vue:110-113`), `handleDelete` шлёт запрос сразу (`:115-120`), после успеха список перезапрашивается (`useServices.ts:44`).
-- Пробел контракта: старый раздел (`roo_code/roo-context/03-api-contract.md:1195-1199`) неверен в двух местах из трёх. Обещанного кода `SERVICE_NOT_FOUND` в коде нет — реальный `CATALOG_SERVICE_NOT_FOUND` (`mocks/services.ts:136`, `:151`, `mocks/index.ts:1519`), и это не опечатка, а осознанное имя (`mocks/orders.ts:375-377`). Обещанного 409 `SERVICE_IN_USE` нет **нигде**: `grep -rn "SERVICE_IN_USE" backend/app frontend_vue/src` → пусто, удаление используемой заказами услуги проходит. Не сказано и то, что заказ переживает удаление: строка заказа хранит снимок имени и себестоимости на момент добавления (`mocks/orders.ts:2440-2450`), поэтому старые документы не рушатся, а вот **добавить** удалённую услугу в заказ уже нельзя — `serviceEntry` бросает (`mocks/orders.ts:374-378`).
+- Пробел контракта: старый раздел (`roo_code/roo-context/03-api-contract.md:1195-1199`) неверен в двух местах из трёх. Обещанного кода `SERVICE_NOT_FOUND` в коде нет — реальный `CATALOG_SERVICE_NOT_FOUND` (`mocks/services.ts:136`, `:151`, `mocks/index.ts:1532`), и это не опечатка, а осознанное имя (`mocks/orders.ts:375-377`). Обещанного 409 `SERVICE_IN_USE` нет **нигде**: `grep -rn "SERVICE_IN_USE" backend/app frontend_vue/src` → пусто, удаление используемой заказами услуги проходит. Не сказано и то, что заказ переживает удаление: строка заказа хранит снимок имени и себестоимости на момент добавления (`mocks/orders.ts:2440-2450`), поэтому старые документы не рушатся, а вот **добавить** удалённую услугу в заказ уже нельзя — `serviceEntry` бросает (`mocks/orders.ts:374-378`).
 - Источник истины: мок + клиент (бэкенда нет — роутов у модуля ноль, `backend/app/main.py:87-95`).
 
 ### GET /api/services
 - Вызывающий: `src/services/servicesService.ts:23`
 - Бэкенд: **нет**
-- Мок: `mocks/index.ts:454`
-- Форма запроса: пять query-параметров, все пять шлются **всегда**, даже пустыми — `{ search, sortBy, sortDir, page, pageSize }`, собираются в `Record<string,string>` (`servicesService.ts:16-23`). `search` — подстрока, `sortBy` ∈ `'name' | 'costPrice' | 'sellingPrice' | 'createdAt'` (`frontend_vue/src/types/service.ts:38`), `sortDir` ∈ `'asc' | 'desc'` (`:39`), `page`/`pageSize` — числа строками (`servicesService.ts:20-21`). Мок читает те же пять и подставляет дефолты, если параметра нет: `search=''`, `sortBy='name'`, `sortDir='asc'`, `page=1`, `pageSize=25` (`mocks/index.ts:455-463`).
+- Мок: `mocks/index.ts:455`
+- Форма запроса: пять query-параметров, все пять шлются **всегда**, даже пустыми — `{ search, sortBy, sortDir, page, pageSize }`, собираются в `Record<string,string>` (`servicesService.ts:16-23`). `search` — подстрока, `sortBy` ∈ `'name' | 'costPrice' | 'sellingPrice' | 'createdAt'` (`frontend_vue/src/types/service.ts:38`), `sortDir` ∈ `'asc' | 'desc'` (`:39`), `page`/`pageSize` — числа строками (`servicesService.ts:20-21`). Мок читает те же пять и подставляет дефолты, если параметра нет: `search=''`, `sortBy='name'`, `sortDir='asc'`, `page=1`, `pageSize=25` (`mocks/index.ts:456-464`).
 - Форма ответа: `PaginatedResponse<Service>` — `{ items, total, page, pageSize, totalPages }` (`frontend_vue/src/types/api.ts:8-14`), элемент — `Service` целиком: `id`, `name: TranslatedString`, `costPrice`, `sellingPrice`, `currencyId`, `uomId`, `description?`, `createdAt`, `updatedAt` (`types/service.ts:19-31`). `ServiceListItem` — это псевдоним `Service`, помеченный `@deprecated` (`types/service.ts:33-34`), то есть отдельной облегчённой формы списка у домена нет: `toListItem` перечисляет ровно те же девять полей (`mocks/services.ts:26-38`). `total` — длина после фильтра, `totalPages` — `Math.ceil(total / pageSize)` (`mocks/services.ts:71-77`).
 - Коды ошибок: ни одного — в `mockGetServices` (`mocks/services.ts:42-78`) нет ни одного `throw`. Непонятный `sortBy` не ошибка, а «не сортировать»: три `else if` без ветки по умолчанию (`mocks/services.ts:63-66`) оставляют `cmp = 0`. `page` за концом списка — пустой `items`, не 404 (`:72-73`). Клиент кладёт текст ошибки в `error` и показывает его как есть (`useServices.ts:33-35`).
 - Save-режим: чтение. Два потребителя с разными привычками. Список страницы — `onMounted → load()` плюс watch на фильтры и на пару `page/pageSize` (`useServices.ts:53-69`), серверная пагинация по 25 (`:18`). Модалка добавления услуг в заказ — **тянет весь каталог одним запросом** `pageSize: 1000` и пагинирует его у себя (`frontend_vue/src/views/admin/orders/AddOrderServicesModal.vue:210-213`, локальный срез `:201-204`), запрос уходит при каждом открытии модалки (`:222-233`).
@@ -83,7 +83,7 @@
 ### GET /api/services/:id
 - Вызывающий: `src/services/servicesService.ts:27`
 - Бэкенд: **нет**
-- Мок: `mocks/index.ts:467`
+- Мок: `mocks/index.ts:468`
 - Форма запроса: ни query, ни тела, ни заголовков — `apiGet<Service>(`/api/services/${id}`)` (`servicesService.ts:27`); id берётся из маршрута `products/services/:id` (`frontend_vue/src/router/index.ts:247`).
 - Форма ответа: `Service` целиком, те же девять полей (`types/service.ts:19-31`); мок отдаёт `{ ...svc }` (`mocks/services.ts:137`) — поверхностную копию, то есть `name` и `description` уходят наружу **той же ссылкой**, что лежит в сторе. У соседнего домена то же место сделано иначе: `mocks/orders.ts:1377-1379` определяет `clone()` через `JSON.parse(JSON.stringify(...))` и отдаёт наружу его → находка 8.
 - Коды ошибок: один — `CATALOG_SERVICE_NOT_FOUND` (`mocks/services.ts:136`). До человека доходит не код, а факт ошибки: `useServiceCard.load` кладёт `e.message` в `error` (`frontend_vue/src/composables/useServiceCard.ts:57-59`), а страница на любую непустую `error` рисует «сущность не найдена» (`frontend_vue/src/views/admin/products/ServiceCardPage.vue:62-78`) — то есть сетевой сбой выглядит как удалённая услуга.
@@ -94,7 +94,7 @@
 ### PATCH /api/services/:id
 - Вызывающий: `src/services/servicesService.ts:72`
 - Бэкенд: **нет**
-- Мок: `mocks/index.ts:1240`
+- Мок: `mocks/index.ts:1253`
 - Форма запроса: merge-patch, только грязные поля — `{ name?: TranslatedString; costPrice?: number; sellingPrice?: number; currencyId?: string; uomId?: string; description?: TranslatedString }` (`servicesService.ts:60-72`). Подпись принимает `name`/`description` **строкой или `TranslatedString`** (`:54-57`) и нормализует их через `toPayloadValue` (`:43-50`): строка превращается в `TranslatedString` текущего языка, то есть **два других языка становятся пустыми** (`frontend_vue/src/types/i18n.ts:19-25`). Карточка сюда строку не отдаёт — она правит через `mergeLocaleValue` и хранит `TranslatedString` (`ServiceCardPage.vue:27-39`), — но подпись это разрешает. `null` не доходит до провода: `toPayloadValue` возвращает `undefined` (`servicesService.ts:47`), а `undefined` в тело не кладётся (`:62`, `:71`) → находка 6. `currencyId`/`uomId` проверяются на истинность, а не на `!== undefined` (`:65-66`), — пустая строка молча не отправится.
 - Форма ответа: `Service` целиком, обновлённый (`servicesService.ts:59`, мок `mocks/services.ts:165`). Мок правит запись **в сторе на месте** (`:153-161`) и возвращает поверхностную копию; `updatedAt` пересчитывается сервером (`:162`).
 - Коды ошибок: три. `CATALOG_SERVICE_NOT_FOUND` (`mocks/services.ts:153`), `SERVICE_CURRENCY_NOT_FOUND` и `SERVICE_UOM_NOT_FOUND` (`:88`, `:91`) — последние два бросаются при правке валюты или единицы, причём проверяется **итоговая пара**, а не присланное поле: `assertKnownPricing(data.currencyId ?? svc.currencyId, data.uomId ?? svc.uomId)` (`:157`). Ни один код не подстрока другого. Все три проверены спекой (`frontend_vue/src/domain/servicePricing.spec.ts:94-108`). До человека ни один не доходит: `useServiceCard.save` ловит всё и показывает `services.toast_error_save` (`useServiceCard.ts:86-88`).
@@ -105,7 +105,7 @@
 ### POST /api/services
 - Вызывающий: `src/services/servicesService.ts:40`
 - Бэкенд: **нет**
-- Мок: `mocks/index.ts:957`
+- Мок: `mocks/index.ts:970`
 - Форма запроса: шесть полей, `name` и `description` — уже `TranslatedString`, собранные клиентом из строки формы по текущему языку (`servicesService.ts:31-39`, `types/i18n.ts:19-25`). То есть услуга рождается переведённой **на один язык**, два других пусты. `description` не передаётся вовсе, если его нет (`servicesService.ts:37-38`). Обязательность: тип требует `name`, `costPrice`, `sellingPrice`, `currencyId`, `uomId` (`types/service.ts:42-49`), но **на проводе обязательным не проверяется ничто**: мок не смотрит на `name` вовсе (`mocks/services.ts:97-132`), единственная проверка — `if (!createForm.name.trim()) return` в форме (`ServicesPage.vue:83`). Отрицательную цену не отвергает никто.
 - Форма ответа: `Service` целиком с серверными `id`, `createdAt`, `updatedAt` (`mocks/services.ts:119-129`).
 - Коды ошибок: два — `SERVICE_CURRENCY_NOT_FOUND` и `SERVICE_UOM_NOT_FOUND` (`mocks/services.ts:90`, `:91`, вызов `:115`). Обещанного старым контрактом `VALIDATION_ERROR` на отсутствующее `name` мок не бросает. До человека ни один код не доходит: `handleCreate` ловит всё и показывает `services.toast_error` (`ServicesPage.vue:105-107`).
@@ -170,7 +170,7 @@
    (`frontend_vue/src/services/mocks/orders.ts:375-377`).
 9. **Удаление несуществующей услуги — отказ, а не молчаливый успех.** Проверка `if (!deleted)`
    не срабатывала никогда, пока перед `mockDeleteService` не появился `await`: промис всегда
-   истинен (`frontend_vue/src/services/mocks/index.ts:1515-1520`). Правило домена: DELETE
+   истинен (`frontend_vue/src/services/mocks/index.ts:1528-1533`). Правило домена: DELETE
    идемпотентным **не** является.
 10. **Демо-каталог держится тех же правил, что приложение.** Все пять сеяных услуг ссылаются на
     существующие валюту и единицу, и ни у одной не осталось сваренной строки — это не

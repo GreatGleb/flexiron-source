@@ -11,7 +11,7 @@
 > **Конверт.** Бэкенд оборачивает всё в `ApiResponse` — `{success, data, message, code}`,
 > `backend/app/core/schemas.py:29-35`; клиент снимает конверт в `unwrap()`,
 > `frontend_vue/src/services/api.ts:128-137`, и отдаёт наружу `json.data` (`:137`). Мок конверта
-> не строит вовсе — возвращает голое значение через `delay(...)` (например `mocks/index.ts:381`),
+> не строит вовсе — возвращает голое значение через `delay(...)` (например `mocks/index.ts:382`),
 > потому что `getMock`/`postMock` вызываются вместо `fetch`, минуя `unwrap` (`api.ts:149-151`).
 >
 > **Заголовки.** Все 31 вызова идут с `Authorization: Bearer <token>` из `authHeaders()` —
@@ -51,9 +51,9 @@
 ### DELETE /api/settings/conversions/:id
 - Вызывающий: `src/services/settingsService.ts:101`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:413`
-- Мок: `mocks/index.ts:1643`
-- Форма запроса: тела нет — `apiDelete(\`/api/settings/conversions/${id}\`, { headers: authHeaders() })`, `src/services/settingsService.ts:101`. Бэкенд принимает `conv_id: uuid.UUID` из пути (`crud/action.py:415`) — нечисловой/не-UUID идентификатор отвергается самим FastAPI как 422 Pydantic, а мок принимает любую строку (`mocks/index.ts:1644`).
-- Форма ответа: `Promise<void>` в подписи (`settingsService.ts:100`). Бэкенд отдаёт `ApiResponse(success=True, message="Conversion deleted")` без `data` (`crud/action.py:420`) — то есть после `unwrap` клиент получает `undefined`. Мок возвращает `delay(undefined as T)` (`mocks/index.ts:1647`).
+- Мок: `mocks/index.ts:1656`
+- Форма запроса: тела нет — `apiDelete(\`/api/settings/conversions/${id}\`, { headers: authHeaders() })`, `src/services/settingsService.ts:101`. Бэкенд принимает `conv_id: uuid.UUID` из пути (`crud/action.py:415`) — нечисловой/не-UUID идентификатор отвергается самим FastAPI как 422 Pydantic, а мок принимает любую строку (`mocks/index.ts:1657`).
+- Форма ответа: `Promise<void>` в подписи (`settingsService.ts:100`). Бэкенд отдаёт `ApiResponse(success=True, message="Conversion deleted")` без `data` (`crud/action.py:420`) — то есть после `unwrap` клиент получает `undefined`. Мок возвращает `delay(undefined as T)` (`mocks/index.ts:1660`).
 - Коды ошибок: бэкенд — `NOT_FOUND` из `remove_conversion_item` (`crud/domain.py:447`), но **обработчика у него в роуте нет**: `crud/action.py:413-420` не ловит `NotFoundError`, в отличие от соседних DELETE валют (`:275-279`) и UOM (`:343-347`) → находка 4. Мок — `CONVERSION_NOT_FOUND` (`mocks/settings.ts:647`). До человека ни один код не доходит: клиент показывает общую ошибку сохранения `e.message` (`src/composables/useSettings.ts:529`).
 - Save-режим: clean-slate. Удаление правки в стор — `_removeConversion` (`useSettings.ts:591-596`), кнопка `removeConversion` в таблице (`src/views/admin/settings/UnitsSettings.vue:14`); запрос уходит только по Save, из ветки diff-а коллекции (`useSettings.ts:464-466`).
 - Пробел контракта: старый раздел (`roo_code/roo-context/03-api-contract.md:2489-2494`) не называет ни одного кода ошибки и не говорит, что удаление правила ничего не проверяет: ни мок, ни бэкенд не смотрят, пользуется ли кто-то этим правилом (`crud/domain.py:444-448` — только проверка существования). Не сказано и что 404 на этом пути не оформлен (находка 4).
@@ -62,9 +62,9 @@
 ### DELETE /api/settings/currencies/:id
 - Вызывающий: `src/services/settingsService.ts:65`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:266`
-- Мок: `mocks/index.ts:1634`
+- Мок: `mocks/index.ts:1647`
 - Форма запроса: тела нет — `apiDelete(\`/api/settings/currencies/${id}\`, …)`, `settingsService.ts:65`. Бэкенд: `currency_id: uuid.UUID` из пути (`crud/action.py:268`), токена **не требует** (`:266-270`, см. находку 3).
-- Форма ответа: `Promise<void>` (`settingsService.ts:64`); бэкенд — `ApiResponse(success=True, message="Currency deleted")` (`crud/action.py:274`); мок — `delay(undefined as T)` (`mocks/index.ts:1636`).
+- Форма ответа: `Promise<void>` (`settingsService.ts:64`); бэкенд — `ApiResponse(success=True, message="Currency deleted")` (`crud/action.py:274`); мок — `delay(undefined as T)` (`mocks/index.ts:1649`).
 - Коды ошибок: бэкенд — `NOT_FOUND` (404, `crud/action.py:275-279`, источник `crud/domain.py:254`) и `CONFLICT` (409, `:280-284`, источник `crud/domain.py:260` — «валюта используется N товарами», счёт через `products.internal_api.interface.count_products_by_currency`, `crud/domain.py:265-266`). Мок — `CURRENCY_NOT_FOUND` (`mocks/settings.ts:557`), проверки использования у него нет вовсе. **Ни бэкенд, ни мок не запрещают удалить валюту по умолчанию** — ни ту, у которой `is_default`, ни ту, чей код записан в `global_constants.default_currency`: в `remove_currency_item` (`crud/domain.py:259-270`) такой проверки нет → находка 5. Ни один код не подстрока другого.
 - Save-режим: clean-slate. `_removeCurrency` правит стор (`useSettings.ts:567-572`), запрос уходит по Save (`useSettings.ts:407-409`). В UI кнопка удаления заблокирована у валюты по умолчанию (`src/views/admin/settings/FinanceSettings.vue:158-161`) — то есть правило существует **только как атрибут `disabled`**.
 - Пробел контракта: старый раздел (`03-api-contract.md:2369-2375`) обещает «422 если попытка удалить валюту, установленную как `defaultCurrency` в константах» — такой проверки нет ни на бэкенде, ни в моке (находка 5); и не упоминает реально существующий 409 по товарам (`crud/domain.py:256-260`).
@@ -73,9 +73,9 @@
 ### DELETE /api/settings/order-statuses/:id
 - Вызывающий: `src/services/settingsService.ts:136`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:482`
-- Мок: `mocks/index.ts:1649`
+- Мок: `mocks/index.ts:1662`
 - Форма запроса: тела нет (`settingsService.ts:136`); бэкенд — `status_id: uuid.UUID` из пути (`crud/action.py:484`), без токена (находка 3).
-- Форма ответа: `Promise<void>` (`settingsService.ts:135`); бэкенд — `ApiResponse(success=True, message="Order status deleted")` (`crud/action.py:490`); мок — `delay(undefined as T)` (`mocks/index.ts:1651`).
+- Форма ответа: `Promise<void>` (`settingsService.ts:135`); бэкенд — `ApiResponse(success=True, message="Order status deleted")` (`crud/action.py:490`); мок — `delay(undefined as T)` (`mocks/index.ts:1664`).
 - Коды ошибок: бэкенд — `NOT_FOUND` (404, `crud/action.py:491-495`) и `FORBIDDEN` (403 на системный статус, `:496-500`, источник `crud/domain.py:554`). Мок — только `ORDER_STATUS_NOT_FOUND` (`mocks/settings.ts:699`); **системность мок не проверяет вовсе**, хотя все 15 сидовых статусов помечены `system: true` (`mocks/settings.ts:214-349`), то есть под моками удаляется то, что сервер запретит → расхождение мок↔бэкенд, находка 6. Проверки «статус используется в заказах» нет нигде: она оставлена комментарием-TODO (`crud/domain.py:556-557`).
 - Save-режим: clean-slate. `_removeOrderStatus` (`useSettings.ts:609-614`), запрос по Save (`useSettings.ts:510-512`). Важно: при удалении Save дополнительно шлёт `PUT …/reorder` (`useSettings.ts:489-493`), то есть два запроса без общей транзакции.
 - Пробел контракта: старый раздел (`03-api-contract.md:2573-2579`) обещает 403 на системный (есть) и 409 на использование в заказах (**нет нигде**, `crud/domain.py:556-557`). Не сказано, кто ставит `system: true` — на бэкенде его не ставит никто (`crud/domain.py:491` жёстко пишет `False` при создании, а сидов системных статусов в миграциях нет), см. «Значения по умолчанию».
@@ -84,9 +84,9 @@
 ### DELETE /api/settings/uoms/:id
 - Вызывающий: `src/services/settingsService.ts:83`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:334`
-- Мок: `mocks/index.ts:1639`
+- Мок: `mocks/index.ts:1652`
 - Форма запроса: тела нет (`settingsService.ts:83`); бэкенд — `uom_id: uuid.UUID` (`crud/action.py:336`), без токена (находка 3).
-- Форма ответа: `Promise<void>` (`settingsService.ts:82`); бэкенд — `ApiResponse(success=True, message="UOM deleted")` (`crud/action.py:342`); мок — `delay(undefined as T)` (`mocks/index.ts:1641`).
+- Форма ответа: `Promise<void>` (`settingsService.ts:82`); бэкенд — `ApiResponse(success=True, message="UOM deleted")` (`crud/action.py:342`); мок — `delay(undefined as T)` (`mocks/index.ts:1654`).
 - Коды ошибок: бэкенд — `NOT_FOUND` (`crud/action.py:343-347`) и `CONFLICT` при использовании в товарах (`:348-352`, источник `crud/domain.py:336`, счёт `count_products_by_uom`, `:339-340`). Мок — `UOM_NOT_FOUND` (`mocks/settings.ts:599`). **Правила пересчёта при этом не проверяет никто**, и схема удаляет их молча: `uom_conversions.from_uom_id`/`to_uom_id` объявлены `ondelete="CASCADE"` (`backend/app/modules/settings/shared/models.py:119`, `:122`) → находка 7.
 - Save-режим: clean-slate. `_removeUom` (`useSettings.ts:579-584`), запрос по Save (`useSettings.ts:436-438`), кнопка — `src/views/admin/settings/UnitsSettings.vue:79`.
 - Пробел контракта: старый раздел (`03-api-contract.md:2434-2440`) обещает «409 если UOM используется в товарах, правилах пересчёта или заказах» — из трёх реализован только первый пункт (`crud/domain.py:332-336`); по правилам пересчёта поведение противоположно обещанному (каскадное удаление, находка 7), а заказов на бэкенде нет вовсе.
@@ -95,9 +95,9 @@
 ### DELETE /api/settings/warehouse-map
 - Вызывающий: `src/services/settingsService.ts:156`
 - Бэкенд: **нет**
-- Мок: `mocks/index.ts:1654`
+- Мок: `mocks/index.ts:1667`
 - Форма запроса: тела нет, единичный ресурс без id — `apiDelete('/api/settings/warehouse-map', { headers: authHeaders() })`, `settingsService.ts:156`.
-- Форма ответа: `Promise<void>` (`settingsService.ts:155`); мок — `delay(undefined as T)` (`mocks/index.ts:1656`), сам сброс — `mockDeleteWarehouseMap` (`mocks/settings.ts:781-783`), который кладёт `settingsStore.warehouseMap = null`.
+- Форма ответа: `Promise<void>` (`settingsService.ts:155`); мок — `delay(undefined as T)` (`mocks/index.ts:1669`), сам сброс — `mockDeleteWarehouseMap` (`mocks/settings.ts:781-783`), который кладёт `settingsStore.warehouseMap = null`.
 - Коды ошибок: ни одного — в `mockDeleteWarehouseMap` (`mocks/settings.ts:781-783`) нет ни одного `throw`; удаление несуществующей карты — успех. Клиент код и не читает: ловит любую ошибку и показывает один тост `warehouse.map_toast_error_delete` (`src/composables/useWarehouseMap.ts:76-78`).
 - Save-режим: quick-action. `remove()` уходит на сервер сразу после подтверждения (`src/composables/useWarehouseMap.ts:69-82`), Save bar настроек не участвует — карта не входит в набор `fetchAllSections` (`useSettings.ts:224-244`, девять запросов, карты среди них нет).
 - Пробел контракта: старый раздел (`03-api-contract.md:2819-2826`) описывает поведение верно, но не говорит: (а) что удаление идемпотентно (повтор на пустой карте — тоже успех, `mocks/settings.ts:781-783`); (б) что сам файл при этом никуда не девается — `POST /api/uploads` его уже сохранил, и обязанности удалить бинарник контракт не назначает никому.
@@ -106,7 +106,7 @@
 ### GET /api/settings/company
 - Вызывающий: `src/services/settingsService.ts:27`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:146`
-- Мок: `mocks/index.ts:381`
+- Мок: `mocks/index.ts:382`
 - Форма запроса: ни query, ни тела — `apiGet('/api/settings/company', undefined, { headers: authHeaders() })`, `settingsService.ts:27`.
 - Форма ответа: `CompanyInfo` — `name`, `legalAddress`, `vatCode`, `bankName`, `bankAccount`, `logoUrl?` (`src/types/settings.ts:4-11`). Бэкенд отдаёт ровно эти шесть ключей в camelCase (`crud/schemas.py:15-25`, алиасы `:19-23`, сериализация `by_alias=True` — `crud/action.py:156`); все пять строковых полей на выходе непусты, `None` из БД заменяется на `""` (`crud/domain.py:79-86`), `logoUrl` — `str | None` (`crud/schemas.py:23`).
 - Коды ошибок: `UNAUTHORIZED` (401) при отсутствии/порче токена (`crud/action.py:108,115,127`) и `NOT_FOUND` (404), если у пользователя нет арендатора (`:135-138`). Специфичного кода нет ни одного; мок не бросает ничего (`mocks/settings.ts:455-457`). Обещанного старым контрактом `COMPANY_NOT_FOUND` в коде нет нигде (`grep -rn COMPANY_NOT_FOUND backend/app frontend_vue/src` → пусто).
@@ -117,7 +117,7 @@
 ### GET /api/settings/constants
 - Вызывающий: `src/services/settingsService.ts:43`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:179`
-- Мок: `mocks/index.ts:382`
+- Мок: `mocks/index.ts:383`
 - Форма запроса: ни query, ни тела (`settingsService.ts:43`).
 - Форма ответа: `GlobalConstants` — `vatRate`, `defaultMargin`, `defaultCurrency`, `defaultDiscountPercent` (`src/types/settings.ts:25-42`); бэкенд — те же четыре ключа camelCase (`crud/schemas.py:43-51`), числа приводятся из `Numeric` во `float` (`crud/domain.py:134-139`). `defaultCurrency` — **код** валюты (`String(10)`, `backend/app/modules/settings/shared/models.py:52-54`), а не её `id`.
 - Коды ошибок: те же общие `UNAUTHORIZED`/`NOT_FOUND` (`crud/action.py:108,115,127`, `:135-138`); своих нет, мок не бросает ничего (`mocks/settings.ts:471-473`).
@@ -128,7 +128,7 @@
 ### GET /api/settings/conversions
 - Вызывающий: `src/services/settingsService.ts:89`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:359`
-- Мок: `mocks/index.ts:386`
+- Мок: `mocks/index.ts:387`
 - Форма запроса: ни query, ни тела, пагинации нет (`settingsService.ts:89`).
 - Форма ответа: `UomConversion[]` — `{ id, fromUomId, toUomId, type, factor?, formulaType? }` (`src/types/settings.ts:101-108`); бэкенд — те же ключи (`crud/schemas.py:147-157`), сборка `crud/domain.py:347-357`. Порядок не задан: `get_conversions` идёт без `order_by` (`crud/repository.py:212-216`). Список кладётся в поле конверта, объявленное как `dict | None` (`crud/action.py:369` против `backend/app/core/schemas.py:33`) — находка 21. **`factor` теряется, если он равен нулю:** `float(c.factor) if c.factor else None` (`crud/domain.py:353`) — ноль ложен в Python.
 - Коды ошибок: общие `UNAUTHORIZED`/`NOT_FOUND`; своих нет, мок не бросает ничего (`mocks/settings.ts:605-607`).
@@ -139,7 +139,7 @@
 ### GET /api/settings/currencies
 - Вызывающий: `src/services/settingsService.ts:53`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:212`
-- Мок: `mocks/index.ts:384`
+- Мок: `mocks/index.ts:385`
 - Форма запроса: ни query, ни тела, пагинации нет (`settingsService.ts:53`).
 - Форма ответа: во фронте `Currency[]` — `{ id, code, name: TranslatedString, isDefault, updatedAt? }` (`src/types/settings.ts:45-51`). **Бэкенд отдаёт на одно поле больше** — `exchangeRate` (`crud/schemas.py:73`, заполнение `crud/domain.py:185`), которого в типе фронта нет; во фронте курса нет нигде, валюты сосуществуют без пересчёта. Порядок выдачи не задан (`crud/repository.py:85-89` — без `order_by`). Список кладётся в поле конверта, объявленное как `dict | None` (`crud/action.py:222` против `backend/app/core/schemas.py:33`) — находка 21.
 - Коды ошибок: общие `UNAUTHORIZED`/`NOT_FOUND`; своих нет, мок не бросает ничего (`mocks/settings.ts:498-500`).
@@ -150,7 +150,7 @@
 ### GET /api/settings/mail
 - Вызывающий: `src/services/settingsService.ts:166`
 - Бэкенд: **нет**
-- Мок: `mocks/index.ts:389`
+- Мок: `mocks/index.ts:390`
 - Форма запроса: ни query, ни тела (`settingsService.ts:166`).
 - Форма ответа: `MailServerSettings` — `host`, `port`, `encryption`, `username`, `passwordSet`, `fromEmail`, `fromName` (`src/types/settings.ts:163-175`). Пароля нет и быть не может: поля для него нет в типе (`:146-147`), мок собирает ответ из `mailStore` плюс вычисляемый `passwordSet` (`mocks/settings.ts:710-712`). Доказано спекой на обоих путях чтения — `mocks/mail-settings.spec.ts:25-33`.
 - Коды ошибок: ни одного — в `mockGetMail` (`mocks/settings.ts:748`) нет `throw`.
@@ -161,7 +161,7 @@
 ### GET /api/settings/order-permissions
 - Вызывающий: `src/services/settingsService.ts:37`
 - Бэкенд: **нет**
-- Мок: `mocks/index.ts:383`
+- Мок: `mocks/index.ts:384`
 - Форма запроса: ни query, ни тела (`settingsService.ts:37-39`).
 - Форма ответа: `OrderPermissions` — три массива имён ролей: `seeCost`, `manualCost`, `correction` (`src/types/settings.ts:247-254`); мок отдаёт копию среза настроек (`mocks/settings.ts:482-484`), сид — `['owner','admin','accounting']` / `['owner','admin']` / `['owner','admin']` (`mocks/settings.ts:66-70`).
 - Коды ошибок: ни одного — `mockGetOrderPermissions` (`mocks/settings.ts:498`) не бросает.
@@ -172,7 +172,7 @@
 ### GET /api/settings/order-statuses
 - Вызывающий: `src/services/settingsService.ts:107`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:427`
-- Мок: `mocks/index.ts:387`
+- Мок: `mocks/index.ts:388`
 - Форма запроса: ни query, ни тела, пагинации нет (`settingsService.ts:107-109`).
 - Форма ответа: `OrderStatusSetting[]` — `{ id, name: TranslatedString, color, order, system?, reserveOnTransition?, writeOffOnTransition? }` (`src/types/settings.ts:111-121`); бэкенд отдаёт те же семь ключей (`crud/schemas.py:186-197`), причём `order` на проводе — это колонка `sort_order` (`crud/domain.py:475`), а `system` — `is_system` (`:454`). **Порядок задан**: сортировка по `sort_order` в репозитории (`crud/repository.py:266-286`). Список кладётся в поле конверта, объявленное как `dict | None` (`crud/action.py:437` против `backend/app/core/schemas.py:33`) — находка 21.
 - Коды ошибок: общие `UNAUTHORIZED`/`NOT_FOUND`; своих нет, мок не бросает ничего (`mocks/settings.ts:653-655`).
@@ -183,7 +183,7 @@
 ### GET /api/settings/profile
 - Вызывающий: `src/services/settingsService.ts:185`
 - Бэкенд: `backend/app/modules/settings/features/profile/action.py:75`
-- Мок: `mocks/index.ts:388`
+- Мок: `mocks/index.ts:389`
 - Форма запроса: ни query, ни тела (`settingsService.ts:185`).
 - Форма ответа: `UserProfile` — `firstName`, `lastName`, `email`, `phone`, `role`, `secretLink?` (`src/types/settings.ts:228-235`); бэкенд отдаёт те же шесть ключей в camelCase (`profile/schemas.py:10-24`), `phone` из `None` превращается в `""` (`profile/domain.py:56`). `secretLink` — **не хранимое поле, а собранный URL**: `{frontend_url}/auth/link?token={secret_link_token}`, причём токен при отсутствии генерируется прямо в GET и записывается в БД (`profile/domain.py:21-38`, генерация `:32`, запись `:33`).
 - Коды ошибок: `UNAUTHORIZED` (`profile/action.py:51,58,70`) и `NOT_FOUND` (404, `:91-95`, источник `profile/domain.py:48`). Мок не бросает ничего (`mocks/settings.ts:749-751`).
@@ -194,7 +194,7 @@
 ### GET /api/settings/uoms
 - Вызывающий: `src/services/settingsService.ts:71`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:291`
-- Мок: `mocks/index.ts:385`
+- Мок: `mocks/index.ts:386`
 - Форма запроса: ни query, ни тела, пагинации нет (`settingsService.ts:71`).
 - Форма ответа: `Uom[]` — `{ id, code: TranslatedString, name: TranslatedString, category }` (`src/types/settings.ts:93-98`); бэкенд — те же четыре ключа (`crud/schemas.py:114-122`), где `code` собирается из колонки `code_translations`, а `name` — из `name_translations` (`crud/domain.py:278-283`). Порядок не задан (`crud/repository.py:155-159` — без `order_by`). Список кладётся в поле конверта, объявленное как `dict | None` (`crud/action.py:301` против `backend/app/core/schemas.py:33`) — находка 21.
 - Коды ошибок: общие `UNAUTHORIZED`/`NOT_FOUND`; своих нет, мок не бросает ничего (`mocks/settings.ts:563-565`).
@@ -205,7 +205,7 @@
 ### GET /api/settings/warehouse-map
 - Вызывающий: `src/services/settingsService.ts:146`
 - Бэкенд: **нет**
-- Мок: `mocks/index.ts:390`
+- Мок: `mocks/index.ts:391`
 - Форма запроса: ни query, ни тела (`settingsService.ts:146-148`).
 - Форма ответа: `WarehouseMapFile | null` — `{ fileId, name, mime, size, url, uploadedAt }` или `null`, если карту не загружали (`src/types/settings.ts:134-142`, подпись `settingsService.ts:145`); мок отдаёт копию или `null` (`mocks/settings.ts:769-771`), сид — `null` (`mocks/settings.ts:189`). Поля повторяют ответ `POST /api/uploads` (`UploadedFile`, комментарий `src/types/settings.ts:131-132`).
 - Коды ошибок: ни одного — `mockGetWarehouseMap` (`mocks/settings.ts:769-771`) не бросает. Клиент кладёт любую ошибку в `error.value` текстом (`src/composables/useWarehouseMap.ts:30-32`).
@@ -216,7 +216,7 @@
 ### PATCH /api/settings/company
 - Вызывающий: `src/services/settingsService.ts:31`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:160`
-- Мок: `mocks/index.ts:1341`
+- Мок: `mocks/index.ts:1354`
 - Форма запроса: по подписи — `Partial<CompanyInfo>` (`settingsService.ts:30`), по факту вызова — **вся секция целиком**: `saveCompany({ ...settings.company })` (`useSettings.ts:355`). Бэкенд принимает `CompanyPatchInput` — шесть необязательных полей с camelCase-алиасами (`crud/schemas.py:28-38`); `None` означает «не менять» (`crud/domain.py:105-108`), то есть **обнулить поле в `null` через этот эндпоинт нельзя**, пустая строка при этом проходит.
 - Форма ответа: `CompanyInfo` целиком после merge (`settingsService.ts:30`; бэкенд — `crud/action.py:168-172`; мок — `mockPatchCompany` возвращает копию секции, `mocks/settings.ts:464-467`).
 - Коды ошибок: `UNAUTHORIZED`/`NOT_FOUND` общие; своих нет. Мок не бросает ничего (`mocks/settings.ts:464-467`). Валидации полей нет ни на одной стороне: ни ИНН/НДС, ни IBAN не проверяются (`crud/domain.py:96-114` — только перекладывание значений).
@@ -227,7 +227,7 @@
 ### PATCH /api/settings/constants
 - Вызывающий: `src/services/settingsService.ts:47`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:193`
-- Мок: `mocks/index.ts:1345`
+- Мок: `mocks/index.ts:1358`
 - Форма запроса: по подписи `Partial<GlobalConstants>` (`settingsService.ts:46`), по факту — секция целиком: `saveConstants({ ...settings.constants })` (`useSettings.ts:361`). Бэкенд — `ConstantsPatchInput`, четыре необязательных поля с camelCase-алиасами (`crud/schemas.py:54-62`), `None` = «не менять» (`crud/domain.py:156-159`).
 - Форма ответа: `GlobalConstants` целиком после merge (`settingsService.ts:46`; бэкенд — `crud/action.py:201-205`; мок — `mocks/settings.ts:491-494`).
 - Коды ошибок: общие; своих нет. **Ни одна из четырёх величин не проверяется**: `vatRate` и проценты могут быть отрицательными или больше 100 (`crud/domain.py:149-159` — только перекладывание), `defaultCurrency` не сверяется со списком валют арендатора (в `patch_global_constants` нет ни одного обращения к валютам, `crud/domain.py:142-172`) → находка 9.
@@ -238,9 +238,9 @@
 ### PATCH /api/settings/conversions/:id
 - Вызывающий: `src/services/settingsService.ts:97`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:399`
-- Мок: `mocks/index.ts:1366`
+- Мок: `mocks/index.ts:1379`
 - Форма запроса: `Partial<UomConversion>` (`settingsService.ts:96`), собирается пофайловым diff-ом `findUpdated` — только изменившиеся ключи (`useSettings.ts:183-205`, вызов `:438`). Бэкенд — `ConversionPatchInput`: пять необязательных полей (`crud/schemas.py:172-181`); `None` = «не менять», поэтому **сбросить `factor` или `formulaType` в `null` невозможно** (`crud/domain.py:435-438`) — правило, переключённое со `static` на `dynamic`, сохранит старый `factor` → находка 10.
-- Форма ответа: `Promise<void>` (`settingsService.ts:96`), но бэкенд отдаёт полный `ConversionResponse` (`crud/action.py:406-410`), а мок — `undefined` (`mocks/index.ts:1371`). Клиент ответ не читает.
+- Форма ответа: `Promise<void>` (`settingsService.ts:96`), но бэкенд отдаёт полный `ConversionResponse` (`crud/action.py:406-410`), а мок — `undefined` (`mocks/index.ts:1384`). Клиент ответ не читает.
 - Коды ошибок: бэкенд — `NOT_FOUND` из `update_conversion_item` (`crud/domain.py:426`, `:408`), но **обработчика в роуте нет** (`crud/action.py:399-410`), как и у DELETE конверсий (находка 4). Мок — `CONVERSION_NOT_FOUND` (`mocks/settings.ts:641`). Проверки `fromUomId != toUomId` и дубля пары на PATCH **нет**, хотя на POST она есть (`crud/domain.py:372-379`) → находка 11.
 - Save-режим: clean-slate. Инлайновая правка `factor` в таблице (`src/views/admin/settings/UnitsSettings.vue:43`) идёт в стор через `updateConversion` (`useSettings.ts:597-602`), запрос уходит по Save (`useSettings.ts:467-469`).
 - Пробел контракта: старый раздел (`03-api-contract.md:2476-2487`) перечисляет только `factor`/`type`/`formulaType`, тогда как схема принимает ещё и `fromUomId`/`toUomId` (`crud/schemas.py:175-176`), то есть правило можно перевесить на другую пару единиц без всякой проверки (находка 11). Про невозможность обнулить `factor` (находка 10) не сказано ничего.
@@ -249,9 +249,9 @@
 ### PATCH /api/settings/currencies/:id
 - Вызывающий: `src/services/settingsService.ts:61`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:252`
-- Мок: `mocks/index.ts:1358`
+- Мок: `mocks/index.ts:1371`
 - Форма запроса: `Partial<Currency>` (`settingsService.ts:60`), дельта от `findUpdated` (`useSettings.ts:386`). Бэкенд — `CurrencyPatchInput`: `code`, `name`, `exchangeRate`, `isDefault`, все необязательные (`crud/schemas.py:91-99`). Токена роут **не требует** (`crud/action.py:252-257`, находка 3).
-- Форма ответа: `Promise<void>` (`settingsService.ts:60`); бэкенд отдаёт полный `CurrencyResponse` (`crud/action.py:259-263`), мок — `undefined` (`mocks/index.ts:1363`).
+- Форма ответа: `Promise<void>` (`settingsService.ts:60`); бэкенд отдаёт полный `CurrencyResponse` (`crud/action.py:259-263`), мок — `undefined` (`mocks/index.ts:1376`).
 - Коды ошибок: бэкенд — `NOT_FOUND` из `update_currency_item` (`crud/domain.py:228`, `:235`), обработчика в роуте нет (`crud/action.py:252-263`) → тот же класс, что находка 4. Мок — `CURRENCY_NOT_FOUND` (`mocks/settings.ts:513`). Проверки уникальности `code` на PATCH нет (на POST есть — `crud/domain.py:202-204`), при том что в БД стоит `UniqueConstraint("tenant_id","code")` (`models.py:100-102`) → нарушение вылезет как необработанная ошибка драйвера, а не как `CONFLICT` → находка 12.
 - Save-режим: clean-slate. Единственный путь правки — переключение валюты по умолчанию (`src/views/admin/settings/FinanceSettings.vue:149` → `SettingsLayout.vue:430-446`), которое ставит `isDefault` **всем** валютам локально (`SettingsLayout.vue:439-441`) и потому порождает столько PATCH, сколько валют изменилось (`useSettings.ts:410-412`).
 - Пробел контракта: старый раздел (`03-api-contract.md:2356-2367`) описывает тело как `{ exchangeRate?, isDefault? }` и говорит, что «другие автоматически сбрасываются на клиенте». Именно так и происходит — и это единственное место, где хранится инвариант «валюта по умолчанию ровно одна»: сервер его не держит (`crud/domain.py:223-256` — ни одного обращения к другим валютам) → находка 13.
@@ -260,7 +260,7 @@
 ### PATCH /api/settings/mail
 - Вызывающий: `src/services/settingsService.ts:170`
 - Бэкенд: **нет**
-- Мок: `mocks/index.ts:1353`
+- Мок: `mocks/index.ts:1366`
 - Форма запроса: `MailServerPayload` — `Partial<Omit<MailServerSettings,'passwordSet'>> & { password?: string }` (`src/types/settings.ts:202-205`). По факту клиент шлёт секцию целиком плюс пароль, если его ввели: `const { passwordSet: _passwordSet, ...editable } = settings.mail` и `payload.password = mailPassword.value` только при непустом значении (`useSettings.ts:370-381`).
 - Форма ответа: `MailServerSettings` целиком после merge, снова без пароля (`settingsService.ts:169`; мок — `mockPatchMail` возвращает `mockGetMail()`, `mocks/settings.ts:719-724`). Ответ кладётся прямо в стор (`useSettings.ts:375-377`).
 - Коды ошибок: ни одного — в `mockPatchMail` (`mocks/settings.ts:757`) нет `throw`. Валидации `host`/`fromEmail`/`port` нет ни на одной стороне.
@@ -271,9 +271,9 @@
 ### PATCH /api/settings/order-statuses/:id
 - Вызывающий: `src/services/settingsService.ts:124`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:468`
-- Мок: `mocks/index.ts:1380`
+- Мок: `mocks/index.ts:1393`
 - Форма запроса: `Partial<OrderStatusSetting>` (`settingsService.ts:120-123`), дельта от `findUpdated` (`useSettings.ts:476`). Бэкенд — `OrderStatusPatchInput`: `name`, `color`, `order`, `reserveOnTransition`, `writeOffOnTransition` (`crud/schemas.py:212-221`); поля `system` в схеме нет, то есть системность через PATCH не меняется. Токена роут не требует (`crud/action.py:468-473`, находка 3).
-- Форма ответа: `Promise<void>` (`settingsService.ts:120`); бэкенд отдаёт полный `OrderStatusResponse` (`crud/action.py:475-479`), мок — `undefined` (`mocks/index.ts:1385`).
+- Форма ответа: `Promise<void>` (`settingsService.ts:120`); бэкенд отдаёт полный `OrderStatusResponse` (`crud/action.py:475-479`), мок — `undefined` (`mocks/index.ts:1398`).
 - Коды ошибок: бэкенд — `NOT_FOUND` из `update_order_status_item` (`crud/domain.py:528`, `:494`), обработчика в роуте нет (`crud/action.py:468-479`) → класс находки 4. Мок — `ORDER_STATUS_NOT_FOUND` (`mocks/settings.ts:675`). Формат цвета не проверяет никто: колонка `String(7)` (`models.py:167`), но проверки `#RRGGBB` нет ни в `crud/domain.py:534-535`, ни в моке.
 - Save-режим: clean-slate. Правки цвета и флагов идут в стор через `updateOrderStatus` (`useSettings.ts:615-620`; вызовы — `SettingsLayout.vue:455` и `src/views/admin/settings/OrderStatusesSettings.vue:15`), запрос по Save (`useSettings.ts:513-515`).
 - Пробел контракта: старый раздел (`03-api-contract.md:2546-2559`) говорит «`order` изменяется через reorder» — но схема PATCH `order` **принимает** (`crud/schemas.py:217`), а `findUpdated` положит его в дельту, если он изменился (`useSettings.ts:194-199`), так что тот же порядок правится двумя путями сразу. Не сказано и что `system` иммутабельно потому, что поля просто нет в схеме, а не потому, что сервер его отвергает.
@@ -282,7 +282,7 @@
 ### PATCH /api/settings/profile
 - Вызывающий: `src/services/settingsService.ts:189`
 - Бэкенд: `backend/app/modules/settings/features/profile/action.py:98`
-- Мок: `mocks/index.ts:1348`
+- Мок: `mocks/index.ts:1361`
 - Форма запроса: по подписи `Partial<UserProfile>` (`settingsService.ts:188`), по факту — весь профиль: `saveProfile({ ...settings.profile })` (`useSettings.ts:521`), то есть вместе с `role` и `secretLink`. Бэкенд принимает только четыре поля — `firstName`, `lastName`, `email`, `phone` (`profile/schemas.py:27-35`), лишние молча игнорирует (модель без `extra`). **Мок же принимает всё** — `Object.assign(settingsStore.profile, patch)` (`mocks/settings.ts:758-761`), включая `role` → расхождение мок↔бэкенд, находка 14.
 - Форма ответа: `UserProfile` целиком после merge (`settingsService.ts:188`; бэкенд — `profile/action.py:111-114`, снова с пересозданием `secretLink` при его отсутствии, `profile/domain.py:95`; мок — `mocks/settings.ts:758-761`).
 - Коды ошибок: `UNAUTHORIZED` (`profile/action.py:51,58,70`), `NOT_FOUND` (404, `:115-119`), `CONFLICT` (409, `:120-124`, источник `profile/domain.py:82` — почта уже занята). Мок не бросает ничего. Формат почты и телефона не проверяется ни на одной стороне (`profile/domain.py:78-85` — только проверка занятости).
@@ -293,9 +293,9 @@
 ### PATCH /api/settings/uoms/:id
 - Вызывающий: `src/services/settingsService.ts:79`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:320`
-- Мок: `mocks/index.ts:1374`
+- Мок: `mocks/index.ts:1387`
 - Форма запроса: `Partial<Uom>` (`settingsService.ts:78`). Бэкенд — `UomPatchInput`: `code`, `name`, `category`, все необязательные (`crud/schemas.py:135-142`). Токена роут не требует (`crud/action.py:320-325`, находка 3).
-- Форма ответа: `Promise<void>` (`settingsService.ts:78`); бэкенд — полный `UomResponse` (`crud/action.py:327-331`); мок — `undefined` (`mocks/index.ts:1379` — ветка на `:1374-1377`).
+- Форма ответа: `Promise<void>` (`settingsService.ts:78`); бэкенд — полный `UomResponse` (`crud/action.py:327-331`); мок — `undefined` (`mocks/index.ts:1392` — ветка на `:1374-1377`).
 - Коды ошибок: бэкенд — `NOT_FOUND` из `update_uom_item` (`crud/domain.py:310`, `:308`), обработчика в роуте нет (`crud/action.py:320-331`) → класс находки 4. Мок — `UOM_NOT_FOUND` (`mocks/settings.ts:578`). Значение `category` не проверяется по списку ни на одной стороне (`crud/domain.py:305-306`; колонка `String(20)`, `models.py:107-109`).
 - Save-режим: **вызывающего нет.** `useSettings.save()` для UOM считает только добавленные и удалённые (`useSettings.ts:417-440`) — ветки `findUpdated` у `uoms`, в отличие от валют, конверсий и статусов, там нет, и мутатора `updateUom` композабл не экспортирует (`useSettings.ts:681-711` — в возвращаемом объекте его нет). То есть клиент написан, UI нет → находка 15.
 - Пробел контракта: старый раздел (`03-api-contract.md:2420-2432`) честно помечает это «будущий UI — inline rename», но говорит «`category` менять можно (с осторожностью)» — правила, ограничивающего эту осторожность, нет нигде: смена категории у единицы, на которую ссылаются правила пересчёта и товары, ничем не проверяется.
@@ -304,18 +304,18 @@
 ### POST /api/settings/change-password
 - Вызывающий: `src/services/settingsService.ts:197`
 - Бэкенд: `backend/app/modules/settings/features/profile/action.py:127`
-- Мок: `mocks/index.ts:1132`
+- Мок: `mocks/index.ts:1145`
 - Форма запроса: `{ currentPassword, newPassword, confirmPassword }`, все три обязательны (`settingsService.ts:192-196`); бэкенд — `ChangePasswordInput` с теми же тремя camelCase-алиасами (`profile/schemas.py:38-45`).
-- Форма ответа: `Promise<void>` (`settingsService.ts:196`); бэкенд — `ApiResponse(success=True, message="Password changed")`, данных нет (`profile/action.py:140`); мок — `delay(undefined as T)`, **no-op** (`mocks/index.ts:1132`): пароля мок не хранит и ничего не проверяет.
+- Форма ответа: `Promise<void>` (`settingsService.ts:196`); бэкенд — `ApiResponse(success=True, message="Password changed")`, данных нет (`profile/action.py:140`); мок — `delay(undefined as T)`, **no-op** (`mocks/index.ts:1145`): пароля мок не хранит и ничего не проверяет.
 - Коды ошибок: бэкенд — `UNAUTHORIZED`, `NOT_FOUND` (404, `profile/action.py:141-145`) и `VALIDATION_ERROR` (422, `:146-150`) на три разных случая: неверный текущий пароль (`profile/domain.py:123`), короткий новый (`:131-133`), несовпадение подтверждения (`:137`). Все три идут **одним кодом** — различает их только текст сообщения. Обещанного старым контрактом `INVALID_PASSWORD` нет нигде (`grep -rn INVALID_PASSWORD backend/app frontend_vue/src` → пусто). Клиент показывает `e.message` как есть (`src/views/admin/settings/ProfileSettings.vue:66`).
 - Save-режим: quick-action. Отдельная форма и отдельная кнопка, Save bar настроек не участвует (`ProfileSettings.vue:39-70`); клиент повторяет обе проверки локально до отправки (`:45-52`).
-- Пробел контракта: старый раздел (`03-api-contract.md:2616-2634`) обещает `INVALID_PASSWORD` (кода нет) и «Rate-limit: 3 попытки/min/IP» — ограничение объявлено настройкой `password_change_rate_limit_per_min` (`backend/app/core/config.py:32`) и **не используется ни в одной строке кода** (`grep -rn password_change_rate_limit_per_min backend/app` даёт единственное попадание — само объявление) → находка 16. Не сказано и что мок этот эндпоинт не реализует вовсе: под моками смена пароля всегда «успешна» (`mocks/index.ts:1132`).
+- Пробел контракта: старый раздел (`03-api-contract.md:2616-2634`) обещает `INVALID_PASSWORD` (кода нет) и «Rate-limit: 3 попытки/min/IP» — ограничение объявлено настройкой `password_change_rate_limit_per_min` (`backend/app/core/config.py:32`) и **не используется ни в одной строке кода** (`grep -rn password_change_rate_limit_per_min backend/app` даёт единственное попадание — само объявление) → находка 16. Не сказано и что мок этот эндпоинт не реализует вовсе: под моками смена пароля всегда «успешна» (`mocks/index.ts:1145`).
 - Источник истины: бэкенд.
 
 ### POST /api/settings/conversions
 - Вызывающий: `src/services/settingsService.ts:93`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:373`
-- Мок: `mocks/index.ts:1128`
+- Мок: `mocks/index.ts:1141`
 - Форма запроса: `Omit<UomConversion,'id'>` (`settingsService.ts:92`); фактически клиент шлёт либо `{fromUomId, toUomId, type:'static', factor}`, либо `{fromUomId, toUomId, type:'dynamic', formulaType}` (`src/views/admin/settings/SettingsLayout.vue:380-394`). Бэкенд — `ConversionCreateInput`: `fromUomId`, `toUomId`, `type` обязательны; `factor` и `formulaType` — нет (`crud/schemas.py:160-169`), то есть **правило без коэффициента и без формулы сервер примет** (в `create_conversion_item` таких проверок нет, `crud/domain.py:379-409`) → находка 17.
 - Форма ответа: `UomConversion` с серверным `id` (`settingsService.ts:92`; бэкенд — `crud/action.py:382-386`; мок — `mockCreateConversion` с id вида `conv-{N}`, `mocks/settings.ts:609-616`). Клиент подменяет временный локальный id ответом, находя строку по паре `fromUomId+toUomId` (`useSettings.ts:452-461`).
 - Коды ошибок: бэкенд — `VALIDATION_ERROR` (422, `crud/action.py:387-391`, источник `crud/domain.py:374` — «одна и та же единица с обеих сторон») и `CONFLICT` (409, `:392-396`, источник `crud/domain.py:379` — пара уже описана). Мок **не бросает ни того, ни другого** (`mocks/settings.ts:609-616` — ни одного `throw`), то есть под моками дубль пары создаётся молча → расхождение мок↔бэкенд.
@@ -326,7 +326,7 @@
 ### POST /api/settings/currencies
 - Вызывающий: `src/services/settingsService.ts:57`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:226`
-- Мок: `mocks/index.ts:1124`
+- Мок: `mocks/index.ts:1137`
 - Форма запроса: по подписи `Omit<Currency,'id'>` — `{ code, name, isDefault, updatedAt? }` (`settingsService.ts:56` + `src/types/settings.ts:45-51`); фактически форма шлёт три поля: `code` (в верхнем регистре), `name` во всех трёх локалях и `isDefault: false` (`SettingsLayout.vue:355-359`). Бэкенд требует **четыре**, и `exchangeRate` среди них обязателен — у поля нет значения по умолчанию (`crud/schemas.py:80-88`, `:85`) → клиент физически не может создать валюту против настоящего сервера, ответ будет 422 Pydantic → находка 18.
 - Форма ответа: `Currency` с серверным `id` (`settingsService.ts:56`; бэкенд — `crud/action.py:236-239`, включая `exchangeRate`; мок — `cur-{N}`, `mocks/settings.ts:502-509`). Клиент подменяет временный id, находя строку по `code` (`useSettings.ts:394-403`).
 - Коды ошибок: бэкенд — `VALIDATION_ERROR` (422, `crud/action.py:240-244`, источник `crud/domain.py:199` — пустой код) и `CONFLICT` (409, `:245-249`, источник `crud/domain.py:204` — код занят у арендатора; в БД тот же запрет как `UniqueConstraint`, `models.py:100-102`). Мок не бросает ничего (`mocks/settings.ts:502-509`). Клиент дублей тоже не ловит: `isCurrencyFormValid` проверяет только непустоту (`SettingsLayout.vue:354`).
@@ -337,7 +337,7 @@
 ### POST /api/settings/mail/test
 - Вызывающий: `src/services/settingsService.ts:179`
 - Бэкенд: **нет**
-- Мок: `mocks/index.ts:1133`
+- Мок: `mocks/index.ts:1146`
 - Форма запроса: пустой объект — `apiPost('/api/settings/mail/test', {}, { headers: authHeaders() })` (`settingsService.ts:179`). Параметры не передаются намеренно: проверяются те, что уже на сервере (комментарий `settingsService.ts:173-177`).
 - Форма ответа: `{ deliveredTo: string }` — адрес, на который ушло письмо (`settingsService.ts:178`); мок отдаёт `mailStore.fromEmail` (`mocks/settings.ts:742-745`), доказано спекой `mocks/mail-settings.spec.ts:73-75`.
 - Коды ошибок: один — `MAIL_NOT_CONFIGURED` (`mocks/settings.ts:743`), условие берётся из общего для проекта `isMailConfigured` (`src/types/settings.ts:190-194`, вызов `mocks/settings.ts:733-735`). Это единственный код домена, который **доходит до человека отдельным сообщением** (`src/views/admin/settings/MailSettings.vue:79-84`), — но читается он из `e.message` (`:79`), а у настоящего `ApiRequestError` код лежит в поле `code`, а `message` — человеческий текст (`src/types/api.ts`, заполнение `src/services/api.ts:118-124`) → против сервера ветка не сработает, находка 19. Тот же код бросает и BCC-инструмент (`mocks/bcc.ts:317`), то есть код кросс-доменный.
@@ -348,7 +348,7 @@
 ### POST /api/settings/order-statuses
 - Вызывающий: `src/services/settingsService.ts:115`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:441`
-- Мок: `mocks/index.ts:1130`
+- Мок: `mocks/index.ts:1143`
 - Форма запроса: `Omit<OrderStatusSetting,'id'>` (`settingsService.ts:112-114`); форма шлёт `name` во всех трёх локалях, `color`, `order` (равный текущей длине списка) и два флага (`SettingsLayout.vue:413-419`). Бэкенд — `OrderStatusCreateInput`: `name`, `color`, `order` обязательны, флаги по умолчанию `False` (`crud/schemas.py:200-209`); поля `system` в схеме нет, сервер жёстко ставит `is_system=False` (`crud/domain.py:491`).
 - Форма ответа: `OrderStatusSetting` с серверным `id` (`settingsService.ts:112-118`; бэкенд — `crud/action.py:450-453`; мок — `st-{N}`, `mocks/settings.ts:657-665`). **Мок переписывает присланный `order`** на индекс в конце списка (`mocks/settings.ts:663`), бэкенд — сохраняет присланный (`crud/domain.py:477`) → расхождение мок↔бэкенд по одному полю.
 - Коды ошибок: ни одного специфичного — ни `create_order_status_item` (`crud/domain.py:471-491`), ни мок (`mocks/settings.ts:657-665`) не бросают. Уникальность имени, формат цвета и коллизия `order` не проверяются нигде.
@@ -359,7 +359,7 @@
 ### POST /api/settings/uoms
 - Вызывающий: `src/services/settingsService.ts:75`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:305`
-- Мок: `mocks/index.ts:1126`
+- Мок: `mocks/index.ts:1139`
 - Форма запроса: `Omit<Uom,'id'>` — `{ code: TranslatedString, name: TranslatedString, category }` (`settingsService.ts:74`); форма кладёт одну и ту же строку во все три локали (`SettingsLayout.vue:367-371`). Бэкенд — `UomCreateInput`, все три поля обязательны (`crud/schemas.py:125-132`).
 - Форма ответа: `Uom` с серверным `id` (`settingsService.ts:74`; бэкенд — `crud/action.py:314-317`; мок — `uom-{N}`, `mocks/settings.ts:567-574`). Клиент подменяет временный id, находя строку по паре `category` + **объект** `code` (`useSettings.ts:426-428`) — сравнение `u.code === item.code` работает только потому, что это один и тот же объект в памяти; после ответа сервера такая же строка уже не нашлась бы.
 - Коды ошибок: ни одного — ни `create_uom_item` (`crud/domain.py:278-292`), ни мок (`mocks/settings.ts:567-574`) не бросают. Уникальность кода на сервере не проверяется (в отличие от валют), хотя функция поиска по коду в репозитории есть (`crud/repository.py:167-182`) и используется только межмодульным API (`internal_api/interface.py:91-97`). Дубль ловит **только форма**: `isUomCodeDuplicate` (`SettingsLayout.vue:365`, вычислимое — `:190`).
@@ -370,9 +370,9 @@
 ### PUT /api/settings/order-statuses/reorder
 - Вызывающий: `src/services/settingsService.ts:128`
 - Бэкенд: `backend/app/modules/settings/features/crud/action.py:456`
-- Мок: `mocks/index.ts:1147`
+- Мок: `mocks/index.ts:1160`
 - Форма запроса: `{ orderedIds: string[] }` — полный упорядоченный список (`settingsService.ts:127-133`); бэкенд — `OrderStatusReorderInput` с алиасом `orderedIds` (`crud/schemas.py:224-229`).
-- Форма ответа: `Promise<void>` (`settingsService.ts:127`); бэкенд — `ApiResponse(success=True, message="Statuses reordered")` (`crud/action.py:465`); мок — `undefined` (`mocks/index.ts:1151`).
+- Форма ответа: `Promise<void>` (`settingsService.ts:127`); бэкенд — `ApiResponse(success=True, message="Statuses reordered")` (`crud/action.py:465`); мок — `undefined` (`mocks/index.ts:1164`).
 - Коды ошибок: ни одного. Бэкенд перебирает id и пишет `sort_order=idx` по паре `(id, tenant_id)` (`crud/repository.py:320-332`); **несуществующий или чужой id молча не даёт эффекта** — `update` без совпадения строк не ошибка. Неполный список тоже не ошибка: статусы, которых в нём нет, сохранят прежний `sort_order` и могут столкнуться с новыми. Мок ведёт себя иначе: недостающие статусы он дописывает в конец и перенумеровывает все (`mocks/settings.ts:679-695`) → расхождение мок↔бэкенд по полноте списка.
 - Save-режим: clean-slate. Перестановка drag-and-drop правит стор (`SettingsLayout.vue:464-471` → `useSettings.ts:621-629`), запрос уходит по Save — и только если что-то удалено или порядок действительно изменился (`useSettings.ts:484-493`).
 - Пробел контракта: старый раздел (`03-api-contract.md:2561-2571`) обещает «атомарную перезапись порядка» — на сервере это **цикл из N отдельных `UPDATE`** с одним `commit` в конце (`crud/repository.py:322-332`), то есть атомарность держится на транзакции сессии, но частичный список приводит к неконсистентной нумерации, и контракт этого не оговаривает.
@@ -381,7 +381,7 @@
 ### PUT /api/settings/warehouse-map
 - Вызывающий: `src/services/settingsService.ts:152`
 - Бэкенд: **нет**
-- Мок: `mocks/index.ts:1157`
+- Мок: `mocks/index.ts:1170`
 - Форма запроса: `WarehouseMapFile` целиком — `{ fileId, name, mime, size, url, uploadedAt }` (`settingsService.ts:151`, тип `src/types/settings.ts:134-142`). Клиент собирает его строго из ответа `POST /api/uploads`, ничего не пересобирая (`src/composables/useWarehouseMap.ts:51-58`). Бинарник в теле не ходит никогда (комментарий `settingsService.ts:141-143`).
 - Форма ответа: `WarehouseMapFile` — сохранённая карта (`settingsService.ts:151`; мок — копия записанного, `mocks/settings.ts:773-779`).
 - Коды ошибок: один — `MAP_NOT_AN_IMAGE`, если `mime` не начинается с `image/` (`mocks/settings.ts:776`), доказано спекой `mocks/warehouse-map.spec.ts:73`. Клиент проверяет то же самое до отправки (`useWarehouseMap.ts:45-48`), но код ответа не читает: любая ошибка становится одним тостом `warehouse.map_toast_error_save` (`useWarehouseMap.ts:61-63`).
@@ -399,7 +399,7 @@
 - События и уведомления: **мок не рождает ни одного** — `grep -c "notify" frontend_vue/src/services/mocks/settings.ts` → 0. Семь триггеров уведомлений (`frontend_vue/src/services/mocks/notifications.ts:542,566,592,616,637,657,684`) не касаются настроек ни одним: `grep -in "settings\|currenc\|uom" frontend_vue/src/services/mocks/notifications.ts` даёт только статусы заказов. На бэкенде уведомлений нет вовсе — у модуля `notifications` ноль роутов. Кому и о чём сообщать при смене валюты по умолчанию, ставки НДС или набора статусов заказа — вынесено владельцу.
 - Запись в аудит-лог: **нет нигде.** `grep -c "auditLog" frontend_vue/src/services/mocks/settings.ts` → 0; в перечне сущностей ленты аудита (`roo_code/roo-context/03-api-contract.md:2717-2718` — `product|order|client|supplier|batch|stock|offcut|movement|deficit`) настроек нет. При этом сама страница логов живёт вкладкой **внутри** настроек (`frontend_vue/src/router/index.ts:391-396`), то есть домен показывает чужой аудит и не пишет свой. Вынесено владельцу.
 - Кастомные поля: **у домена их нет и быть не должно** — определения полей владеет `config` (`FieldDefinition`, `/api/config/fields`), значения живут у товаров. В `settings` нет ни одного упоминания: `grep -rn "fieldDefinition\|fieldValues\|customField" frontend_vue/src/types/settings.ts frontend_vue/src/services/mocks/settings.ts backend/app/modules/settings` → пусто. Единственная точка соприкосновения — справочники этого домена (валюты, единицы) как источник значений для полей товара; правило их удаления описано в графе «Транзакционность» и в находках 5 и 7.
-- Настройки, которых мок не отслеживает: три подраздела мок держит, а бэкенд не знает вовсе — **почта** (модели нет: `grep -rn "smtp\|MailServer" backend/app/modules/settings` → пусто; серверный тип формы лежит в чужом модуле и не конструируется — `backend/app/modules/bcc/features/send_request/domain.py:42-55`), **карта склада** (`grep -c warehouse_map backend/app/modules/settings/shared/models.py` → 0) и **матрица прав заказа** (шесть классов моделей — `models.py:12,32,61,86,104,136` — прав среди них нет). Обратно: мок **не отслеживает пароль смены** — `POST /api/settings/change-password` в нём no-op (`frontend_vue/src/services/mocks/index.ts:1133`), и путь ошибки под моками не воспроизводится. Мок также не хранит `exchangeRate` у валюты, который есть у сервера (`backend/app/modules/settings/features/crud/schemas.py:73`). И отдельно: `AppSettings.users` (`frontend_vue/src/types/settings.ts:268`) с сидом на шесть человек (`mocks/settings.ts:191-210`) **не заполняется ни одним эндпоинтом** — в `fetchAllSections` его нет (`useSettings.ts:224-244`), список пользователей ниоткуда не приходит.
+- Настройки, которых мок не отслеживает: три подраздела мок держит, а бэкенд не знает вовсе — **почта** (модели нет: `grep -rn "smtp\|MailServer" backend/app/modules/settings` → пусто; серверный тип формы лежит в чужом модуле и не конструируется — `backend/app/modules/bcc/features/send_request/domain.py:42-55`), **карта склада** (`grep -c warehouse_map backend/app/modules/settings/shared/models.py` → 0) и **матрица прав заказа** (шесть классов моделей — `models.py:12,32,61,86,104,136` — прав среди них нет). Обратно: мок **не отслеживает пароль смены** — `POST /api/settings/change-password` в нём no-op (`frontend_vue/src/services/mocks/index.ts:1146`), и путь ошибки под моками не воспроизводится. Мок также не хранит `exchangeRate` у валюты, который есть у сервера (`backend/app/modules/settings/features/crud/schemas.py:73`). И отдельно: `AppSettings.users` (`frontend_vue/src/types/settings.ts:268`) с сидом на шесть человек (`mocks/settings.ts:191-210`) **не заполняется ни одним эндпоинтом** — в `fetchAllSections` его нет (`useSettings.ts:224-244`), список пользователей ниоткуда не приходит.
 - Мультиарендность: `tenant_id` есть у всех шести моделей домена (`backend/app/modules/settings/shared/models.py:17`, `:37`, `:63`, `:85`, `:103`, `:135`), у синглтонов — с `unique=True` (`:21`, `:41`). Выборка списков ограничена арендатором (`crud/repository.py:87`, `:143`, `:200`, `:256`). **Но восемь операций над отдельными записями арендатором не ограничены вовсе**: `get_currency`, `get_uom`, `get_conversion`, `get_order_status` ищут по одному только `id` (`crud/repository.py:92-96`, `:148-150`, `:205-209`, `:262-266`), и роуты PATCH/DELETE этих коллекций не требуют даже токена (`crud/action.py:252,266,320,334,399,413,468,482`) — см. находку 3. Исключение — `reorder`, он пишет по паре `(id, tenant_id)` (`crud/repository.py:325-328`).
 - Права — в какой функции проверяются: **нигде на сервере.** В модуле нет ни одной проверки роли: `grep -rn "role" backend/app/modules/settings --include=*.py` даёт только чтение и отдачу `user.role` в профиле (`profile/domain.py:57`, `:106`). Во фронте домен закрыт одним фича-флагом на весь раздел — `adminSettings` (`frontend_vue/src/router/index.ts:355`), у вкладки логов свой флаг `settingsAuditLog` (`:395`); прав, различающих роли внутри настроек, нет. Сам домен при этом **владеет** тремя правами чужого домена и отдаёт их `GET /api/settings/order-permissions` (`mocks/settings.ts:66-70`), а применяет их `orders` (`frontend_vue/src/composables/useOrderPermissions.ts:28-30`, «сервер» мока — `mocks/orders.ts:1875`). Кто и каким правом может править сами настройки — вынесено владельцу.
 - Транзакционность и идемпотентность: `Idempotency-Key` не шлётся ни на одном из 31 эндпоинта (`grep -c Idempotency frontend_vue/src/services/settingsService.ts` → 0). Одна кнопка Save порождает **до десятка независимых запросов** — восемь секций плюс по запросу на каждый добавленный/изменённый/удалённый элемент коллекций, — и все они летят одним `Promise.all` (`frontend_vue/src/composables/useSettings.ts:525`): падение любого оставляет остальные применёнными, а `takeSnapshot()` (`:520`) до `catch` (`:521`) не доходит, то есть снимок не сдвигается и следующий Save шлёт всё заново. Смена валюты по умолчанию — это N+1 запрос без общей транзакции (`SettingsLayout.vue:436-446` → PATCH каждой изменившейся валюты + PATCH констант), и инвариант «валюта по умолчанию ровно одна» держит **только клиент** (`SettingsLayout.vue:439-441`), сервер его не проверяет (`crud/domain.py:223-256`). Удаление статуса — два запроса: DELETE плюс reorder (`useSettings.ts:489-493`, `:503-505`). На стороне сервера каждый репозиторный вызов делает свой `commit` (`crud/repository.py:43`, `:51`, `:117`, `:130`, `:136` и далее), то есть в пределах одного запроса транзакция одна, между запросами — ни одной. Что обязано быть атомарным — вынесено владельцу.

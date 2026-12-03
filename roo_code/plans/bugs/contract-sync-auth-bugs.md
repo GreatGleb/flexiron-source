@@ -26,7 +26,7 @@
 `grep -rn "auth/register" src/`: единственное вхождение по всему `src/` это сам вызов.
 
 Значит запрос доходит до финального `throw new Error('[mock] POST ${path} not found')`
-(`mocks/index.ts:1135`), и `RegisterPage.vue:340` получает исключение вместо `secret_link`.
+(`mocks/index.ts:1148`), и `RegisterPage.vue:340` получает исключение вместо `secret_link`.
 Пользователь видит ошибку регистрации на пустом месте.
 
 ### Fix
@@ -46,7 +46,7 @@
 
 ## БАГ-02 — русские данные в мок-пользователе
 
-**File:** `frontend_vue/src/services/mocks/index.ts:884-886`
+**File:** `frontend_vue/src/services/mocks/index.ts:897-899`
 **Severity:** Low — тесты гоняются на английской локали, данные на русском ломают ассерты по тексту.
 **Источник:** Л4 (мок = правда), питфолл #33
 
@@ -337,7 +337,7 @@ invalid» — сработает ветка `company code` и подсветит
 
 ## БАГ-12 — роль пишется в двух регистрах в одной функции ✅
 
-**File:** `backend/app/modules/auth/features/register/repository.py:90,97`, `frontend_vue/src/components/admin/AdminTopbar.vue:26-27`, `frontend_vue/src/services/mocks/index.ts:888`
+**File:** `backend/app/modules/auth/features/register/repository.py:90,97`, `frontend_vue/src/components/admin/AdminTopbar.vue:26-27`, `frontend_vue/src/services/mocks/index.ts:901`
 **Severity:** Medium — сравнение ролей строкой начнёт врать, как только кто-то прочитает мультиролевую таблицу; уже сейчас мок и сервер выдают разные значения одного поля.
 **Источник:** аудит домена 2026-09-04, К4 (формы и значения)
 
@@ -353,7 +353,7 @@ invalid» — сработает ветка `company code` и подсветит
 (`frontend_vue/src/i18n/admin/settings.ts:235-241`). То есть `"Owner"` из второй таблицы дал бы
 ненайденный ключ.
 
-Мок при этом отдаёт `role: 'admin'` (`mocks/index.ts:888`), хотя сервер новому пользователю всегда
+Мок при этом отдаёт `role: 'admin'` (`mocks/index.ts:901`), хотя сервер новому пользователю всегда
 ставит `owner`: демо показывает роль, которой у зарегистрировавшегося не бывает.
 
 ### Fix — бэкенд приведён, 2026-09-25
@@ -422,7 +422,7 @@ invalid» — сработает ветка `company code` и подсветит
 ### Problem
 
 Мок бросает голый `Error`, а не `ApiRequestError`: `new Error('Not authenticated')`
-(`mocks/index.ts:298`), `new Error('MISSING_TOKEN')` (`:305`),
+(`mocks/index.ts:299`), `new Error('MISSING_TOKEN')` (`:306`),
 `new Error('Email and password are required')` (`:878`). У такого исключения нет ни `status`, ни
 `code`, ни `fieldErrors` (`frontend_vue/src/types/api.ts:25-47`), поэтому:
 
@@ -431,7 +431,7 @@ invalid» — сработает ветка `company code` и подсветит
 - раскладка ошибок по полям формы регистрации (`RegisterPage.vue:353-361`) не срабатывает — да и
   ветки регистрации в моке нет вовсе (БАГ-01).
 
-Сверх того мок не проверяет пароль (`mocks/index.ts:880`) и принимает любой непустой токен ссылки
+Сверх того мок не проверяет пароль (`mocks/index.ts:893`) и принимает любой непустой токен ссылки
 (`:306-307`), а сторож роутера в мок-режиме выходит первой строкой (`router/index.ts:423-425`).
 То есть демо не воспроизводит ни один путь отказа домена auth.
 

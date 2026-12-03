@@ -113,7 +113,7 @@ roo_code/roo-context/api/products.md: ссылок 411, битых 29, глаз�
   roo_code/roo-context/api/products.md:81 → services/mocks/products.ts:14323-14323 — нет токена в диапазоне: в 14234-14234 нет ни одного из: «AUDIT_ENTRY_NOT_FOUND»
   roo_code/roo-context/api/products.md:103 → composables/useProductCard.ts:260-260 — нет токена в диапазоне: в 260-260 нет ни одного из: «msg.status_error»
   roo_code/roo-context/api/products.md:104 → views/admin/products/ProductCardPage.vue:73-73 — нет токена в диапазоне: в 73-73 нет ни одного из: «auditLog.toast_error_delete»
-  roo_code/roo-context/api/products.md:127 → services/mocks/index.ts:567-567 — нет токена в диапазоне: в 567-567 нет ни одного из: «sortBy»
+  roo_code/roo-context/api/products.md:127 → services/mocks/index.ts:568-568 — нет токена в диапазоне: в 567-567 нет ни одного из: «sortBy»
   roo_code/roo-context/api/products.md:299 → services/mocks/products.ts:36-36 — нет токена в диапазоне: в 31-31 нет ни одного из: «prod-001»
   roo_code/roo-context/api/products.md:339 → backend/app/modules/products/features/get_product_detail/domain.py:59-68 — нет токена в диапазоне: в 59-68 нет ни одного из: «categoryId», «categoryName»
   roo_code/roo-context/api/products.md:479 → views/admin/products/ProductsPage.vue:197-220 — нет токена в диапазоне: в 197-220 нет ни одного из: «catch»
@@ -123,7 +123,7 @@ roo_code/roo-context/api/products.md: ссылок 411, битых 29, глаз�
   roo_code/roo-context/api/products.md:629 → backend/app/modules/bcc/shared/models.py:33-33 — нет токена в диапазоне: в 33-33 нет ни одного из: «bcc_events.product_id»
   roo_code/roo-context/api/products.md:638 → backend/app/modules/products/features/archive_product/action.py:22-22 — нет токена в диапазоне: в 22-22 нет ни одного из: «archived_at»
   roo_code/roo-context/api/products.md:659 → services/auditFeedService.ts:57-60 — нет токена в диапазоне: в 57-60 нет ни одного из: «Authorization»
-  roo_code/roo-context/api/products.md:662 → services/mocks/index.ts:1503-1503 — нет токена в диапазоне: в 1503-1503 нет ни одного из: «Promise<void>»
+  roo_code/roo-context/api/products.md:662 → services/mocks/index.ts:1516-1516 — нет токена в диапазоне: в 1503-1503 нет ни одного из: «Promise<void>»
   roo_code/roo-context/api/products.md:664 → views/admin/products/ProductCardPage.vue:70-70 — нет токена в диапазоне: в 70-70 нет ни одного из: «withoutRow»
   roo_code/roo-context/api/products.md:671 → composables/useAuditFeed.ts:103-103 — нет токена в диапазоне: в 103-103 нет ни одного из: «auditLog.toast_error_delete», «entryId»
   roo_code/roo-context/api/products.md:675 → services/auditFeedService.ts:49-56 — нет токена в диапазоне: в 49-56 нет ни одного из: «askDeleteAudit»
@@ -222,7 +222,7 @@ roo_code/roo-context/api/products.md: ссылок 411, битых 29, глаз�
   roo_code/roo-context/api/products.md:81 → services/mocks/products.ts:14323-14323 — нет токена в диапазоне: в 14234-14234 нет ни одного из: «AUDIT_ENTRY_NOT_FOUND»
   roo_code/roo-context/api/products.md:103 → composables/useProductCard.ts:260-260 — нет токена в диапазоне: в 260-260 нет ни одного из: «msg.status_error»
   roo_code/roo-context/api/products.md:104 → views/admin/products/ProductCardPage.vue:73-73 — нет токена в диапазоне: в 73-73 нет ни одного из: «auditLog.toast_error_delete»
-  roo_code/roo-context/api/products.md:127 → services/mocks/index.ts:567-567 — нет токена в диапазоне: в 567-567 нет ни одного из: «sortBy»
+  roo_code/roo-context/api/products.md:127 → services/mocks/index.ts:568-568 — нет токена в диапазоне: в 567-567 нет ни одного из: «sortBy»
   roo_code/roo-context/api/products.md:299 → services/mocks/products.ts:36-36 — нет токена в диапазоне: в 31-31 нет ни одного из: «prod-001»
   roo_code/roo-context/api/products.md:339 → backend/app/modules/products/features/get_product_detail/domain.py:59-68 — нет токена в диапазоне: в 59-68 нет ни одного из: «categoryId», «categoryName»
   roo_code/roo-context/api/products.md:479 → views/admin/products/ProductsPage.vue:197-220 — нет токена в диапазоне: в 197-220 нет ни одного из: «catch»
@@ -232,7 +232,7 @@ roo_code/roo-context/api/products.md: ссылок 411, битых 29, глаз�
   roo_code/roo-context/api/products.md:629 → backend/app/modules/bcc/shared/models.py:33-33 — нет токена в диапазоне: в 33-33 нет ни одного из: «bcc_events.product_id»
   roo_code/roo-context/api/products.md:638 → backend/app/modules/products/features/archive_product/action.py:22-22 — нет токена в диапазоне: в 22-22 нет ни одного из: «archived_at»
   roo_code/roo-context/api/products.md:659 → services/auditFeedService.ts:57-60 — нет токена в диапазоне: в 57-60 нет ни одного из: «Authorization»
-  roo_code/roo-context/api/products.md:662 → services/mocks/index.ts:1503-1503 — нет токена в диапазоне: в 1503-1503 нет ни одного из: «Promise<void>»
+  roo_code/roo-context/api/products.md:662 → services/mocks/index.ts:1516-1516 — нет токена в диапазоне: в 1503-1503 нет ни одного из: «Promise<void>»
   roo_code/roo-context/api/products.md:664 → views/admin/products/ProductCardPage.vue:70-70 — нет токена в диапазоне: в 70-70 нет ни одного из: «withoutRow»
   roo_code/roo-context/api/products.md:671 → composables/useAuditFeed.ts:103-103 — нет токена в диапазоне: в 103-103 нет ни одного из: «auditLog.toast_error_delete», «entryId»
   roo_code/roo-context/api/products.md:675 → services/auditFeedService.ts:49-56 — нет токена в диапазоне: в 49-56 нет ни одного из: «askDeleteAudit»

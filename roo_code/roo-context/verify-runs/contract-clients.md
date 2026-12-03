@@ -64,7 +64,7 @@ country, phone, email, status, paymentTermsDays, notes, `rejectionReason?`, crea
 - метки `Статус: спроектировано` в файле нет ни одной (единственное вхождение слова — проза о
   том, что она была бы ошибкой), и это правильно: все десять эндпоинтов зовёт живой клиент;
 - коды ошибок сверены построчно с 14 `throw new Error` в `mocks/clients.ts` плюс
-  `mocks/index.ts:521` — все номера строк точны, пять кодов, и `CONFLICT` действительно
+  `mocks/index.ts:522` — все номера строк точны, пять кодов, и `CONFLICT` действительно
   единственный доходящий до человека (`useClients.ts:70-71` → `i18n/admin/clients.ts:57/186/316`);
 - ts-блоки `Client`, `ClientFormData`, `StockAuditEntry`, `InteractionHistoryEntry`,
   `ClientInvoiceSummary`, `ClientInvoice`, `ClientUnassignedPayment` совпадают с типами поле в

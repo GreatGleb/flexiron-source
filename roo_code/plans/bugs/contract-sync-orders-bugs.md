@@ -132,7 +132,7 @@ return apiGet('/api/orders', {
 `frontend_vue/src/composables/useSalesCrmDashboard.ts:36` (`clientId: null`) и
 `frontend_vue/src/views/admin/clients/ClientsListPage.vue:112` (`sortBy: null`). Под моками это
 не проявляется: ветка читает `params?.clientId ?? null` из уже разобранного объекта
-(`frontend_vue/src/services/mocks/index.ts:549`). Тот же дефект у соседа записан отдельной
+(`frontend_vue/src/services/mocks/index.ts:550`). Тот же дефект у соседа записан отдельной
 находкой — см. `roo_code/plans/bugs/contract-sync-clients-bugs.md`, `БАГ-04`.
 
 ### Expected
@@ -334,7 +334,7 @@ apiPost(`/api/orders/${orderId}/shipments/${shipmentId}/cancel`, data)          
 запись понадобится.
 
 Вторая половина: `fileId` не проверяется ничем. Ветка мока достаёт имя из реестра загрузок
-(`frontend_vue/src/services/mocks/index.ts:169`), а `mockAddOrderFile` подставляет заглушку,
+(`frontend_vue/src/services/mocks/index.ts:170`), а `mockAddOrderFile` подставляет заглушку,
 если имени нет:
 
 ```ts

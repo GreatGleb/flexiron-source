@@ -36,7 +36,7 @@
 ### К2. Мок ↔ контракт ↔ код — сошлось
 - вызывающие: `grep -rn "'/api/uploads..." frontend_vue/src --include=*.ts --include=*.vue` без
   моков и спек → **одна** строка, `services/uploadsService.ts:16`;
-- ветки мока: `grep -n "api/uploads" src/services/mocks/index.ts` → **одна**, `:1662`;
+- ветки мока: `grep -n "api/uploads" src/services/mocks/index.ts` → **одна**, `:1675`;
 - роуты бэкенда: `grep -rn "@router\." backend/app/core/uploads/` → **один**, `action.py:79`.
 
 Дыр нет (у ветки есть вызывающий), сирот нет (у вызывающего есть ветка). Запись в реестре «клиент
@@ -113,7 +113,7 @@
    `document_archive_items`, `:68-70`). Третья ссылающаяся, `supplier_files`, держит только
    `file_id` и `name_translations` (`a8dd7d7ba74b_phase_6_suppliers.py:88-89`) и от смены хоста не
    страдает вовсе. Формулировка исправлена, различие названо;
-2. «вся ветка загрузки — семнадцать строк» — в `mocks/index.ts:1664-1679` их **шестнадцать**.
+2. «вся ветка загрузки — семнадцать строк» — в `mocks/index.ts:1677-1692` их **шестнадцать**.
    Исправлено. Заодно проверено само утверждение о семи триггерах мока:
    `grep -c "^export function notify" src/services/mocks/notifications.ts` → **7**, и ни один не
    про файлы (`grep -in "upload\|file"` даёт только комментарии со словом «file» в смысле «этот
@@ -151,7 +151,7 @@
 **Дополнительно проверена привязка ссылок к членам пары** (второй урок домена `categories`, где
 пара была перевёрнута): `payment_documents.file_id` ↔ `:53` и `document_archive_items.file_id` ↔
 `:67` — прочитаны обе `create_table`, привязка верна; `models.py:26-28` / `service.py:22` /
-`133fae13afbe:33` — три места `is_draft=True` в объявленном порядке; `mocks/index.ts:1096` —
+`133fae13afbe:33` — три места `is_draft=True` в объявленном порядке; `mocks/index.ts:1109` —
 именно имя файла заказа (`uploadedFiles.get(fileId)?.name` внутри ветки
 `/api/orders/:id/files`), `:1405` — именно резолвер документов платежа (`mockPatchPayment`,
 третий аргумент); `CompanySettings.vue:74` ↔ `image/svg+xml`, `WarehouseMapPage.vue:159` ↔

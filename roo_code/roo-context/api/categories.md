@@ -64,7 +64,7 @@
 | `CATEGORY_HAS_CHILDREN` | у категории есть потомки (`:1481`) | `categories.toast_error_delete_has_children` (`i18n/admin/categories.ts:63`, en `:126`, lt `:190`) |
 
 **Код обязан приходить в `code`, а не в тексте.** Мок бросает `throw new Error(result.code)`
-(`mocks/index.ts:287`), то есть кладёт код в `message`, и клиент сравнивает именно `e.message`
+(`mocks/index.ts:288`), то есть кладёт код в `message`, и клиент сравнивает именно `e.message`
 (`useCategories.ts:43-47`) — против настоящего API, где код лежит в `ApiRequestError.code`
 (`types/api.ts:29`), обе ветки не сработают (БАГ-01, класс описан в §2 соглашений). Форма ошибки
 на проводе — `detail: { message, code }` (§1 соглашений).
@@ -144,7 +144,7 @@ interface CategoryListItem {
 `product_count` и `level` считаются при чтении (П68), как и в моке: хранимых колонок под них на
 схеме больше нет — ревизия `c1a7d9e4f2b3_categories_derived_columns.py` удалила все три из
 `categories`. `parent_name` схема не имела и не имеет; слайс считает оба значения по `parent_id`.
-Реализация: `services/categoriesService.ts:getCategories` · мок `mocks/index.ts:415` →
+Реализация: `services/categoriesService.ts:getCategories` · мок `mocks/index.ts:416` →
 `mocks/categories.ts:mockGetCategories` · бэкенд
 `backend/app/modules/products/features/list_categories/action.py:list_categories`
 
@@ -222,7 +222,7 @@ interface LinkedSupplier {
 `productCount` — счётом по товарам. `linkedSuppliers` отдаётся **пустым массивом**: таблицы
 связи «категория ↔ поставщик» в модуле `products` не существует, и чтение её не заводит.
 Категория несуществующая или чужого арендатора отвечает `CATEGORY_NOT_FOUND` (404).
-Реализация: `services/categoriesService.ts:getCategory` · мок `mocks/index.ts:421` →
+Реализация: `services/categoriesService.ts:getCategory` · мок `mocks/index.ts:422` →
 `mocks/categories.ts:mockGetCategory`
 
 ---
@@ -268,7 +268,7 @@ interface LinkedSupplier {
 (`backend/app/modules/products/shared/models.py:14-17`), где имя хранится колонкой
 `name_translations` (JSONB, NOT NULL) — трёхъязычное имя теперь хранимо, расхождение снято
 ревизией `a7c1d4e90b21_categories_translated_names` (§12 соглашений).
-Реализация: `services/categoriesService.ts:createCategory` · мок `mocks/index.ts:949` →
+Реализация: `services/categoriesService.ts:createCategory` · мок `mocks/index.ts:962` →
 `mocks/categories.ts:mockCreateCategory`
 
 ---
@@ -312,7 +312,7 @@ Partial<{ name: TranslatedString; parentId: string | null; description: Translat
 
 Бэкенд: **не реализован**. `linkedSuppliers` этот запрос принимает, а таблицы под связь на схеме
 нет (осталось, строка 9).
-Реализация: `services/categoriesService.ts:patchCategory` · мок `mocks/index.ts:1202` →
+Реализация: `services/categoriesService.ts:patchCategory` · мок `mocks/index.ts:1215` →
 `mocks/categories.ts:mockPatchCategory`
 
 ---
@@ -326,7 +326,7 @@ Partial<{ name: TranslatedString; parentId: string | null; description: Translat
 Запрос: тела нет (`services/categoriesService.ts:57`), заголовков клиент не ставит
 (`services/api.ts:211`; общий класс — §5 соглашений). Ответ: на проводе `ApiResponse<null>` —
 подпись клиента `Promise<void>` (`services/categoriesService.ts:56`), мок отдаёт `undefined`
-(`mocks/index.ts:1494`), конверт снимает `unwrap` (`services/api.ts:128-139`).
+(`mocks/index.ts:1507`), конверт снимает `unwrap` (`services/api.ts:128-139`).
 
 Ошибки — три кода каталога выше. Оба запрета выражены и схемой: `categories.parent_id`
 (`backend/alembic/versions/25245d4bf874_phase_3_categories_products.py:32`) и
@@ -353,7 +353,7 @@ Partial<{ name: TranslatedString; parentId: string | null; description: Translat
 `CATEGORY_HAS_CHILDREN` (409) — потомки считаются так же (`count_category_children`).
 Собственные поля категории (`category_fields`) уходят каскадом внешнего ключа, отдельного кода
 для этого нет.
-Реализация: `services/categoriesService.ts:deleteCategory` · мок `mocks/index.ts:1490` →
+Реализация: `services/categoriesService.ts:deleteCategory` · мок `mocks/index.ts:1503` →
 `mocks/categories.ts:mockDeleteCategory` · бэкенд
 `backend/app/modules/products/features/category_card/action.py` (`delete_category`)
 
@@ -418,7 +418,7 @@ Partial<{ name: TranslatedString; parentId: string | null; description: Translat
 (`backend/app/modules/products/shared/models.py:50-53`), и её колонки расходятся с типом фронта:
 `field_type` против `type`, `sort_order` против `order` (`models.py:85-99`); имя поля хранится
 `name_translations` (JSONB, NOT NULL) — тоже трёхъязычно, как и у фронта.
-Реализация: `services/categoriesService.ts:putCategoryFields` · мок `mocks/index.ts:1173` →
+Реализация: `services/categoriesService.ts:putCategoryFields` · мок `mocks/index.ts:1186` →
 `mocks/categories.ts:mockPutCategoryFields`
 
 ---
@@ -576,7 +576,7 @@ Partial<{ name: TranslatedString; parentId: string | null; description: Translat
 | было описано | чем доказано отсутствие |
 |---|---|
 | код `DUPLICATE_FIELD_NAME` (409, «поле с таким именем уже есть в категории») — `03-api-contract.md:837` | `grep -rn "DUPLICATE_FIELD_NAME" frontend_vue/src backend` — пусто; уникальности имени поля не требует ни мок (`mocks/categories.ts:1487-1514` — ни одного `throw`), ни схема (`backend/app/modules/products/shared/models.py:50-81` — без `UniqueConstraint`) |
-| тело `PUT /api/categories/:id/fields` — массив `CategoryField[]` — `03-api-contract.md:951` | на проводе объект-обёртка `{ fields: [...] }` (`services/categoriesService.ts:65-71`), мок разбирает `const { fields } = body` (`mocks/index.ts:1175`) |
+| тело `PUT /api/categories/:id/fields` — массив `CategoryField[]` — `03-api-contract.md:951` | на проводе объект-обёртка `{ fields: [...] }` (`services/categoriesService.ts:65-71`), мок разбирает `const { fields } = body` (`mocks/index.ts:1188`) |
 | `name`, `description` и `options` как `string` во всех четырёх примерах — `03-api-contract.md:863-865`, `:917-918`, `:955-956` | и тип, и мок дают `TranslatedString` (`types/category.ts:27`, `:19`, `:12`; посев `mocks/categories.ts:12`) |
 | `linkedSuppliers` без поля `currency` — `03-api-contract.md:920-921` | поле есть в типе (`types/product.ts:34`) и заполняется снимком валюты поставщика (`CategoryCardPage.vue:231`) |
 | «Удалённые поля сервер удаляет каскадом» — `03-api-contract.md:960` | каскада нет: мок товары не трогает вовсе, а схема удаление значения запрещает — `product_field_values.field_id` объявлен `ondelete="RESTRICT"` (миграция `25245d4bf874_phase_3_categories_products.py:78`) |

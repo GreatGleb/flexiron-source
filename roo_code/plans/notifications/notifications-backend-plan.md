@@ -312,7 +312,7 @@
 2. **`NOTIFICATION_NOT_FOUND`** ([`frontend_vue/src/services/mocks/notifications.ts:442`](../../../frontend_vue/src/services/mocks/notifications.ts))
    → `ApiRequestError({ status: 404, message: 'Notification not found', code: 'NOTIFICATION_NOT_FOUND' })`.
    Образец формы — уже существующие броски роутера мока
-   ([`frontend_vue/src/services/mocks/index.ts:366-370`](../../../frontend_vue/src/services/mocks/index.ts)).
+   ([`frontend_vue/src/services/mocks/index.ts:367-371`](../../../frontend_vue/src/services/mocks/index.ts)).
 3. **Спека, утверждающая отказ по тексту.** Одна строка в общем файле:
    `expect(() => mockMarkAsRead(UNKNOWN)).toThrow('NOTIFICATION_NOT_FOUND')`
    ([`frontend_vue/src/services/mocks/unknown-id-is-refused.spec.ts:75`](../../../frontend_vue/src/services/mocks/unknown-id-is-refused.spec.ts))

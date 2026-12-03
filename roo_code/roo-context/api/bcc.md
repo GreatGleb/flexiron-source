@@ -80,7 +80,7 @@ clean-slate против quick-action — §15; файлы и общий `POST /
 `mockGetBccHistory` (`:248-267`) и `mockLogBccRequest` (`:337-343`) не содержат ни одного `throw`.
 `mockAcceptResponse` и `mockMarkNoResponse` на неизвестном `eventId` возвращают `null`
 (`:349-350`, `:373-374`), ветки мока отдают этот `null` как значение типа `BccRequest`
-(`services/mocks/index.ts:925-932`, `:933-937`), и страница кладёт его в ленту без проверки
+(`services/mocks/index.ts:938-945`, `:946-950`), и страница кладёт его в ленту без проверки
 (`views/admin/suppliers/BccRequestPage.vue:359`, `:370`) — БАГ-04. Кода под этот случай в домене
 нет нигде: `grep -rn "EVENT_NOT_FOUND" frontend_vue/src backend` → 0, а из идентификаторов вида
 `BCC_*` в проекте есть только имена констант — `MOCK_BCC_CATEGORIES`, `MOCK_BCC_HISTORY`
@@ -108,7 +108,7 @@ Save-режим: не применим — данные только читаю�
 Запрос: пусто. Ни query, ни тела, ни заголовков — `apiGet` вызван одним аргументом
 (`services/bccService.ts:6-8`), а `options?.headers` — единственный источник заголовков у GET
 (`services/api.ts:144-158`). Ветка мока разбирает путь без параметров
-(`services/mocks/index.ts:353`).
+(`services/mocks/index.ts:354`).
 
 Ответ: **голый массив** `BccCategory[]`, не `PaginatedResponse`:
 
@@ -157,7 +157,7 @@ FK на `products.id` (`backend/app/modules/bcc/shared/models.py`, `ondelete="SE
 предстоит `Category`/`Product` домена `products` (`backend/app/modules/products/shared/models.py`)
 Реализация: `services/bccService.ts:6-8` (`getBccCategories`) · потребитель
 `composables/useBccRequest.ts:92-102` (`loadCategories`), вызов `BccRequestPage.vue:523` ·
-мок `services/mocks/index.ts:353` → `services/mocks/bcc.ts:225-227` (отдаёт **ссылку** на
+мок `services/mocks/index.ts:354` → `services/mocks/bcc.ts:225-227` (отдаёт **ссылку** на
 константу, а не копию — `:226`; §18 соглашений)
 
 ---
@@ -175,7 +175,7 @@ apiGet<BccRecipient[]>('/api/bcc/recipients', { products: productIds.join(',') }
 
 `services/bccService.ts:10-12`. Пустой выбор превращается в пустую строку, и мок читает её как
 «ничего не выбрано»: `params?.products ? params.products.split(',') : []`
-(`services/mocks/index.ts:355`) — то есть общее правило «пустая строка фильтра доезжает до сервера
+(`services/mocks/index.ts:356`) — то есть общее правило «пустая строка фильтра доезжает до сервера
 буквально» (§13 соглашений) действует и здесь. Заголовков нет.
 
 Ответ: голый массив `BccRecipient[]`:
@@ -217,7 +217,7 @@ interface BccRecipient {
 Реализация: `services/bccService.ts:10-12` (`getBccRecipients`) · потребитель
 `composables/useBccRequest.ts:113-122` (`refreshRecipients`), триггеры — `BccRequestPage.vue:526` и
 `watch(selectedProductIds, refreshRecipients, { deep: true })` (`useBccRequest.ts:124`, дебаунса
-нет) · мок `services/mocks/index.ts:354-357` → `services/mocks/bcc.ts:229-246`
+нет) · мок `services/mocks/index.ts:355-358` → `services/mocks/bcc.ts:229-246`
 
 **Замок на получателях объявлен и никем не взводится.** `recipientsLocked` предусмотрен под
 сценарий «получатель задан снаружи» (`useBccRequest.ts:88-90`, проверка `:114`), но
@@ -236,7 +236,7 @@ interface BccRecipient {
 дефолтами `1` и `25` (`services/bccService.ts:17-21`). Ни фильтров, ни сортировки, ни поиска:
 третьего ключа в объекте нет. Заголовков нет ни одного (БАГ-09). Единственный вызывающий передаёт
 литералы `{ page: 1, pageSize: 25 }` (`composables/useBccRequest.ts:106`), то есть дефолты клиента
-недостижимы; мок читает те же два ключа со своими дефолтами (`services/mocks/index.ts:358-361`).
+недостижимы; мок читает те же два ключа со своими дефолтами (`services/mocks/index.ts:359-362`).
 
 Ответ: `PaginatedResponse<BccRequest>` (конверт — §13 соглашений), элемент:
 
@@ -296,7 +296,7 @@ supplier. Grouped by requestId» (`:20`). Конверт собирает `mockG
 и она расходится с типом фронта по пяти полям («Правила домена», п. 6)
 Реализация: `services/bccService.ts:14-22` (`getBccHistory`) · потребитель
 `composables/useBccRequest.ts:104-111` (`loadHistory`), вызов `BccRequestPage.vue:524` · мок
-`services/mocks/index.ts:358-362` → `services/mocks/bcc.ts:248-267`, сид `:140-223`
+`services/mocks/index.ts:359-363` → `services/mocks/bcc.ts:248-267`, сид `:140-223`
 
 ---
 
@@ -326,7 +326,7 @@ supplier. Grouped by requestId» (`:20`). Конверт собирает `mockG
 (`BccRequestPage.vue:309-318`, `components/admin/ui/DropZone.vue:4`), композабл собирает их из
 вложений шаблона (`composables/useBccRequest.ts:131`). Ключ идемпотентности генерируется на каждый
 вызов (`services/bccService.ts:43` → `services/api.ts:258-264`), «сервер» мока его чтит и
-возвращает закэшированный результат (`services/mocks/index.ts:262-269`, применение `:910-916`).
+возвращает закэшированный результат (`services/mocks/index.ts:263-270`, применение `:923-929`).
 
 Ответ: `{ requestId: string }` и больше ничего (`services/bccService.ts:34`). **Строки истории
 ответ не несёт, но сервер их создаёт** — с 2026-09-07, когда закрылся БАГ-01:
@@ -379,7 +379,7 @@ isMailConfigured(settings.mail)` (`useBccRequest.ts:79`) — гейт смотр
 `services/mocks/bcc-envelope.spec.ts`, пять проверок (`:40`, `:48`, `:58`, `:68`, `:75`).
 
 **Вложения нигде не разрешаются в файлы.** Мок кладёт `fileIds` в конверт как есть
-(`services/mocks/bcc.ts:330`) и в реестр загруженных файлов (`services/mocks/index.ts:281`) не
+(`services/mocks/bcc.ts:330`) и в реестр загруженных файлов (`services/mocks/index.ts:282`) не
 заглядывает; колонка под них на схеме есть — `attachment_file_ids: JSON`
 (`backend/app/modules/bcc/shared/models.py:19`).
 
@@ -392,7 +392,7 @@ isMailConfigured(settings.mail)` (`useBccRequest.ts:79`) — гейт смотр
 `backend/tests/modules/bcc/test_send_request.py`; вызывающих у слайса ноль
 Реализация: `services/bccService.ts:25-46` (`sendBccRequest`) · потребитель
 `composables/useBccRequest.ts:126-151` (`send`), кнопка `BccRequestPage.vue:586-590` → `sendRequest`
-`:277-307` · мок `services/mocks/index.ts:910-916` → `services/mocks/bcc.ts:426-455`
+`:277-307` · мок `services/mocks/index.ts:923-929` → `services/mocks/bcc.ts:426-455`
 
 ---
 
@@ -447,7 +447,7 @@ isMailConfigured(settings.mail)` (`useBccRequest.ts:79`) — гейт смотр
 Реализация: `services/bccService.ts:49-67` (`logBccRequest`) · потребители
 `composables/useBccRequest.ts:153-168` (`log`) и `BccRequestPage.vue:427-454` (`logRequest`, зовёт
 сервис напрямую — `:430`), кнопка `:554-584` → `onLogClick` `:456-459`, выбор источника
-`onLogSourcePick` `:461-465` · мок `services/mocks/index.ts:917-923` →
+`onLogSourcePick` `:461-465` · мок `services/mocks/index.ts:930-936` →
 `services/mocks/bcc.ts:463-470`
 
 ---
@@ -511,7 +511,7 @@ Quick-action в модалке — открывается кнопкой «пр�
 Бэкенд: **не реализован** — роутов ноль; схема строки — `backend/app/modules/bcc/shared/models.py:11-62`
 Реализация: `services/bccService.ts:69-74` (`acceptBccResponse`) · потребитель
 `BccRequestPage.vue:348-365` (`savePrice`), открытие модалки `:335-342` из кнопок `:931` и `:991` ·
-мок `services/mocks/index.ts:925-932` → `services/mocks/bcc.ts:345-370`
+мок `services/mocks/index.ts:938-945` → `services/mocks/bcc.ts:345-370`
 
 ---
 
@@ -555,7 +555,7 @@ N дней» в проекте нет: `grep -rn "no_response" frontend_vue/src 
 (`backend/app/modules/bcc/shared/models.py:36-41`)
 Реализация: `services/bccService.ts:78-86` (`markBccNoResponse`) · потребитель
 `BccRequestPage.vue:367-374` (`markNoResponse`), кнопка `:949` · мок
-`services/mocks/index.ts:933-937` → `services/mocks/bcc.ts:372-388`
+`services/mocks/index.ts:946-950` → `services/mocks/bcc.ts:372-388`
 
 ---
 
@@ -597,7 +597,7 @@ N дней» в проекте нет: `grep -rn "no_response" frontend_vue/src 
 **3. Запись в аудит-лог — своего журнала у домена нет.**
 `grep -c "auditLog" frontend_vue/src/services/mocks/bcc.ts` → 0: ни отправка, ни логирование, ни
 приём цены, ни отметка молчания следа не оставляют. Среди девяти сущностей ленты аудита
-(§9 соглашений) BCC не значится — `services/mocks/index.ts:392-393`. Формально лента событий
+(§9 соглашений) BCC не значится — `services/mocks/index.ts:393-394`. Формально лента событий
 домена **и есть** его журнал, тип объявляет это прямо (`types/bcc.ts:20`), но автора у записи нет:
 у `BccRequest` нет ни поля пользователя, ни времени точнее суток (`types/bcc.ts:21-34`). На схеме
 автор предусмотрен — `sender_user_id` с `ondelete="SET NULL"`
@@ -624,7 +624,7 @@ frontend_vue/src/services/mocks/bcc.ts backend/app/modules/bcc` → 0 попад
 (`backend/app/modules/bcc/features/send_request/domain.py:95-99`, тесты
 `backend/tests/modules/bcc/test_send_request.py:93-103`, `:161-165`). (2) **Вложения**: `fileIds`
 уходят в конверт как есть (`services/mocks/bcc.ts:330`) и в реестр загруженных файлов
-(`services/mocks/index.ts:281`) не разрешаются; колонка на схеме есть
+(`services/mocks/index.ts:282`) не разрешаются; колонка на схеме есть
 (`backend/app/modules/bcc/shared/models.py:19`). (3) **Срок жизни ленты**: удаления в домене нет
 ни в каком виде — `DELETE` среди семи путей отсутствует,
 `grep -n "^export function" frontend_vue/src/services/mocks/bcc.ts` даёт восемь имён
@@ -668,7 +668,7 @@ frontend_vue/src/services/mocks/bcc.ts backend/app/modules/bcc` → 0 попад
 **8. Идемпотентность закрыта; оптимистичной блокировки в домене по-прежнему нет.**
 `Idempotency-Key` шлют **все четыре** мутирующих вызова из семи — `sendBccRequest`,
 `logBccRequest`, `acceptBccResponse` и `markBccNoResponse` в `services/bccService.ts`, генератор общий (`newIdempotencyKey` в `services/api.ts`), мок ключ чтит и
-хранит ответ по паре «путь + ключ» (`services/mocks/index.ts:262-269`) — обёртка теперь
+хранит ответ по паре «путь + ключ» (`services/mocks/index.ts:263-270`) — обёртка теперь
 применяется и на `POST /api/bcc/events/:eventId/response`, и на `.../no-response`, каждый из
 которых создаёт новую строку (`services/mocks/bcc.ts:491`, `:513`) — БАГ-03 закрыт.
 Оптимистичной блокировки нет: `grep -c "If-Match\|version" frontend_vue/src/services/bccService.ts`

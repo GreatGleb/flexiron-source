@@ -176,13 +176,13 @@ roo_code/roo-context/api/notifications.md: ссылок 203, битых 32, гл
   roo_code/roo-context/api/notifications.md:222 → NotificationDropdown.vue:96-96 — нет токена в диапазоне: в 96-96 нет ни одного из: «startPolling»
   roo_code/roo-context/api/notifications.md:229 → backend/app/modules/notifications/features/feed/action.py:51-51 — нет токена в диапазоне: в 51-51 нет ни одного из: «unread_count»
   roo_code/roo-context/api/notifications.md:230 → backend/app/modules/notifications/shared/models.py:33-36 — нет токена в диапазоне: в 33-36 нет ни одного из: «is_read»
-  roo_code/roo-context/api/notifications.md:245 → mocks/index.ts:1394-1394 — нет токена в диапазоне: в 1394-1394 нет ни одного из: «/^\/api\/notifications\/([^/]+)\/read$/»
-  roo_code/roo-context/api/notifications.md:255 → mocks/index.ts:1397-1397 — нет токена в диапазоне: в 1397-1397 нет ни одного из: «ApiResponse<null>»
+  roo_code/roo-context/api/notifications.md:245 → mocks/index.ts:1407-1407 — нет токена в диапазоне: в 1394-1394 нет ни одного из: «/^\/api\/notifications\/([^/]+)\/read$/»
+  roo_code/roo-context/api/notifications.md:255 → mocks/index.ts:1410-1410 — нет токена в диапазоне: в 1397-1397 нет ни одного из: «ApiResponse<null>»
   roo_code/roo-context/api/notifications.md:265 → mocks/notifications.ts:436-441 — нет токена в диапазоне: в 436-441 нет ни одного из: «else», «NOTIFICATION_NOT_FOUND»
   roo_code/roo-context/api/notifications.md:276 → backend/app/modules/notifications/features/feed/action.py:71-71 — нет токена в диапазоне: в 71-71 нет ни одного из: «mark_read», «notification_reads»
   roo_code/roo-context/api/notifications.md:277 → backend/app/modules/notifications/shared/models.py:33-36 — нет токена в диапазоне: в 33-36 нет ни одного из: «read_at»
   roo_code/roo-context/api/notifications.md:281 → mocks/notifications.ts:436-441 — нет токена в диапазоне: в 436-441 нет ни одного из: «mockMarkAsRead»
-  roo_code/roo-context/api/notifications.md:301 → mocks/index.ts:1392-1392 — нет токена в диапазоне: в 1392-1392 нет ни одного из: «ApiResponse<null>»
+  roo_code/roo-context/api/notifications.md:301 → mocks/index.ts:1405-1405 — нет токена в диапазоне: в 1392-1392 нет ни одного из: «ApiResponse<null>»
   roo_code/roo-context/api/notifications.md:320 → backend/app/modules/notifications/features/feed/action.py:61-61 — нет токена в диапазоне: в 61-61 нет ни одного из: «mark_all_read», «notification_reads»
   roo_code/roo-context/api/notifications.md:321 → backend/app/modules/notifications/shared/models.py:33-36 — нет токена в диапазоне: в 33-36 нет ни одного из: «is_read»
   roo_code/roo-context/api/notifications.md:325 → mocks/notifications.ts:443-445 — нет токена в диапазоне: в 443-445 нет ни одного из: «mockMarkAllAsRead»
@@ -216,7 +216,7 @@ cd frontend_vue && env CONTRACT_REFS=roo_code/roo-context/api/audit-feed.md ./no
  RUN  v4.1.10 /home/greatgleb/.local/share/flexiron/night-2026-09-28-2152/run-2/wt-short-refs-notifications-audit-feed/frontend_vue
 
 roo_code/roo-context/api/audit-feed.md: ссылок 183, битых 14, глазами 6, без токена 135
-  roo_code/roo-context/api/audit-feed.md:76 → mocks/index.ts:451-451 — нет токена в диапазоне: в 451-451 нет ни одного из: «page», «pageSize»
+  roo_code/roo-context/api/audit-feed.md:76 → mocks/index.ts:452-452 — нет токена в диапазоне: в 451-451 нет ни одного из: «page», «pageSize»
   roo_code/roo-context/api/audit-feed.md:100 → composables/useAuditFeed.ts:66-68 — нет токена в диапазоне: в 66-68 нет ни одного из: «pageSize», «totalPages»
   roo_code/roo-context/api/audit-feed.md:113 → LogsSettings.vue:170-173 — нет токена в диапазоне: в 170-173 нет ни одного из: «UNAUTHORIZED»
   roo_code/roo-context/api/audit-feed.md:128 → services/auditFeedService.ts:45-47 — нет токена в диапазоне: в 45-47 нет ни одного из: «getAuditFeedUsers»
@@ -262,13 +262,13 @@ roo_code/roo-context/api/notifications.md: ссылок 203, битых 32, гл
   roo_code/roo-context/api/notifications.md:222 → NotificationDropdown.vue:96-96 — нет токена в диапазоне: в 96-96 нет ни одного из: «startPolling»
   roo_code/roo-context/api/notifications.md:229 → backend/app/modules/notifications/features/feed/action.py:51-51 — нет токена в диапазоне: в 51-51 нет ни одного из: «unread_count»
   roo_code/roo-context/api/notifications.md:230 → backend/app/modules/notifications/shared/models.py:33-36 — нет токена в диапазоне: в 33-36 нет ни одного из: «is_read»
-  roo_code/roo-context/api/notifications.md:245 → mocks/index.ts:1394-1394 — нет токена в диапазоне: в 1394-1394 нет ни одного из: «/^\/api\/notifications\/([^/]+)\/read$/»
-  roo_code/roo-context/api/notifications.md:255 → mocks/index.ts:1397-1397 — нет токена в диапазоне: в 1397-1397 нет ни одного из: «ApiResponse<null>»
+  roo_code/roo-context/api/notifications.md:245 → mocks/index.ts:1407-1407 — нет токена в диапазоне: в 1394-1394 нет ни одного из: «/^\/api\/notifications\/([^/]+)\/read$/»
+  roo_code/roo-context/api/notifications.md:255 → mocks/index.ts:1410-1410 — нет токена в диапазоне: в 1397-1397 нет ни одного из: «ApiResponse<null>»
   roo_code/roo-context/api/notifications.md:265 → mocks/notifications.ts:436-441 — нет токена в диапазоне: в 436-441 нет ни одного из: «else», «NOTIFICATION_NOT_FOUND»
   roo_code/roo-context/api/notifications.md:276 → backend/app/modules/notifications/features/feed/action.py:71-71 — нет токена в диапазоне: в 71-71 нет ни одного из: «mark_read», «notification_reads»
   roo_code/roo-context/api/notifications.md:277 → backend/app/modules/notifications/shared/models.py:33-36 — нет токена в диапазоне: в 33-36 нет ни одного из: «read_at»
   roo_code/roo-context/api/notifications.md:281 → mocks/notifications.ts:436-441 — нет токена в диапазоне: в 436-441 нет ни одного из: «mockMarkAsRead»
-  roo_code/roo-context/api/notifications.md:301 → mocks/index.ts:1392-1392 — нет токена в диапазоне: в 1392-1392 нет ни одного из: «ApiResponse<null>»
+  roo_code/roo-context/api/notifications.md:301 → mocks/index.ts:1405-1405 — нет токена в диапазоне: в 1392-1392 нет ни одного из: «ApiResponse<null>»
   roo_code/roo-context/api/notifications.md:320 → backend/app/modules/notifications/features/feed/action.py:61-61 — нет токена в диапазоне: в 61-61 нет ни одного из: «mark_all_read», «notification_reads»
   roo_code/roo-context/api/notifications.md:321 → backend/app/modules/notifications/shared/models.py:33-36 — нет токена в диапазоне: в 33-36 нет ни одного из: «is_read»
   roo_code/roo-context/api/notifications.md:325 → mocks/notifications.ts:443-445 — нет токена в диапазоне: в 443-445 нет ни одного из: «mockMarkAllAsRead»
@@ -302,7 +302,7 @@ cd frontend_vue && env CONTRACT_REFS=roo_code/roo-context/api/audit-feed.md ./no
  RUN  v4.1.10 /home/greatgleb/.local/share/flexiron/night-2026-09-28-2152/run-2/wt-short-refs-notifications-audit-feed/frontend_vue
 
 roo_code/roo-context/api/audit-feed.md: ссылок 183, битых 14, глазами 6, без токена 135
-  roo_code/roo-context/api/audit-feed.md:76 → mocks/index.ts:451-451 — нет токена в диапазоне: в 451-451 нет ни одного из: «page», «pageSize»
+  roo_code/roo-context/api/audit-feed.md:76 → mocks/index.ts:452-452 — нет токена в диапазоне: в 451-451 нет ни одного из: «page», «pageSize»
   roo_code/roo-context/api/audit-feed.md:100 → composables/useAuditFeed.ts:66-68 — нет токена в диапазоне: в 66-68 нет ни одного из: «pageSize», «totalPages»
   roo_code/roo-context/api/audit-feed.md:113 → LogsSettings.vue:170-173 — нет токена в диапазоне: в 170-173 нет ни одного из: «UNAUTHORIZED»
   roo_code/roo-context/api/audit-feed.md:128 → services/auditFeedService.ts:45-47 — нет токена в диапазоне: в 45-47 нет ни одного из: «getAuditFeedUsers»

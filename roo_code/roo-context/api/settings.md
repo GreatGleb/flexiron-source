@@ -169,7 +169,7 @@
 пользователя нет арендатора. Своего кода у эндпоинта нет ни одного; мок не бросает ничего.
 
 Бэкенд: `settings/features/crud/action.py:65-75` — `get_company_route` · схемы `crud/schemas.py:15-36`
-Реализация: `services/settingsService.ts:26` — `getCompany` · мок `mocks/index.ts:381` →
+Реализация: `services/settingsService.ts:26` — `getCompany` · мок `mocks/index.ts:382` →
 `mocks/settings.ts:471` — `mockGetCompany`
 
 ---
@@ -215,7 +215,7 @@
 эта задача его не строит и сегодня отдаёт путь к файлу как он есть.
 
 Бэкенд: `settings/features/crud/action.py:79-90` — `patch_company_route` · схемы `crud/schemas.py:39-58`
-Реализация: `services/settingsService.ts:30` — `saveCompany` · мок `mocks/index.ts:1340` →
+Реализация: `services/settingsService.ts:30` — `saveCompany` · мок `mocks/index.ts:1353` →
 `mocks/settings.ts:480` — `mockPatchCompany`
 
 ---
@@ -288,7 +288,7 @@
 Ошибки: коды ядра; своих нет, мок не бросает ничего.
 
 Бэкенд: `settings/features/crud/action.py:98-108` — `get_constants_route` · схемы `crud/schemas.py:63-84`
-Реализация: `services/settingsService.ts:42` — `getConstants` · мок `mocks/index.ts:382` →
+Реализация: `services/settingsService.ts:42` — `getConstants` · мок `mocks/index.ts:383` →
 `mocks/settings.ts:487` — `mockGetConstants`
 
 ---
@@ -343,7 +343,7 @@
 потому что сервер, записывая `is_default`, других валют не касается.
 
 Бэкенд: `settings/features/crud/action.py:112-123` — `patch_constants_route` · схемы `crud/schemas.py:87-106`
-Реализация: `services/settingsService.ts:46` — `saveConstants` · мок `mocks/index.ts:1344` →
+Реализация: `services/settingsService.ts:46` — `saveConstants` · мок `mocks/index.ts:1357` →
 `mocks/settings.ts:507` — `mockPatchConstants`
 
 ---
@@ -466,7 +466,7 @@ frontend_vue/src/composables/useSettings.ts` → по нулю в каждом. 
 Ошибки: коды ядра; своих нет, мок не бросает ничего.
 
 Бэкенд: `settings/features/crud/action.py:131-141` — `get_currencies_route` · схемы `crud/schemas.py:111-120`
-Реализация: `services/settingsService.ts:52` — `getCurrencies` · мок `mocks/index.ts:384` →
+Реализация: `services/settingsService.ts:52` — `getCurrencies` · мок `mocks/index.ts:385` →
 `mocks/settings.ts:514` — `mockGetCurrencies`
 
 ---
@@ -499,7 +499,7 @@ frontend_vue/src/composables/useSettings.ts` → по нулю в каждом. 
 дублей не ловит — `isCurrencyFormValid` проверяет только непустоту (`SettingsLayout.vue:354`).
 
 Бэкенд: `settings/features/crud/action.py:145-167` — `create_currency_route` · схемы `crud/schemas.py:123-134`
-Реализация: `services/settingsService.ts:56` — `createCurrency` · мок `mocks/index.ts:1125` →
+Реализация: `services/settingsService.ts:56` — `createCurrency` · мок `mocks/index.ts:1138` →
 `mocks/settings.ts:556` — `mockCreateCurrency`
 
 ---
@@ -539,7 +539,7 @@ frontend_vue/src/composables/useSettings.ts` → по нулю в каждом. 
 как и остальные запросы домена. БАГ-09 закрыт этой работой.
 
 Бэкенд: `settings/features/crud/action.py:171-186` — `patch_currency_route` · схемы `crud/schemas.py:137-144`
-Реализация: `services/settingsService.ts:60` — `updateCurrency` · мок `mocks/index.ts:1357` →
+Реализация: `services/settingsService.ts:60` — `updateCurrency` · мок `mocks/index.ts:1370` →
 `mocks/settings.ts:565` — `mockUpdateCurrency`
 
 ---
@@ -578,7 +578,7 @@ frontend_vue/src/composables/useSettings.ts` → по нулю в каждом. 
 
 Бэкенд: `settings/features/crud/action.py:190-209` — `delete_currency_route` · домен `crud/domain.py:389-404`
 (отказ `CURRENCY_IS_DEFAULT` — `:317-319`, отказ `CURRENCY_IN_USE` — `:325`)
-Реализация: `services/settingsService.ts:63` — `deleteCurrency` · мок `mocks/index.ts:1633` →
+Реализация: `services/settingsService.ts:63` — `deleteCurrency` · мок `mocks/index.ts:1646` →
 `mocks/settings.ts:571` — `mockDeleteCurrency`
 
 ---
@@ -615,7 +615,7 @@ list[dict] в SettingsListResponse (С0).
 Ошибки: коды ядра; своих нет, мок не бросает ничего.
 
 Бэкенд: `settings/features/crud/action.py:217-227` — `get_uoms_route` · схемы `crud/schemas.py:149-157`
-Реализация: `services/settingsService.ts:70` — `getUoms` · мок `mocks/index.ts:385` →
+Реализация: `services/settingsService.ts:70` — `getUoms` · мок `mocks/index.ts:386` →
 `mocks/settings.ts:579` — `mockGetUoms`
 
 ---
@@ -653,7 +653,7 @@ list[dict] в SettingsListResponse (С0).
 значит: ответ обязан нести тот же `code`, но полагаться на порядок сопоставления в клиенте нельзя.
 
 Бэкенд: `settings/features/crud/action.py:231-242` — `create_uom_route` · схемы `crud/schemas.py:160-167`
-Реализация: `services/settingsService.ts:74` — `createUom` · мок `mocks/index.ts:1127` →
+Реализация: `services/settingsService.ts:74` — `createUom` · мок `mocks/index.ts:1140` →
 `mocks/settings.ts:598` — `mockCreateUom`
 
 ---
@@ -688,7 +688,7 @@ list[dict] в SettingsListResponse (С0).
 
 Бэкенд: `settings/features/crud/action.py:246-261` — `patch_uom_route` · схемы `crud/schemas.py:170-177`
 Реализация: `services/settingsService.ts:68-70` — `updateUom` (вызывающего нет) · мок
-`mocks/index.ts:1373` → `mocks/settings.ts:562-565` — `mockUpdateUom`
+`mocks/index.ts:1386` → `mocks/settings.ts:562-565` — `mockUpdateUom`
 
 ---
 
@@ -727,7 +727,7 @@ list[dict] в SettingsListResponse (С0).
 каталога §2 назван — `UOM_IN_USE`. Общее правило — [§22](00-conventions.md).
 
 Бэкенд: `settings/features/crud/action.py:265-284` — `delete_uom_route` · домен `crud/domain.py:488-515`
-Реализация: `services/settingsService.ts:76` — `deleteUom` · мок `mocks/index.ts:1638` →
+Реализация: `services/settingsService.ts:76` — `deleteUom` · мок `mocks/index.ts:1651` →
 `mocks/settings.ts:613` — `mockDeleteUom`
 
 ---
@@ -773,7 +773,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 Ошибки: коды ядра; своих нет, мок не бросает ничего.
 
 Бэкенд: `settings/features/crud/action.py:292-302` — `get_conversions_route` · схемы `crud/schemas.py:182-192`
-Реализация: `services/settingsService.ts:88` — `getConversions` · мок `mocks/index.ts:386` →
+Реализация: `services/settingsService.ts:88` — `getConversions` · мок `mocks/index.ts:387` →
 `mocks/settings.ts:642` — `mockGetConversions`
 
 ---
@@ -815,7 +815,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 уже описана.
 
 Бэкенд: `settings/features/crud/action.py:306-328` — `create_conversion_route` · схемы `crud/schemas.py:195-204`
-Реализация: `services/settingsService.ts:92` — `createConversion` · мок `mocks/index.ts:1129` →
+Реализация: `services/settingsService.ts:92` — `createConversion` · мок `mocks/index.ts:1142` →
 `mocks/settings.ts:646` — `mockCreateConversion`
 
 ---
@@ -854,7 +854,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 (БАГ-11). Мок — `CONVERSION_NOT_FOUND`. Роут требует общий get_current_user (С0).
 
 Бэкенд: `settings/features/crud/action.py:332-347` — `patch_conversion_route` · схемы `crud/schemas.py:207-216`
-Реализация: `services/settingsService.ts:96` — `updateConversion` · мок `mocks/index.ts:1365` →
+Реализация: `services/settingsService.ts:96` — `updateConversion` · мок `mocks/index.ts:1378` →
 `mocks/settings.ts:675` — `mockUpdateConversion`
 
 ---
@@ -876,7 +876,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 строка владельцу.
 
 Бэкенд: `settings/features/crud/action.py:351-362` — `delete_conversion_route` · домен `crud/domain.py:620-624`
-Реализация: `services/settingsService.ts:94` — `deleteConversion` · мок `mocks/index.ts:1643` →
+Реализация: `services/settingsService.ts:94` — `deleteConversion` · мок `mocks/index.ts:1656` →
 `mocks/settings.ts:681` — `mockDeleteConversion`
 
 ---
@@ -922,7 +922,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 Ошибки: коды ядра; своих нет, мок не бросает ничего.
 
 Бэкенд: `settings/features/crud/action.py:370-380` — `get_order_statuses_route` · схемы `crud/schemas.py:221-232`
-Реализация: `services/settingsService.ts:106` — `getOrderStatuses` · мок `mocks/index.ts:387` →
+Реализация: `services/settingsService.ts:106` — `getOrderStatuses` · мок `mocks/index.ts:388` →
 `mocks/settings.ts:689` — `mockGetOrderStatuses`
 
 ---
@@ -961,7 +961,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 целиком; сопоставление — задача клиента.
 
 Бэкенд: `settings/features/crud/action.py:384-395` — `create_order_status_route` · схемы `crud/schemas.py:235-244`
-Реализация: `services/settingsService.ts:112` — `createOrderStatus` · мок `mocks/index.ts:1131` →
+Реализация: `services/settingsService.ts:112` — `createOrderStatus` · мок `mocks/index.ts:1144` →
 `mocks/settings.ts:693` — `mockCreateOrderStatus`
 
 ---
@@ -1002,7 +1002,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 (`crud/domain.py:681-682`), ни в моке.
 
 Бэкенд: `settings/features/crud/action.py:411-426` — `patch_order_status_route` · схемы `crud/schemas.py:247-255`
-Реализация: `services/settingsService.ts:120` — `updateOrderStatus` · мок `mocks/index.ts:1379` →
+Реализация: `services/settingsService.ts:120` — `updateOrderStatus` · мок `mocks/index.ts:1392` →
 `mocks/settings.ts:703` — `mockUpdateOrderStatus`
 
 ---
@@ -1047,7 +1047,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 `ORDER_STATUS_REORDER_INCOMPLETE` (422), и прежний порядок остаётся нетронутым.
 
 Бэкенд: `settings/features/crud/action.py:399-407` — `reorder_order_statuses_route` · репозиторий `crud/repository.py:311-323`
-Реализация: `services/settingsService.ts:118` — `moveOrderStatus` · мок `mocks/index.ts:1147` →
+Реализация: `services/settingsService.ts:118` — `moveOrderStatus` · мок `mocks/index.ts:1160` →
 `mocks/settings.ts:709` — `mockMoveOrderStatus`
 
 ---
@@ -1075,7 +1075,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 сортировкой; обязан ли сервер нормализовать — строка владельцу.
 
 Бэкенд: `settings/features/crud/action.py:430-449` — `delete_order_status_route` · домен `crud/domain.py:705-717`
-Реализация: `services/settingsService.ts:129` — `deleteOrderStatus` · мок `mocks/index.ts:1648` →
+Реализация: `services/settingsService.ts:129` — `deleteOrderStatus` · мок `mocks/index.ts:1661` →
 `mocks/settings.ts:727` — `mockDeleteOrderStatus`
 
 ---
@@ -1119,7 +1119,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 `profile/action.py:32-51`, источник `profile/domain.py:48`). Мок не бросает ничего.
 
 Бэкенд: `settings/features/profile/action.py:32-51` — `get_profile` · схемы `profile/schemas.py:10-24`
-Реализация: `services/settingsService.ts:164-166` — `getProfile` · мок `mocks/index.ts:388` →
+Реализация: `services/settingsService.ts:164-166` — `getProfile` · мок `mocks/index.ts:389` →
 `mocks/settings.ts:789` — `mockGetProfile`
 
 ---
@@ -1152,7 +1152,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 домена `auth` (§4 соглашений).
 
 Бэкенд: `settings/features/profile/action.py:55-80` — `patch_profile` · схемы `profile/schemas.py:27-35`
-Реализация: `services/settingsService.ts:168-170` — `saveProfile` · мок `mocks/index.ts:1348` →
+Реализация: `services/settingsService.ts:168-170` — `saveProfile` · мок `mocks/index.ts:1361` →
 `mocks/settings.ts:798` — `mockPatchProfile`
 
 ---
@@ -1175,7 +1175,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Ответ: `ApiResponse` только с сообщением, данных нет (`profile/action.py:84-106`). **Мок этот
 эндпоинт не реализует** — ветка возвращает `undefined` и ничего не проверяет
-(`mocks/index.ts:1132`): под моками смена пароля всегда «успешна», и ни один путь отказа в демо не
+(`mocks/index.ts:1145`): под моками смена пароля всегда «успешна», и ни один путь отказа в демо не
 воспроизводится.
 
 Ошибки: `UNAUTHORIZED`, `NOT_FOUND` (404, `profile/action.py:84-106`) и `VALIDATION_ERROR` (422,
@@ -1189,7 +1189,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 старый контракт обещал «3 попытки в минуту на IP».
 
 Бэкенд: `settings/features/profile/action.py:84-106` — `change_password` · схемы `profile/schemas.py:38-45`
-Реализация: `services/settingsService.ts:172-179` — `changePassword` · мок `mocks/index.ts:1132` (no-op)
+Реализация: `services/settingsService.ts:172-179` — `changePassword` · мок `mocks/index.ts:1145` (no-op)
 
 ---
 
@@ -1243,7 +1243,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 `settings/features/mail/domain.py:77` — `get_mail_settings`. Арендатор без строки получает
 **пустую форму**, а не отказ: `to_response(None)` (`domain.py:63`) отдаёт умолчания и
 `passwordSet: false` — вкладка открывается у всех.
-Реализация: `services/settingsService.ts:165` — `getMailServer` · мок `mocks/index.ts:389` →
+Реализация: `services/settingsService.ts:165` — `getMailServer` · мок `mocks/index.ts:390` →
 `mocks/settings.ts:748` — `mockGetMail`
 
 ---
@@ -1279,7 +1279,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 `settings/features/mail/repository.py` — `upsert_mail_settings` (строка создаётся первым Save).
 Пароль шифруется при непустом значении (`core/crypto.py:46`); отсутствующий и пустой `password`
 означают одно и то же — «не менять», и стереть пароль этим эндпоинтом нельзя.
-Реализация: `services/settingsService.ts:169` — `saveMailServer` · мок `mocks/index.ts:1352` →
+Реализация: `services/settingsService.ts:169` — `saveMailServer` · мок `mocks/index.ts:1365` →
 `mocks/settings.ts:757` — `mockPatchMail`
 
 ---
@@ -1319,7 +1319,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 (`backend/app/modules/bcc/features/send_request/transport.py:11`), но вызывается он оттуда, где
 ему и место: `settings` берёт его через `bcc/internal_api/interface.py` — `send_smtp_message`.
 Проверка — `backend/tests/modules/settings/test_mail_settings.py`.
-Реализация: `services/settingsService.ts:178` — `sendMailServerTest` · мок `mocks/index.ts:1134` →
+Реализация: `services/settingsService.ts:178` — `sendMailServerTest` · мок `mocks/index.ts:1147` →
 `mocks/settings.ts:780` — `mockSendMailTest`
 
 ---
@@ -1374,7 +1374,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 из строки карты, а ссылка собирается из записи `uploaded_files` — поэтому она и пуста, если записи
 больше нет: строка карты одна ссылки не даёт. Форма ответа прежняя,
 `{fileId, name, mime, size, url, uploadedAt} | null`, и `null` — успех, а не 404.
-Реализация: `services/settingsService.ts:127-129` — `getWarehouseMap` · мок `mocks/index.ts:390` →
+Реализация: `services/settingsService.ts:127-129` — `getWarehouseMap` · мок `mocks/index.ts:391` →
 `mocks/settings.ts:809` — `mockGetWarehouseMap`
 
 ---
@@ -1412,7 +1412,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Бэкенд: таблица `warehouse_map`, роут `settings/features/warehouse_map/action.py` —
 `save_warehouse_map`; сохранение снимает пометку черновика с файла (П31).
-Реализация: `services/settingsService.ts:151` — `saveWarehouseMap` · мок `mocks/index.ts:1156` →
+Реализация: `services/settingsService.ts:151` — `saveWarehouseMap` · мок `mocks/index.ts:1169` →
 `mocks/settings.ts:813` — `mockSaveWarehouseMap`
 
 ---
@@ -1436,7 +1436,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 
 Бэкенд: таблица `warehouse_map`, роут `settings/features/warehouse_map/action.py` —
 `delete_warehouse_map`; удаляется строка карты, файл остаётся (В4).
-Реализация: `services/settingsService.ts:155` — `deleteWarehouseMap` · мок `mocks/index.ts:1653` →
+Реализация: `services/settingsService.ts:155` — `deleteWarehouseMap` · мок `mocks/index.ts:1666` →
 `mocks/settings.ts:823` — `mockDeleteWarehouseMap`
 
 ---
@@ -1486,7 +1486,7 @@ else None`, а ноль в Python ложен (`crud/domain.py:530`, тот же 
 арендатора создаётся при первом чтении тем же приёмом, каким `get_global_constants` достраивает
 отсутствующую строку констант, значениями мока (`mocks/settings.ts:66-70`); эндпоинта на запись
 по-прежнему нет.
-Реализация: `services/settingsService.ts:36` — `getOrderPermissions` · мок `mocks/index.ts:383` →
+Реализация: `services/settingsService.ts:36` — `getOrderPermissions` · мок `mocks/index.ts:384` →
 `mocks/settings.ts:498` — `mockGetOrderPermissions`
 
 ---
@@ -1541,7 +1541,7 @@ frontend_vue/src/services/mocks/settings.ts backend/app/modules/settings` → п
 
 - **один подраздел мок держит, а сервер не знает вовсе**: матрица прав заказа (см. её раздел) —
   почту закрыл слайс С8, карту склада — слайс С9, и из семи эндпоинтов без бэкенда остался один;
-- **пароль мок не хранит и не проверяет**: смена пароля у него no-op (`mocks/index.ts:1132`), и
+- **пароль мок не хранит и не проверяет**: смена пароля у него no-op (`mocks/index.ts:1145`), и
   ни один из трёх путей отказа в демо не воспроизводится;
 - **системности статуса мок не проверяет** (БАГ-14), а сервер отвечает 403;
 - **дубль пары единиц мок не ловит** (`mocks/settings.ts:609-616`), а сервер отвечает 409;
@@ -1690,7 +1690,7 @@ Profile передаёт user_id/tenant_id через internal API auth, без 
 | «Сервер НЕ возвращает данные пользователя» у смены пароля | верно и подтверждено: ответ несёт только сообщение (`profile/action.py:96`) |
 | общие правила: конверт ответа, коды ядра, `PATCH` против `PUT`, мультиарендность, форма `id`, `TranslatedString`, clean-slate | перенесены в [`00-conventions.md`](00-conventions.md) (§1, §2, §3, §4, §19, §12, §15) — правило двух и более доменов в доменном файле не дублируется |
 | — (не было в прежнем тексте) | `GET /api/settings/order-permissions` описания не имел вовсе: `grep -n "order-permissions\|orderPermissions" roo_code/roo-context/03-api-contract.md` → ни одного попадания. Теперь описан своим разделом |
-| — (не было в прежнем тексте) | две ветки мока без вызывающего — `GET /api/settings` (`mocks/index.ts:410`) и `PUT /api/settings` (`:1151`), сироты из линзы К2: `grep -rn "'/api/settings'" frontend_vue/src --include=*.ts --include=*.vue \| grep -v mocks` → пусто. Эндпоинтами домена они не являются: чтения и записи всего дерева настроек одним запросом в контракте нет |
+| — (не было в прежнем тексте) | две ветки мока без вызывающего — `GET /api/settings` (`mocks/index.ts:411`) и `PUT /api/settings` (`:1164`), сироты из линзы К2: `grep -rn "'/api/settings'" frontend_vue/src --include=*.ts --include=*.vue \| grep -v mocks` → пусто. Эндпоинтами домена они не являются: чтения и записи всего дерева настроек одним запросом в контракте нет |
 
 ---
 

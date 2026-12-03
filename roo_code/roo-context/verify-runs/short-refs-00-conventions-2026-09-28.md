@@ -80,7 +80,7 @@ roo_code/roo-context/api/00-conventions.md: ссылок 336, битых 29, г�
   roo_code/roo-context/api/00-conventions.md:708 → suppliers/shared/models.py:188-194 — нет токена в диапазоне: в 188-194 нет ни одного из: «StockAuditEntry»
   roo_code/roo-context/api/00-conventions.md:736 → types/audit.ts:5-14 — нет токена в диапазоне: в 5-14 нет ни одного из: «entity_type»
   roo_code/roo-context/api/00-conventions.md:750 → warehouse/shared/models.py:310-310 — нет токена в диапазоне: в 310-310 нет ни одного из: «old_value», «new_value», «Text»
-  roo_code/roo-context/api/00-conventions.md:939 → mocks/index.ts:1583-1583 — нет токена в диапазоне: в 1583-1583 нет ни одного из: «ifMatchVersion»
+  roo_code/roo-context/api/00-conventions.md:939 → mocks/index.ts:1596-1596 — нет токена в диапазоне: в 1583-1583 нет ни одного из: «ifMatchVersion»
   roo_code/roo-context/api/00-conventions.md:1002 → suppliers/shared/models.py:252-252 — нет токена в диапазоне: в 252-252 нет ни одного из: «bcc_events.source», «String(50)»
   roo_code/roo-context/api/00-conventions.md:1004 → suppliers/shared/models.py:129-129 — нет токена в диапазоне: в 129-129 нет ни одного из: «{ru,en,lt}», «String(255)»
   roo_code/roo-context/api/00-conventions.md:1043 → services/api.ts:153-156 — нет токена в диапазоне: в 153-156 нет ни одного из: «url.searchParams»
@@ -127,7 +127,7 @@ roo_code/roo-context/api/00-conventions.md: ссылок 336, битых 29, г�
   roo_code/roo-context/api/00-conventions.md:708 → suppliers/shared/models.py:188-194 — нет токена в диапазоне: в 188-194 нет ни одного из: «StockAuditEntry»
   roo_code/roo-context/api/00-conventions.md:736 → types/audit.ts:5-14 — нет токена в диапазоне: в 5-14 нет ни одного из: «entity_type»
   roo_code/roo-context/api/00-conventions.md:750 → warehouse/shared/models.py:310-310 — нет токена в диапазоне: в 310-310 нет ни одного из: «old_value», «new_value», «Text»
-  roo_code/roo-context/api/00-conventions.md:939 → mocks/index.ts:1583-1583 — нет токена в диапазоне: в 1583-1583 нет ни одного из: «ifMatchVersion»
+  roo_code/roo-context/api/00-conventions.md:939 → mocks/index.ts:1596-1596 — нет токена в диапазоне: в 1583-1583 нет ни одного из: «ifMatchVersion»
   roo_code/roo-context/api/00-conventions.md:1002 → suppliers/shared/models.py:252-252 — нет токена в диапазоне: в 252-252 нет ни одного из: «bcc_events.source», «String(50)»
   roo_code/roo-context/api/00-conventions.md:1004 → suppliers/shared/models.py:129-129 — нет токена в диапазоне: в 129-129 нет ни одного из: «{ru,en,lt}», «String(255)»
   roo_code/roo-context/api/00-conventions.md:1043 → services/api.ts:153-156 — нет токена в диапазоне: в 153-156 нет ни одного из: «url.searchParams»

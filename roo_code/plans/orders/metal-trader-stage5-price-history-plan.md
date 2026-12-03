@@ -53,7 +53,7 @@
 | З9 | Спека средних цен существует и считает ожидание **независимо**, по строкам и без валют | `src/services/mocks/order-audit-avg-prices.spec.ts:55-85`, тесты `:159`, `:193`; входит в `npm run test:audit` (`vitest.audit.config.ts`, `include: src/**/order-audit-*.spec.ts`) |
 | З10 | Право `seeCost` в моке заказов — приватная `maySeeCost()` (роль профиля ∈ `orderPermissions.seeCost`). Себестоимость в заказе сегодня **занавеска**: приходит всем, прячется на экране; вырезается только история заказа | `orders.ts:1394-1397`, вырезание журнала `:1387-1389`; контракт — `roo_code/plans/orders/orders-backend-contract.md` §5 (строки 375–402) |
 | З11 | Пути истории продаж нет нигде: ни в клиенте, ни в моке, ни на сервере | `grep -rn "sales-history\|salesHistory" frontend_vue/src frontend_vue/tests backend/app` → пусто |
-| З12 | В диспетчере моков карточка заказа — `^/api/orders/([^/]+)$`: литеральный `/api/orders/sales-history` она **перехватит** как id заказа, поэтому новый маршрут ставится выше неё — как уже сделано с `return-plan`/`returns` (комментарий «Both before the bare `/api/orders/:id` below»). Список заказов читает query через `params?.…` | `src/services/mocks/index.ts:728-730`, комментарий `:701-702`, список `:662-668` |
+| З12 | В диспетчере моков карточка заказа — `^/api/orders/([^/]+)$`: литеральный `/api/orders/sales-history` она **перехватит** как id заказа, поэтому новый маршрут ставится выше неё — как уже сделано с `return-plan`/`returns` (комментарий «Both before the bare `/api/orders/:id` below»). Список заказов читает query через `params?.…` | `src/services/mocks/index.ts:729-731`, комментарий `:702-703`, список `:663-669` |
 | З13 | Константы арендатора во фронте — четыре поля; контракт и сервер уже знают шесть (`paymentDeferralDays`, `defaultKerfMm`, `reservationHoldDays`) | `src/types/settings.ts:25-42`; `roo_code/roo-context/api/settings.md:236-255`; `backend/app/modules/settings/shared/models.py:39`, `:63-66`; `crud/schemas.py:63-84`, `:87-106` |
 | З14 | Границы констант на сервере — словарь `CONSTANT_BOUNDS`, отказ `CONSTANT_OUT_OF_RANGE`; мок `mockPatchConstants` границ не проверяет вовсе (`Object.assign`) | `backend/app/modules/settings/features/crud/domain.py:749`, `:762`, вызов `:269`; `src/services/mocks/settings.ts:515-517`; ключ перевода — `src/composables/useSettings.ts:38` |
 | З15 | Бэкенд заказов: модели только `Order` и `OrderItem`; таблиц отгрузок и возвратов нет; `orders/internal_api` отдаёт одну функцию `count_orders_for_client`; `warehouse/internal_api` пуст (только докстрока); у `clients` модуля `internal_api` нет; у `orders` нет ни одного слайса (`features/` — только `__init__.py`) | `backend/app/modules/orders/shared/models.py:11`, `:77`; `orders/internal_api/interface.py:18`; `warehouse/internal_api/interface.py`; `ls backend/app/modules/clients/` → `features`, `shared`, без `internal_api`; `ls backend/app/modules/orders/features` |
@@ -534,7 +534,7 @@ npm run verify`; трогавшие моки заказов или товаро�
   `./products` рядом с `STORE`, `orders.ts:107`) → единица цены (Р5-10); без права — `maySeeCost()`
   (Р5-18) обнуляет `marginPercent` и `stockCost`. Возврат — новый объект, не ссылка на хранилище
   (питфолл #13).
-- Маршрут в `mocks/index.ts` **выше** карточки заказа `^/api/orders/([^/]+)$` (`:728`, З12):
+- Маршрут в `mocks/index.ts` **выше** карточки заказа `^/api/orders/([^/]+)$` (`:729`, З12):
   `path === '/api/orders/sales-history'`, параметры `productId`, `clientId`, `days` из `params`, как
   у списка заказов (`:662-668`).
 - `getSalesHistory(productId, { clientId, days })` в `ordersService.ts` через `apiGet`.
@@ -780,7 +780,7 @@ src/composables/useOrderCreate.spec.ts` — дополнить: «взять ц�
 | 0 контекст и чекпоинт | замер §1, задача 0 | предусловие «этап 1 слит» — машинное |
 | 3a контракт | задача 1 | до типов — порядок `create-plan.md` |
 | 1 типы | задачи 2, 3 | `avgSalePrices` — в задаче 3 вместе с читателями |
-| 2 моки и регистрация | задачи 3, 4 | маршрут — литеральный, выше карточки заказа (`mocks/index.ts:728`, З12); `/translated`-вариант (как у списка, `:662`) не нужен — имён каталога в ответе нет |
+| 2 моки и регистрация | задачи 3, 4 | маршрут — литеральный, выше карточки заказа (`mocks/index.ts:729`, З12); `/translated`-вариант (как у списка, `:663`) не нужен — имён каталога в ответе нет |
 | 3b сервис | задача 4 | write-back и снятие «спроектировано» — там же |
 | 4 композаблы | задача 6 | quick-read: подсказка только читает; запись — путь `editLine` (clean-slate карточки не меняется) |
 | 5 i18n | задачи 5, 6; паритет RU = EN = LT — задача 9 (Л2) | |

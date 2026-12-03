@@ -82,7 +82,7 @@ schemas → repository → domain → action, миграции в `backend/alemb
 цитата вывода была неверна.
 
 Образец для правки уже есть в проекте и в том же дереве: `mocks/index.ts` бросает
-`ApiRequestError` пятнадцатью местами, первое — `frontend_vue/src/services/mocks/index.ts:287`, и
+`ApiRequestError` пятнадцатью местами, первое — `frontend_vue/src/services/mocks/index.ts:288`, и
 причина записана рядом (`:257`): мок обязан быть неотличим от сервера, клиент читает код из поля.
 
 **Почему это безопасно делать до остальных 202 мест.** Замер, которого у прежнего числа 194 не было
@@ -576,7 +576,7 @@ schemas → repository → domain → action, миграции в `backend/alemb
 **Файлы:** `frontend_vue/src/services/mocks/finance.ts`, новый
 `frontend_vue/src/services/mocks/finance-refusal-code.spec.ts`.
 Оба `throw new Error('PAYMENT_NOT_FOUND')` (`frontend_vue/src/services/mocks/finance.ts:428` и
-`:475`) переводятся на `ApiRequestError` по образцу `frontend_vue/src/services/mocks/index.ts:287`:
+`:475`) переводятся на `ApiRequestError` по образцу `frontend_vue/src/services/mocks/index.ts:288`:
 `status: 404`, `code: 'PAYMENT_NOT_FOUND'`, `message` — человеческая фраза. Импортируется класс `ApiRequestError` с полями `status` и `code`
 (`frontend_vue/src/types/api.ts:25-33`).
 Новая спека утверждает **поле, а не текст**: у отказа `mockGetPayment('нет-такого')` и

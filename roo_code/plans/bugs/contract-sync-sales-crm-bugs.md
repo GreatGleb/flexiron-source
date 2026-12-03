@@ -4,7 +4,7 @@
 [`roo_code/plans/api/contract-sync-plan.md`](../api/contract-sync-plan.md), фаза аудита,
 линзы К2–К4, К6. Аудит: [`roo_code/plans/api/audit/sales-crm.md`](../api/audit/sales-crm.md).
 Область: `frontend_vue/src/services/ordersService.ts:53-55` (клиент домена),
-ветка sales-crm в `frontend_vue/src/services/mocks/index.ts:538-542`,
+ветка sales-crm в `frontend_vue/src/services/mocks/index.ts:539-543`,
 `mockGetSalesCrmStats` в `frontend_vue/src/services/mocks/orders.ts:1595-1613`,
 `SalesCrmStats` в `frontend_vue/src/types/order.ts:45-58`,
 `frontend_vue/src/composables/useSalesCrmDashboard.ts`,

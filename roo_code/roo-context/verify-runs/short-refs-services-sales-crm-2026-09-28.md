@@ -111,7 +111,7 @@ roo_code/roo-context/api/services.md: ссылок 219, битых 22, глаз�
   roo_code/roo-context/api/services.md:292 → mocks/services.ts:153-153 — нет токена в диапазоне: в 153-153 нет ни одного из: «CATALOG_SERVICE_NOT_FOUND», «SERVICE_CURRENCY_NOT_FOUND»
   roo_code/roo-context/api/services.md:297 → frontend_vue/src/domain/servicePricing.spec.ts:102-107 — нет токена в диапазоне: в 102-107 нет ни одного из: «CATALOG_SERVICE_NOT_FOUND»
   roo_code/roo-context/api/services.md:301 → mocks/services.ts:155-163 — нет токена в диапазоне: в 155-163 нет ни одного из: «If-Match», «version»
-  roo_code/roo-context/api/services.md:320 → mocks/index.ts:558-558 — нет токена в диапазоне: в 558-558 нет ни одного из: «/^\/api\/services\/([^/]+)$/»
+  roo_code/roo-context/api/services.md:320 → mocks/index.ts:559-559 — нет токена в диапазоне: в 558-558 нет ни одного из: «/^\/api\/services\/([^/]+)$/»
   roo_code/roo-context/api/services.md:327 → mocks/services.ts:170-170 — нет токена в диапазоне: в 170-170 нет ни одного из: «mockDeleteService», «false», «throw»
   roo_code/roo-context/api/services.md:338 → frontend_vue/src/services/mocks/orders.ts:2440-2447 — нет токена в диапазоне: в 2418-2425 нет ни одного из: «serviceId»
   roo_code/roo-context/api/services.md:377 → mocks/services.ts:90-90 — нет токена в диапазоне: в 90-90 нет ни одного из: «SERVICE_CURRENCY_NOT_FOUND», «currencyId», «settings»
@@ -172,7 +172,7 @@ roo_code/roo-context/api/services.md: ссылок 219, битых 22, глаз�
   roo_code/roo-context/api/services.md:292 → mocks/services.ts:153-153 — нет токена в диапазоне: в 153-153 нет ни одного из: «CATALOG_SERVICE_NOT_FOUND», «SERVICE_CURRENCY_NOT_FOUND»
   roo_code/roo-context/api/services.md:297 → frontend_vue/src/domain/servicePricing.spec.ts:102-107 — нет токена в диапазоне: в 102-107 нет ни одного из: «CATALOG_SERVICE_NOT_FOUND»
   roo_code/roo-context/api/services.md:301 → mocks/services.ts:155-163 — нет токена в диапазоне: в 155-163 нет ни одного из: «If-Match», «version»
-  roo_code/roo-context/api/services.md:320 → mocks/index.ts:558-558 — нет токена в диапазоне: в 558-558 нет ни одного из: «/^\/api\/services\/([^/]+)$/»
+  roo_code/roo-context/api/services.md:320 → mocks/index.ts:559-559 — нет токена в диапазоне: в 558-558 нет ни одного из: «/^\/api\/services\/([^/]+)$/»
   roo_code/roo-context/api/services.md:327 → mocks/services.ts:170-170 — нет токена в диапазоне: в 170-170 нет ни одного из: «mockDeleteService», «false», «throw»
   roo_code/roo-context/api/services.md:338 → frontend_vue/src/services/mocks/orders.ts:2440-2447 — нет токена в диапазоне: в 2418-2425 нет ни одного из: «serviceId»
   roo_code/roo-context/api/services.md:377 → mocks/services.ts:90-90 — нет токена в диапазоне: в 90-90 нет ни одного из: «SERVICE_CURRENCY_NOT_FOUND», «currencyId», «settings»

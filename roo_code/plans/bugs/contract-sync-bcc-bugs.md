@@ -196,7 +196,7 @@ apiPost<BccRequest>(`/api/bcc/events/${eventId}/no-response`, {})               
 Каждый из двух последних кладёт новую строку в ленту (`mocks/bcc.ts:364`, `:386`), и природа
 домена — event-sourcing (`frontend_vue/src/types/bcc.ts:20`) — означает, что повтор не
 «перезапишет то же самое», а добавит второе событие. Механизм в проекте есть и работает:
-`withIdempotency` кэширует результат по ключу (`mocks/index.ts:262-269`, применение `:912`,
+`withIdempotency` кэширует результат по ключу (`mocks/index.ts:263-270`, применение `:925`,
 `:919`), генератор — `newIdempotencyKey` (`frontend_vue/src/services/api.ts:259-264`).
 
 ### Expected
@@ -237,7 +237,7 @@ export function mockAcceptResponse(eventId, payload): BccRequest | null {
 ```
 
 Ветка мока отдаёт это значение как `T` без всякой проверки
-(`frontend_vue/src/services/mocks/index.ts:925-932` и `:933-937`), а клиент типизирован на
+(`frontend_vue/src/services/mocks/index.ts:938-945` и `:946-950`), а клиент типизирован на
 `BccRequest` (`frontend_vue/src/services/bccService.ts:72`, `:76`) и кладёт результат в ленту:
 
 ```ts

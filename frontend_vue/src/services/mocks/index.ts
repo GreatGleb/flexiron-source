@@ -11,6 +11,7 @@ import {
   mockGetStockItem,
   mockGetBatches,
   mockGetBatch,
+  mockGetBatchOffers,
   mockCreateBatch,
   mockPatchBatch,
   mockDeleteBatch,
@@ -790,6 +791,18 @@ async function getMockRoute<T>(
         },
         { page, pageSize },
       ) as T,
+    )
+  }
+
+  // Проверяется ДО карточки партии: `/batches/offers` подходит под её шаблон
+  // `/batches/:id`, и обобщённое совпадение увело бы запрос в «партия не найдена» —
+  // та же ловушка, что у `/offcuts/offers` чуть ниже.
+  if (path === '/api/warehouse/batches/offers') {
+    return delay(
+      mockGetBatchOffers(params?.productId ?? '', {
+        orderId: params?.orderId,
+        lineId: params?.lineId,
+      }) as T,
     )
   }
 

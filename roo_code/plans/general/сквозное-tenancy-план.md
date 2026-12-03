@@ -264,7 +264,7 @@ data» и **ре-экспортирует ровно те две функции 
 
 - [`frontend_vue/src/types/auth.ts:11`](../../../frontend_vue/src/types/auth.ts) и `:52` — поле `tenant_id` в `UserInfo` и в ответе регистрации;
 - [`frontend_vue/src/composables/useAuth.ts:138`](../../../frontend_vue/src/composables/useAuth.ts) — оно же переписывается в кэш пользователя;
-- [`frontend_vue/src/services/mocks/index.ts:988`](../../../frontend_vue/src/services/mocks/index.ts) — `tenant-mock-001` в моке.
+- [`frontend_vue/src/services/mocks/index.ts:1001`](../../../frontend_vue/src/services/mocks/index.ts) — `tenant-mock-001` в моке.
 
 Разница принципиальная и её надо назвать словами: это **эхо ответа сервера, а не параметр
 запроса**. Ни один из 175 вызовов `tenant_id` не **шлёт** — ни телом, ни query, ни заголовком.

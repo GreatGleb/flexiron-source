@@ -799,7 +799,7 @@ if (gutter !== 24 && gutter !== 0) document.documentElement.dataset.scrollbars =
 | Есть настоящие счета | **1** (CL-009, две штуки) |
 
 **Это не поломка отображения.** Маршрут `/api/clients/:id/invoices` подключён
-([`mocks/index.ts:533`](../../../frontend_vue/src/services/mocks/index.ts#L533)), сводка
+([`mocks/index.ts:534`](../../../frontend_vue/src/services/mocks/index.ts#L533)), сводка
 считается верно ([`orders.ts:4058`](../../../frontend_vue/src/services/mocks/orders.ts#L4055)).
 Дыра в засеве: из сотни заказов документы выписываются почти только у сценарных,
 собранных руками.

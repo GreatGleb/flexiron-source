@@ -37,8 +37,8 @@
 
 - контракт говорит «Находки про код собраны… — девять штук»; их **десять**: БАГ-10 («`AlertItem` без
   идентификатора и без ссылки на сущность») добавлен позже и в счёт не попал;
-- ссылки контракта на мок-ветку (`mocks/index.ts:310-312`) устарели: ветка живёт на
-  [`frontend_vue/src/services/mocks/index.ts:391-393`](../../../frontend_vue/src/services/mocks/index.ts);
+- ссылки контракта на мок-ветку (`mocks/index.ts:311-313`) устарели: ветка живёт на
+  [`frontend_vue/src/services/mocks/index.ts:392-394`](../../../frontend_vue/src/services/mocks/index.ts);
 - ссылки контракта на фича-флаги маршрутов (`router/index.ts:92,98,…`) сдвинуты на строку: флаги
   стоят на [`frontend_vue/src/router/index.ts:93`](../../../frontend_vue/src/router/index.ts), `:99`,
   `:105`, `:111`, `:117`, `:123`, `:129`, `:135`, а операционные страницы склада — на `:259`, `:265`,
@@ -192,7 +192,7 @@
 |---|---|---|---|---|
 | `UNAUTHORIZED` | 401 | зависимость авторизации роута; класс ядра — [`backend/app/core/exceptions.py:30-34`](../../../backend/app/core/exceptions.py) | клиент домена: **никто** | единственный вызов домена не шлёт `Authorization` вовсе ([`frontend_vue/src/services/analyticsService.ts:5`](../../../frontend_vue/src/services/analyticsService.ts) — `apiGet` без второго аргумента), БАГ-02. Против настоящего сервера все восемь страниц получат 401 и напечатают сырой текст |
 | `FORBIDDEN` | 403 | `action` слайса после вопроса к матрице прав; класс — [`backend/app/core/exceptions.py:37-41`](../../../backend/app/core/exceptions.py) | клиент домена: **никто** | серверная проверка прав — заглушка, отдающая истину всем ([`backend/app/modules/auth/internal_api/interface.py:33-44`](../../../backend/app/modules/auth/internal_api/interface.py)); во фронте гейт только тарифный |
-| `VALIDATION_ERROR` | 422 | FastAPI сам, если `page` объявлен `Enum` в сигнатуре роута; класс — [`backend/app/core/exceptions.py:23-27`](../../../backend/app/core/exceptions.py) | клиент домена: **никто** | резолвер мока на неизвестное значение отдаёт `200` и валидный пустой ответ ([`frontend_vue/src/services/mocks/analytics.ts:1036-1042`](../../../frontend_vue/src/services/mocks/analytics.ts)), а ветка разбора ловит любой хвост включая слэши ([`frontend_vue/src/services/mocks/index.ts:391-393`](../../../frontend_vue/src/services/mocks/index.ts)). БАГ-07 |
+| `VALIDATION_ERROR` | 422 | FastAPI сам, если `page` объявлен `Enum` в сигнатуре роута; класс — [`backend/app/core/exceptions.py:23-27`](../../../backend/app/core/exceptions.py) | клиент домена: **никто** | резолвер мока на неизвестное значение отдаёт `200` и валидный пустой ответ ([`frontend_vue/src/services/mocks/analytics.ts:1036-1042`](../../../frontend_vue/src/services/mocks/analytics.ts)), а ветка разбора ловит любой хвост включая слэши ([`frontend_vue/src/services/mocks/index.ts:392-394`](../../../frontend_vue/src/services/mocks/index.ts)). БАГ-07 |
 
 **Читателя нет ни у одного из трёх, и это отдельная работа.** `catch` композабла кладёт в состояние
 `e.message` ([`frontend_vue/src/composables/useAnalytics.ts:17-19`](../../../frontend_vue/src/composables/useAnalytics.ts)),

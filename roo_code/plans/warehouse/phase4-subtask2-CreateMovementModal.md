@@ -33,8 +33,8 @@ Create a modal component for registering a movement (write-off / transfer / expe
 
 ### Existing services (from [`services/warehouseService.ts`](frontend_vue/src/services/warehouseService.ts))
 
-- [`createMovement(data)`](frontend_vue/src/services/warehouseService.ts:145) — creates a new movement → `WarehouseMovement`
-- [`getBatches(filters, pagination)`](frontend_vue/src/services/warehouseService.ts:52) — for batch selection dropdown
+- [`createMovement(data)`](frontend_vue/src/services/warehouseService.ts:146) — creates a new movement → `WarehouseMovement`
+- [`getBatches(filters, pagination)`](frontend_vue/src/services/warehouseService.ts:53) — for batch selection dropdown
 
 ### Existing components to use
 

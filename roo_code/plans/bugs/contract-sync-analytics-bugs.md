@@ -93,7 +93,7 @@ frontend_vue/src/services/analyticsService.ts` → `0`.
 привязаны к арендатору — `tenant_id` у шести складских таблиц
 (`backend/app/modules/warehouse/shared/models.py:16,96,136,173,207,234`) и у трёх финансовых
 (`backend/app/modules/finance/shared/models.py:16,63,98`). Без токена сервер не узнает, чей отчёт
-считать. Под моками это не проявляется никак: ветка `mocks/index.ts:310-313` заголовков не читает.
+считать. Под моками это не проявляется никак: ветка `mocks/index.ts:311-314` заголовков не читает.
 
 ### Fix
 
@@ -297,7 +297,7 @@ number` — не описание; описание это «доля `value` в
 ## БАГ-07 — неизвестное значение `page` даёт 200 с пустым ответом вместо ошибки
 
 **File:** `frontend_vue/src/services/mocks/analytics.ts:1036-1042` ·
-`frontend_vue/src/services/mocks/index.ts:310`
+`frontend_vue/src/services/mocks/index.ts:311`
 **Severity:** Medium — путь ошибки домена не воспроизводится под моками вовсе.
 **Источник:** К3 (коды ошибок).
 
@@ -311,7 +311,7 @@ default:
 ```
 
 (`mocks/analytics.ts:1036-1042`). Ветка маршрутизации при этом принимает **любой** хвост, включая
-слэши: `path.match(/^\/api\/analytics\/(.+)$/)` (`mocks/index.ts:402`), — то есть
+слэши: `path.match(/^\/api\/analytics\/(.+)$/)` (`mocks/index.ts:403`), — то есть
 `/api/analytics/foo/bar` тоже успешно вернёт пустоту.
 
 Следствий два. Первое: клиент не может отличить «за период нет данных» от «такой страницы нет» —
@@ -339,7 +339,7 @@ default:
 
 Работа по коду: кода ошибки заводить не нужно — нужно, чтобы мок и сервер вели себя одинаково,
 то есть зажимали значение в границы и возвращали принятое вместе с пустым `items`, а не
-принимали любой хвост включая слэши (`frontend_vue/src/services/mocks/index.ts:310`).
+принимали любой хвост включая слэши (`frontend_vue/src/services/mocks/index.ts:311`).
 
 ### Future rule
 

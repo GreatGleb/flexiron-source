@@ -54,7 +54,7 @@
 |---|---|---|
 | З1 | **Импорта нет нигде.** Ни разбора CSV/XLSX, ни страницы, ни эндпоинта: `grep -rlE "papaparse\|xlsx\|parseCsv\|csv\.reader\|DictReader\|importJob\|import_job" frontend_vue/src backend/app` — пустой вывод, код выхода 1 | греп |
 | З2 | Библиотек таблиц нет: в `frontend_vue/package.json` нет `xlsx`/`exceljs`/`papaparse`; в `backend/requirements.txt` нет `openpyxl` (11 строк, ни одной для таблиц) | `backend/requirements.txt:1-11` |
-| З3 | Выгрузки CSV две, обе неполноценны: склад — `exportWarehouseData` (`services/warehouseService.ts:262`), мок отвечает литералом `'mock-csv-data'` (`services/mocks/warehouse.ts:1945-1947`) — БАГ-27 (`roo_code/plans/bugs/contract-sync-warehouse-bugs.md:952`); поставщики — `mockExportSuppliersCsv` склеивает поля `join(',')` без кавычек (`services/mocks/suppliers.ts:541-557`). Клиент `apiGet` читает только JSON (`services/api.ts:142`), то есть настоящий `text/csv` не прочтёт | места |
+| З3 | Выгрузки CSV две, обе неполноценны: склад — `exportWarehouseData` (`services/warehouseService.ts:281`), мок отвечает литералом `'mock-csv-data'` (`services/mocks/warehouse.ts:1945-1947`) — БАГ-27 (`roo_code/plans/bugs/contract-sync-warehouse-bugs.md:952`); поставщики — `mockExportSuppliersCsv` склеивает поля `join(',')` без кавычек (`services/mocks/suppliers.ts:541-557`). Клиент `apiGet` читает только JSON (`services/api.ts:142`), то есть настоящий `text/csv` не прочтёт | места |
 | З4 | Типы движений: `receipt`, `expense`, `transfer`, `write-off`, `return`, `return-to-supplier`, `correction`, `production`, `sale`, `storage`, `offcut` | `types/warehouse.ts:7-18` |
 | З5 | **Создание партии в моке не пишет движения:** количество партии — поле записи, `receipt`-движение лишь доливает в существующую партию (`services/mocks/warehouse.ts:1352-1357`). Создание вызывает `notifyBatchReceived` | `services/mocks/warehouse.ts:739-859`, `:857` |
 | З6 | У партии: `lotCode` (строка), `certificateRef` (строка, «номер сертификата качества»), `files?: WarehouseBatchFile[]` — у файла нет вида. Плавки, вида сертификата по EN 10204, происхождения партии нет | `types/warehouse.ts:53-59`, `:63-157`, `:111` |
@@ -63,7 +63,7 @@
 | З9 | Уникальные ключи справочников. Клиент: `companyCode` обязателен, дубль — 409 `CONFLICT` в моке (`services/mocks/clients.ts:1083`, `:1123-1126`); на бэкенде уникальны и `company_code`, и `vat_code` (`backend/app/modules/clients/shared/models.py:35-36`). Поставщик: `companyCode` нет вовсе, `vatCode` только в карточке (`types/supplier.ts:43`), имя — `TranslatedString` (`:14`); на бэкенде `vat_code` nullable (`backend/app/modules/suppliers/shared/models.py:48`). Товар: `sku: string \| null` (`types/product.ts:95`), на бэкенде nullable и не уникален (`backend/app/modules/products/shared/models.py:105`) | места |
 | З10 | Код единицы → id справочника умеет только приватный хелпер склада `_resolveUomId` (сравнивает `code.en/ru/lt`, при промахе возвращает сам код) | `services/mocks/warehouse.ts:79-84` |
 | З11 | Средняя цена продажи — производная от отгрузок (`registerProductSalesLookup`, `services/mocks/orders.ts:1329`); сид держит `avgSalePrice: null` намеренно (`services/mocks/products.ts:31`). Прошлых продаж вне заказов система не знает. Перевод средней на «по валютам» и на общую функцию продаж — задача этапа 5 (Р5-1 его плана) | места |
-| З12 | Загрузка файла: фронт — `apiUpload(path, file)` шлёт одно поле `file` (`services/api.ts:304-318`), мок разбирает только путь `/api/uploads` и держит `File` в руках (`services/mocks/index.ts:1880-1900`). Бэкенд — `POST /api/uploads` есть (`backend/app/core/uploads/action.py:26`), лимит 20 МБ, белый список MIME: pdf, docx, **xlsx**, png, jpeg — **`text/csv` в нём нет** (`backend/app/core/config.py:35-42`) | места |
+| З12 | Загрузка файла: фронт — `apiUpload(path, file)` шлёт одно поле `file` (`services/api.ts:304-318`), мок разбирает только путь `/api/uploads` и держит `File` в руках (`services/mocks/index.ts:1893-1913`). Бэкенд — `POST /api/uploads` есть (`backend/app/core/uploads/action.py:26`), лимит 20 МБ, белый список MIME: pdf, docx, **xlsx**, png, jpeg — **`text/csv` в нём нет** (`backend/app/core/config.py:35-42`) | места |
 | З13 | Идемпотентность: клиент — `newIdempotencyKey()` (`services/api.ts:321`); сервер — модуль `idempotency`, функции `begin_attempt`/`complete_attempt` (`backend/app/modules/idempotency/internal_api/interface.py:42`, `:95`), вызывающих пока нет | места |
 | З14 | Бэкенд по сущностям импорта: товары — слайсы `create_product`, `patch_product` есть; клиенты — `write_clients` есть, `internal_api` у модуля **нет**; поставщики — слайсов записи нет (`card_config`, `supplier_reference`); склад — только чтение (`list_batches`, `list_movements`, `batch_audit`), `internal_api/interface.py` склада — пустой докстринг. У партии на бэкенде `certificate_ref` (`warehouse/shared/models.py:68`) и `file_ids` JSON (`:74`), у которого нет ни читателя, ни писателя (`grep -rn file_ids backend/app` — только это объявление и чужие модули) | `ls backend/app/modules/*/features`, греп |
 | З15 | Новый модуль бэкенда подхватывается сам: роутеры — обходом `action.py` (`create-api-feature.md` «Регистрация автоматическая»), модели — строкой в `backend/alembic/_alembic_imports.py`. Сторож `backend/tests/test_error_catalogue.py` требует, чтобы каждый код отказа модуля `<м>` был назван в `roo_code/roo-context/api/<м>.md` | места |
@@ -266,7 +266,7 @@ ERP X» нет (П137 п. 9). Одна колонка — одно поле; д�
 `files: Array<{ fileId: string; kind: BatchFileKind }>` — **полный новый набор**, а не
 добавку; `fileIds` удаляется. Это закрывает БАГ-09 (З7) и заодно противоречие «тип обещает
 замену, композабл шлёт добавку». Мок разворачивает `fileId` в файл по метаданным загрузки
-`uploadedFiles.get(fileId)` — так уже делают маршрут файлов заказа (`services/mocks/index.ts:1225-1231`,
+`uploadedFiles.get(fileId)` — так уже делают маршрут файлов заказа (`services/mocks/index.ts:1238-1244`,
 берёт имя) и правка платежа финансов (`:1574-1582`, передаёт резолвер в `mockPatchPayment`);
 образец для партии — второй. Бэкенд — таблица
 `warehouse_batch_files` (`batch_id`, `file_id` → `uploaded_files` с `RESTRICT`, `kind`,
@@ -616,7 +616,7 @@ ImportJob\|HistoricalSale" src`), Л10.
   `receivedUnitId` всех партий сида до и после.
 - **БАГ-09:** `mockCreateBatch` и `mockPatchBatch` принимают `files: BatchFileRef[]` и
   разворачивают его в `WarehouseBatchFile` по метаданным загрузки (функция-резолвер передаётся из
-  `index.ts`, как у платежей — `services/mocks/index.ts:1576-1582`); `Object.assign(batch, delta)`
+  `index.ts`, как у платежей — `services/mocks/index.ts:1589-1595`); `Object.assign(batch, delta)`
   больше не кладёт в запись посторонних ключей (`files` разворачивается отдельно). Неизвестный
   `fileId` — отказ `VALIDATION_ERROR` с полем `files`.
 - `heatNumber`, `certificateType` (значение вне перечня — `VALIDATION_ERROR`), `origin`:
@@ -721,7 +721,7 @@ ImportJob\|HistoricalSale" src`), Л10.
 Зависит от: 3, 5 (общий `services/mocks/index.ts`), 7. Файлы: новые `services/mocks/imports.ts`, `services/importsService.ts`;
 `services/mocks/index.ts` — маршруты (общий пол, e2e уровня 2 в задаче 15).
 
-- Загрузка: `uploadMockRoute` (`services/mocks/index.ts:1880`) получает ветку
+- Загрузка: `uploadMockRoute` (`services/mocks/index.ts:1893`) получает ветку
   `/^\/api\/imports\/([a-z_]+)$/` — у неё в руках `File`; байты → `decodeText` → `parseCsv`.
   Расширение `.xlsx` или его MIME — отказ Р4а-4. Лимиты Р4а-3 — те же числа, константы
   экспортируются из `mocks/imports.ts` и упоминаются в контракте.

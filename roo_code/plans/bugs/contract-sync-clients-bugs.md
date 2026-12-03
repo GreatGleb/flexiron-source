@@ -99,7 +99,7 @@ if (msg.includes('CONFLICT')) {
 Под моками это работает случайно: `mockDeleteClient` бросает голый
 `new Error('CONFLICT: client has orders')`
 (`frontend_vue/src/services/mocks/clients.ts:1133`), то есть кладёт код прямо в текст, и ветка
-мока его никак не перепаковывает (`frontend_vue/src/services/mocks/index.ts:1524-1528`).
+мока его никак не перепаковывает (`frontend_vue/src/services/mocks/index.ts:1537-1541`).
 
 Настоящий клиент так не делает: `unwrap()` собирает `ApiRequestError`, у которого `message` —
 человеческий текст сервера, а машинный код лежит отдельным полем `code`
@@ -206,7 +206,7 @@ Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v))
 CRM (`frontend_vue/src/composables/useSalesCrmDashboard.ts:44-51`).
 
 Мок это полностью скрывает, потому что получает объект, а не строку, и коалесцирует:
-`const status = params?.status ?? ''` (`frontend_vue/src/services/mocks/index.ts:475-476`) —
+`const status = params?.status ?? ''` (`frontend_vue/src/services/mocks/index.ts:476-477`) —
 `null` превращается в `''`, ветка фильтрации не срабатывает (`:488-490`), и под моками поведение
 правильное.
 
@@ -226,7 +226,7 @@ CRM (`frontend_vue/src/composables/useSalesCrmDashboard.ts:44-51`).
 
 ## БАГ-05 — список клиентов везёт лог аудита и историю взаимодействий каждой строки
 
-**File:** `frontend_vue/src/services/mocks/clients.ts:1046-1048`, `frontend_vue/src/services/mocks/index.ts:478-515`
+**File:** `frontend_vue/src/services/mocks/clients.ts:1046-1048`, `frontend_vue/src/services/mocks/index.ts:479-516`
 **Severity:** Medium — форма ответа списка, с которой будет писаться бэкенд, включает две коллекции, не нужные ни одному из трёх экранов; на реальных объёмах это страница списка размером с выгрузку истории.
 **Источник:** К4 (формы запроса и ответа)
 
@@ -241,7 +241,7 @@ export function mockGetClients(): Client[] {
 ```
 
 (`frontend_vue/src/services/mocks/clients.ts:1046-1048`.) Ветка списка фильтрует, сортирует и
-режет страницу, но ничего из объекта не выкидывает (`frontend_vue/src/services/mocks/index.ts:478-508`),
+режет страницу, но ничего из объекта не выкидывает (`frontend_vue/src/services/mocks/index.ts:479-509`),
 поэтому в `items` уезжают и `auditLog`, и `interactionHistory` (`frontend_vue/src/types/client.ts:44-48`).
 В посеве это не мелочь: логи есть у десяти клиентов
 (`frontend_vue/src/services/mocks/clients.ts:47`, `:87`, `:119`, `:181`, `:241`, `:303`, `:357`,

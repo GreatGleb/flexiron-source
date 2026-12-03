@@ -113,12 +113,12 @@ Save-режим: **чтение**, формы нет.
 Пустая строка доезжает до сервера буквально и означает «без фильтра» — общее правило §13.
 Тройное состояние «прочитано» собирается на клиенте:
 `filters.isRead === null ? '' : String(filters.isRead)` (`notificationsService.ts:14`), обратно
-разбирается в моке: `params?.isRead ? params.isRead === 'true' : null` (`mocks/index.ts:368`).
+разбирается в моке: `params?.isRead ? params.isRead === 'true' : null` (`mocks/index.ts:369`).
 
 Умолчания назначает **не клиент**, а состояние композабла —
 `{ type: 'all', isRead: null, search: '', sortBy: 'createdAt', sortDir: 'desc' }`
 (`useNotifications.ts:12-18`) плюс `usePagination(25)` (`:21`); мок держит **второй экземпляр** тех
-же умолчаний на случай отсутствия ключа (`mocks/index.ts:366-370`, `:373-374`). Сервер обязан
+же умолчаний на случай отсутствия ключа (`mocks/index.ts:367-371`, `:374-375`). Сервер обязан
 держать те же: `search=''`, `type='all'`, `isRead` отсутствует → все, `sortBy='createdAt'`,
 `sortDir='desc'`, `page=1`, `pageSize=25`.
 
@@ -184,7 +184,7 @@ interface Notification {
 (`grep -rn "@router\." backend/app/modules/notifications --include=*.py` пуст); таблица есть,
 `backend/app/modules/notifications/shared/models.py:11-42`.
 Реализация: `services/notificationsService.ts:5-18` (`getNotifications`) · потребитель
-`composables/useNotifications.ts:29-32` · мок `mocks/index.ts:364` →
+`composables/useNotifications.ts:29-32` · мок `mocks/index.ts:365` →
 `mocks/notifications.ts:404-430` (`mockGetNotifications`). Второй вызывающий — дропдаун, функция
 `loadDropdownItems` в `components/admin/NotificationDropdown.vue`, своим отдельным запросом.
 
@@ -196,7 +196,7 @@ interface Notification {
 
 Запрос: пусто — ни query, ни тела, ни заголовков.
 `apiGet<number>('/api/notifications/unread-count')` вызывается одним аргументом
-(`services/notificationsService.ts:21`); мок разбирает ветку без параметров (`mocks/index.ts:378`).
+(`services/notificationsService.ts:21`); мок разбирает ветку без параметров (`mocks/index.ts:379`).
 
 Ответ: **голое число, не объект** — `Promise<number>` в подписи
 (`services/notificationsService.ts:20`), `mockGetUnreadCount(): number`
@@ -230,7 +230,7 @@ interface Notification {
 (`backend/app/modules/notifications/shared/models.py:33-36` — только `is_read`).
 Реализация: `services/notificationsService.ts:20-22` (`getUnreadCount`) · потребители
 `composables/useNotifications.ts:42-49`, `components/admin/NotificationDropdown.vue:96` · мок
-`mocks/index.ts:378` → `mocks/notifications.ts:432-434` (`mockGetUnreadCount`)
+`mocks/index.ts:379` → `mocks/notifications.ts:432-434` (`mockGetUnreadCount`)
 
 ---
 
@@ -242,7 +242,7 @@ bar не участвует.
 Запрос: путь плюс **пустой объект телом** — ``apiPatch<void>(`/api/notifications/${id}/read`, {})``
 (`services/notificationsService.ts:25`). Тело сериализуется всегда (`services/api.ts:206`), то есть
 на провод уходит `{}` с `Content-Type: application/json` (`:205`). Мок ловит путь регуляркой
-`/^\/api\/notifications\/([^/]+)\/read$/` (`mocks/index.ts:1394`) и тело не читает
+`/^\/api\/notifications\/([^/]+)\/read$/` (`mocks/index.ts:1407`) и тело не читает
 вовсе (`:1394`).
 
 `Idempotency-Key` не шлётся (§11: ключ шлют пять вызовов из 175, и это не они) —
@@ -252,7 +252,7 @@ bar не участвует.
 (`mocks/notifications.ts:436-441`).
 
 Ответ: `Promise<void>` (`services/notificationsService.ts:24`); мок — `delay(undefined as T)`
-(`mocks/index.ts:1397`). На проводе `ApiResponse<null>` (§1). Обновлённую запись сервер не отдаёт,
+(`mocks/index.ts:1410`). На проводе `ApiResponse<null>` (§1). Обновлённую запись сервер не отдаёт,
 и клиент её не ждёт — он правит свою копию сам (`useNotifications.ts:54-58`).
 
 **Ответа никто не дожидается.** Оба вызывающих сначала смотрят на локальный флаг и сразу уходят на
@@ -277,7 +277,7 @@ bar не участвует.
 (`backend/app/modules/notifications/shared/models.py:33-36`) и **нет** `read_at`, то есть «когда
 прочитано» не хранится нигде.
 Реализация: `services/notificationsService.ts:24-26` (`markAsRead`) · потребитель
-`composables/useNotifications.ts:53-62` · мок `mocks/index.ts:1394-1398` →
+`composables/useNotifications.ts:53-62` · мок `mocks/index.ts:1407-1411` →
 `mocks/notifications.ts:436-441` (`mockMarkAsRead`)
 
 ---
@@ -290,7 +290,7 @@ bar не участвует.
 (`services/notificationsService.ts:29`). **Ни фильтров, ни списка `id`:** операция всегда «все», и
 это часть контракта — «прочитать всё» на отфильтрованной странице отметит и то, чего пользователь
 не видел. Мок сравнивает путь строкой и ставит эту ветку до регулярки одиночной отметки
-(`mocks/index.ts:1390` против `:1392`); порядок безопасен и без того — `read-all` под
+(`mocks/index.ts:1403` против `:1405`); порядок безопасен и без того — `read-all` под
 `([^/]+)/read` не подходит, — но правило §18 «вложенный путь раньше голого `:id`» соблюдено.
 Тело мок не читает (`:1389`).
 
@@ -298,7 +298,7 @@ bar не участвует.
 весь массив одним выражением (`mocks/notifications.ts:443-445`).
 
 Ответ: `Promise<void>` (`services/notificationsService.ts:28`), мок — `delay(undefined as T)`
-(`mocks/index.ts:1392`). На проводе `ApiResponse<null>`. **Ни числа затронутых записей, ни нового
+(`mocks/index.ts:1405`). На проводе `ApiResponse<null>`. **Ни числа затронутых записей, ни нового
 счётчика сервер не возвращает** — поэтому клиент обнуляет счётчик у себя
 (`useNotifications.ts:68`). Если сервер начнёт отдавать `{ affected, unreadCount }`, клиенту
 не придётся угадывать; сегодня контракт этого не требует, потому что код не читает.
@@ -321,7 +321,7 @@ markAllAsRead()` и затем `await loadDropdownItems()` (`NotificationDropdow
 `is_read` (`backend/app/modules/notifications/shared/models.py:33-36`), следа массовой операции нет.
 Реализация: `services/notificationsService.ts:28-30` (`markAllAsRead`) · потребители
 `composables/useNotifications.ts:65-72`, `views/admin/notifications/NotificationsPage.vue:96-99`,
-`components/admin/NotificationDropdown.vue:52-54` · мок `mocks/index.ts:1390-1393` →
+`components/admin/NotificationDropdown.vue:52-54` · мок `mocks/index.ts:1403-1406` →
 `mocks/notifications.ts:443-445` (`mockMarkAllAsRead`)
 
 ---
@@ -354,7 +354,7 @@ markAllAsRead()` и затем `await loadDropdownItems()` (`NotificationDropdow
 4. **Фильтр «прочитано» трёхзначен, и `null` — это «все».** `isRead === true` → только
    прочитанные, `false` → только непрочитанные, `null` → без фильтра
    (`mocks/notifications.ts:380-384`); на проводе `null` превращается в пустую строку
-   (`services/notificationsService.ts:14`), обратно — в моке (`mocks/index.ts:368`).
+   (`services/notificationsService.ts:14`), обратно — в моке (`mocks/index.ts:369`).
 5. **Срок в тексте называется датой, а не числом дней.** `payment.dueDate.slice(0, 10)`
    (`mocks/notifications.ts:696`); причина в коде: текст хранится таким, каким записан, и
    «просрочена на 1 день» через месяц станет неправдой (`:680-682`).
@@ -382,8 +382,8 @@ markAllAsRead()` и затем `await loadDropdownItems()` (`NotificationDropdow
 
 **1. Значения по умолчанию и их владелец.** Ни одно значение домена не принадлежит настройкам
 арендатора — все стоят константами во фронте, причём умолчания фильтров существуют **двумя
-экземплярами**: `useNotifications.ts:12-18` и мок `mocks/index.ts:366-370`. Размер страницы `25` —
-`usePagination(25)` (`useNotifications.ts:19`) и дефолт мока (`mocks/index.ts:374`); перечень
+экземплярами**: `useNotifications.ts:12-18` и мок `mocks/index.ts:367-371`. Размер страницы `25` —
+`usePagination(25)` (`useNotifications.ts:19`) и дефолт мока (`mocks/index.ts:375`); перечень
 размеров `10/25/50/100` — константа `PAGE_SIZE_OPTIONS` в компоненте
 (`NotificationsPage.vue:70-75`), справочника под неё нет ни в настройках, ни на схеме (§13).
 Интервал опроса `30_000` записан дважды в одном файле (`useNotifications.ts:101` дефолтом параметра
@@ -572,7 +572,7 @@ markAllAsRead()` и затем `await loadDropdownItems()` (`NotificationDropdow
 `NotificationDropdown.vue` напрямую, функция `loadDropdownItems`.
 
 Обратной стороны — ветки мока без вызывающего — у домена тоже нет: четыре ветки
-(`mocks/index.ts:364`, `:378`, `:1388`, `:1392`) против четырёх вызовов. Домен не участвует ни в
+(`mocks/index.ts:365`, `:379`, `:1401`, `:1405`) против четырёх вызовов. Домен не участвует ни в
 одной из пяти сирот и одной дыры, замеренных линзой К2 по проекту.
 
 ## Чего в домене нет

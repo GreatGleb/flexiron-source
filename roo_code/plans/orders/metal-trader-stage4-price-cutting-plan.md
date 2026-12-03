@@ -1027,7 +1027,7 @@ src/domain/cuttingPrice.ts` — только через импорт из `cutti
   'PRICE_GROUP_NOT_FOUND'`, отказ — `mockRefusal(403, …)` и `mockRefusal(422, …)` своего модуля;
 
 - маршруты §4 для `pricing`, `price-groups`, `grades` в `mocks/index.ts` рядом с
-  `/api/settings/currencies` (`mocks/index.ts:496`, `:1256`); валидация — `validateSteps`
+  `/api/settings/currencies` (`mocks/index.ts:497`, `:1269`); валидация — `validateSteps`
   (`STEPS_INVALID`), единица услуг (`PRICING_SERVICE_UNIT_NOT_PCS` через `serviceById`),
   единственная группа по умолчанию (тем же правилом, что у валют), `GRADE_IN_USE`, `PRICE_GROUP_IN_USE`;
 - `PATCH grades/:id` с `densityKgM3` пересчитывает вес у товаров этой марки с `formula`.
@@ -1207,7 +1207,7 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
    `DELIVERY_DISABLED_FOR_ORDER`, при выключенном тарифе — `DELIVERY_TARIFF_DISABLED`.
    `mockPatchOrder` принимает `noDelivery`.
 7. **Цена обрезка:** `mockGetOffcutOffers(productId, { orderId })` — `salePrice` по Р4-15 при
-   `price_list` и `cutting.offcut.enabled`, иначе `null`. Маршрут в `mocks/index.ts:843` передаёт
+   `price_list` и `cutting.offcut.enabled`, иначе `null`. Маршрут в `mocks/index.ts:856` передаёт
    `orderId`. `getOffcutOffers` в `warehouseService.ts` — необязательный `orderId`.
 8. **Коды:** каждый новый код — в `ORDERS_REFUSAL_STATUS` (`:4777`), в `ERROR_KEYS`
    (`orderLineEdits.ts:308`) с ключом `orders.error_*`, ключ в `i18n/admin/orders.ts` на трёх

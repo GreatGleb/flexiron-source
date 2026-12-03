@@ -47,7 +47,7 @@
 
 Исключение: два эндпоинта объявлены отдающими не-JSON — `GET /api/suppliers/export.csv`
 (`services/suppliersService.ts:86-93`) и `GET /api/warehouse/export/:tab`
-(`services/warehouseService.ts:323`). Оба зовут `apiGet`, который читает только `res.json()`
+(`services/warehouseService.ts:342`). Оба зовут `apiGet`, который читает только `res.json()`
 (`services/api.ts:110-114`), то есть прочитать `text/csv` клиент **не может** — находки
 `contract-sync-suppliers-bugs.md` (БАГ-04) и `contract-sync-warehouse-bugs.md` (№27). Контракт
 фиксирует форму на проводе; починка — на стороне фронта.
@@ -654,7 +654,7 @@ comm -23 /tmp/fe_keys.txt /tmp/be_keys.txt   # шесть; обратная ра
 адрес, и `entityId` в пути превращается в проверку принадлежности:
 `DELETE` на путь `<сущность>/:id/audit/:entryId` — девять функций клиента
 (`productsService.ts:128`, `clientsService.ts:45`, `suppliersService.ts:83`, `ordersService.ts:195`
-и пять складских `apiDelete` — `warehouseService.ts:333-373`). Своего `DELETE` у ленты нет
+и пять складских `apiDelete` — `warehouseService.ts:352-392`). Своего `DELETE` у ленты нет
 намеренно: второй путь к той же записи — второе правило о том, кто её вправе убрать
 (`services/auditFeedService.ts:49-77`). Строка ленты ключуется тройкой `entityType + entityId +
 entryId` одной функцией `auditRowKey` (`types/audit.ts:86-92`).
@@ -909,7 +909,7 @@ entryId` одной функцией `auditRowKey` (`types/audit.ts:86-92`).
 `markBccNoResponse` в `services/bccService.ts`). Генератор один —
 `newIdempotencyKey()` (`services/api.ts:320-326`): `crypto.randomUUID()` с запасной ветвью для
 мок-сценариев. «Сервер» мока ключ чтит и возвращает закэшированный ответ — `withIdempotency`
-(`mocks/index.ts:321-333`).
+(`mocks/index.ts:322-334`).
 
 Правило: **необратимый `POST` требует `Idempotency-Key`; остальные `POST` — нет**, потому что
 клиент формирует локальный state и повторяет по кнопке. Прежде правило нарушали три вызова:
@@ -924,7 +924,7 @@ entryId` одной функцией `auditRowKey` (`types/audit.ts:86-92`).
 
 Мок теперь соответствует решению: кэш ответов — `Map` на процесс, ключ в которой — путь вместе
 с `Idempotency-Key` (`` `${path}\u0000${key}` ``), а хранится запись 24 часа
-(`mocks/index.ts:318-333`, правка `mock-idempotency-scope`) — один и тот же ключ, посланный на
+(`mocks/index.ts:319-334`, правка `mock-idempotency-scope`) — один и тот же ключ, посланный на
 отгрузку и на платёж, не вернёт чужой ответ. Так было не всегда: до этой правки кэш держал
 только ключ, без срока и без привязки к пути, — то есть был живым примером того, что решение
 П46 запрещает серверу. Прежний контракт обещал кэш 24 ч и тем самым угадал срок; области
@@ -936,7 +936,7 @@ entryId` одной функцией `auditRowKey` (`types/audit.ts:86-92`).
 
 **Версия спрашивается только в одном домене.** `If-Match` ставит `ifMatch()` в
 `services/ordersService.ts:41-43` и шлют шесть удалений заказа (`:113`, `:165`, `:187`, `:195`,
-`:211`, `:395`); мок читает его в `ifMatchVersion` (`mocks/index.ts:1583`) и **пропускает
+`:211`, `:395`); мок читает его в `ifMatchVersion` (`mocks/index.ts:1596`) и **пропускает
 проверку, когда заголовка нет** — тот, кто заказа не читал, версии заявить не может (`:1416-1421`).
 Отсюда правило: удаление записи истории из общей ленты от проверки версии освобождено
 (`services/auditFeedService.ts:62` зовёт ту же функцию без третьего аргумента). Во всех остальных
@@ -1042,7 +1042,7 @@ interface PaginationParams { page: number; pageSize: number }     // types/api.t
 - **Пустая строка фильтра доезжает до сервера буквально.** `apiGet` кладёт каждый параметр в
   `url.searchParams` без проверки на пустоту (`services/api.ts:153-156`), поэтому «все» — это
   `entityType=`, а не отсутствие параметра; сервер обязан читать пустую строку как «без фильтра»
-  (`mocks/index.ts:396-401`). Обратная сторона
+  (`mocks/index.ts:397-402`). Обратная сторона
   — известная находка: `null` уезжает в query литералом `"null"`
   (`contract-sync-orders-bugs.md` БАГ-04, `contract-sync-clients-bugs.md` БАГ-04).
 
@@ -1383,7 +1383,7 @@ save-режим.
   делает настоящий транспорт. Для сервера разницы нет — правило записано, чтобы её не
   перенесли в контракт.
 - **Порядок веток разбора мока — часть контракта.** Вложенный путь обязан разбираться раньше
-  голого `:id`: восемь путей заказа перед `/api/orders/:id` (`mocks/index.ts:563-611`),
+  голого `:id`: восемь путей заказа перед `/api/orders/:id` (`mocks/index.ts:564-612`),
   `/api/products/list` перед `/api/products/:id` (`:440` перед `:449`), `/stock/:id/cost` перед
   `/stock/:id`, `/offcuts/offers` перед `/offcuts/:id`, `/movements/:id/audit` перед
   `/movements/:id` (`:637`, `:726`, `:745`). **У сервера с одним маршрутом `/{id}` порядок

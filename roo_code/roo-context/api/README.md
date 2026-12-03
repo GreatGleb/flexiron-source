@@ -43,12 +43,12 @@
 | [`settings.md`](settings.md) | 31 |
 | [`suppliers.md`](suppliers.md) | 8 |
 | [`uploads.md`](uploads.md) | 1 |
-| [`warehouse.md`](warehouse.md) | 37 |
-| **итого** | **175** |
+| [`warehouse.md`](warehouse.md) | 38 |
+| **итого** | **176** |
 
 ## Карта: метод и путь → файл
 
-Все 175 эндпоинтов, которые фронтенд действительно зовёт (инвентарь `scanCode()`:
+Все 176 эндпоинтов, которые фронтенд действительно зовёт (инвентарь `scanCode()`:
 вызовы `apiGet`/`apiPost`/`apiPut`/`apiPatch`/`apiDelete`/`apiUpload` вне моков и спек).
 Параметр пути нормализован в `:id` — в доменном файле он назван осмысленно (`:orderId`).
 
@@ -208,6 +208,7 @@
 | `GET` | `/api/warehouse/batches/:id/active-sales` | `warehouse.md` |
 | `GET` | `/api/warehouse/batches/:id/aggregates` | `warehouse.md` |
 | `GET` | `/api/warehouse/batches/:id/audit` | `warehouse.md` |
+| `GET` | `/api/warehouse/batches/offers` | `warehouse.md` |
 | `GET` | `/api/warehouse/deficit` | `warehouse.md` |
 | `GET` | `/api/warehouse/deficit/:id` | `warehouse.md` |
 | `GET` | `/api/warehouse/deficit/:id/audit` | `warehouse.md` |

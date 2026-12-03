@@ -44,7 +44,7 @@
 Страница ленты: слияние девяти журналов, фильтрация, сортировка по моменту и срез страницы —
 всё на сервере.
 
-Реализация: `services/auditFeedService.ts:22-43` (`getAuditFeed`) · мок `mocks/index.ts:395` →
+Реализация: `services/auditFeedService.ts:22-43` (`getAuditFeed`) · мок `mocks/index.ts:396` →
 `mocks/auditFeed.ts:66-108` (`mockGetAuditFeed`)
 Бэкенд: реализован — `get_audit_feed` в `backend/app/modules/audit/features/feed/action.py`,
 репозиторий и домен в соседних `repository.py`/`domain.py` того же слайса.
@@ -73,7 +73,7 @@
   (`mocks/auditFeed.ts:74-75`, доказано `mocks/auditFeed.spec.ts:84-93`). В каком поясе считается
   граница дня — не решено, строка владельца 3;
 - `search` — по четырём полям строки (`mocks/auditFeed.ts:76-88`);
-- `page` / `pageSize` — дефолты `1` и `25` (`mocks/index.ts:451`). **Верхней границы у
+- `page` / `pageSize` — дефолты `1` и `25` (`mocks/index.ts:452`). **Верхней границы у
   `pageSize` нет:** мок правит только снизу, `Math.max(1, …)` (`mocks/auditFeed.ts:96`), а спека
   зовёт его с `10_000` (`mocks/auditFeed.spec.ts:16`). Сервер обязан иметь потолок — строка
   владельца 3.
@@ -108,7 +108,7 @@
 порядок вторым ключом — правило домена 7.
 
 Ошибки: **ни одной своей.** `grep -c "throw" frontend_vue/src/services/mocks/auditFeed.ts` → `0`,
-ветка мока не бросает (`mocks/index.ts:395-409`). Отказ доходит до человека переводом, а не
+ветка мока не бросает (`mocks/index.ts:396-410`). Отказ доходит до человека переводом, а не
 текстом исключения: `error.value = t('auditLog.error_load')` в `composables/useAuditFeed.ts`,
 показ — блок с кнопкой «повторить» (`LogsSettings.vue:170-173`). У сервера каталог будет не пуст: `UNAUTHORIZED` без
 токена и `VALIDATION_ERROR` на неизвестный `entityType` и на `pageSize` сверх потолка — оба кода
@@ -126,7 +126,7 @@ Save-режим: чтение. Зовётся на монтировании (`Lo
 Список авторов для фильтра. Строится по **всем** логам, а не по текущей выборке.
 
 Реализация: `services/auditFeedService.ts:45-47` (`getAuditFeedUsers`) · мок
-`mocks/index.ts:394` → `mocks/auditFeed.ts:111-122` (`mockGetAuditFeedUsers`)
+`mocks/index.ts:395` → `mocks/auditFeed.ts:111-122` (`mockGetAuditFeedUsers`)
 Бэкенд: реализован — `get_audit_feed_users` в том же файле
 `backend/app/modules/audit/features/feed/action.py`.
 
@@ -168,9 +168,9 @@ Save-режим: чтение, один раз на монтировании (`L
 
 **Значения по умолчанию и их владелец.** Размер страницы `25` — **три экземпляра**: дефолт общего
 композабла (`composables/usePagination.ts:3`), явный аргумент ленты
-(`composables/useAuditFeed.ts:34`) и запасное значение ветки мока (`mocks/index.ts:406`). Перечень
+(`composables/useAuditFeed.ts:34`) и запасное значение ветки мока (`mocks/index.ts:407`). Перечень
 размеров `25/50/100` — константа компонента (`LogsSettings.vue:42-46`), справочника под него нет ни
-в настройках, ни на схеме. Первая страница — `1` (`mocks/index.ts:405`, `usePagination.ts:4`).
+в настройках, ни на схеме. Первая страница — `1` (`mocks/index.ts:406`, `usePagination.ts:4`).
 «Все» во всех пяти фильтрах — пустая строка, и это владение фронта: значение `''` собирается в
 композабле (`useAuditFeed.ts:37-43`, `:111`) и в опции селекта (`LogsSettings.vue:56`, `:64`).
 Перечень видов сущности — замкнутая константа из девяти (`types/audit.ts:5-14`, `:16-26`), и
@@ -180,7 +180,7 @@ Save-режим: чтение, один раз на монтировании (`L
 
 **События и уведомления.** Ни одно действие в ленте не рождает события:
 `grep -c "notify" frontend_vue/src/services/mocks/auditFeed.ts` → `0`; в перечне девяти видов
-уведомлений нет и как сущности (`mocks/index.ts:392-393`, `types/audit.ts:5-14`). Удаление записи
+уведомлений нет и как сущности (`mocks/index.ts:393-394`, `types/audit.ts:5-14`). Удаление записи
 истории — единственное действие домена, меняющее данные, — не извещает никого: ни автора записи,
 ни владельца сущности (`composables/useAuditFeed.ts:93-108` — только локальный тост, `:99`).
 **Снято 2026-09-09:** извещать некого — след от удаления записи уходит в серверные логи и
@@ -244,7 +244,7 @@ Save-режим: чтение, один раз на монтировании (`L
 `views/admin/settings/SettingsLayout.vue:100-106`), а флаг — признак тарифа, а не роли (§6
 соглашений). В матрице прав ленты нет ни строки:
 `grep -rn -i "audit\|logs" frontend_vue/src/types/config.ts frontend_vue/src/services/mocks/config.ts`
-— пусто. Ветка мока не проверяет ничего (`mocks/index.ts:394-409`). Единственное право, применимое
+— пусто. Ветка мока не проверяет ничего (`mocks/index.ts:395-410`). Единственное право, применимое
 к содержимому ленты, — `seeCost`, и оно применяется **только** на пути карточки заказа
 (`mocks/orders.ts:1402-1404`, функция `maySeeCost` — `:1406-1409`), а лента идёт мимо
 (`mocks/orders.ts:4714-4721` отдаёт лог целиком) — БАГ-01; в демо это не видно, потому что профиль

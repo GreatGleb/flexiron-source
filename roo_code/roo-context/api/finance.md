@@ -94,7 +94,7 @@
   (`mocks/finance.ts:129-137`).
 
 Отсюда **два эндпоинта вместо одного с фильтром направления** — сказано прямо и в клиенте
-(`services/financeService.ts:11-15`), и в ветке мока (`mocks/index.ts:820-822`); отсюда же из
+(`services/financeService.ts:11-15`), и в ветке мока (`mocks/index.ts:833-835`); отсюда же из
 `FinanceListFilters` убрано направление (`types/finance.ts:52-62`). Для сервера это значит, что
 `GET /api/finance/payments` не должен уметь отдавать входящие, а `GET /api/finance/receivables` —
 читать таблицу платежей.
@@ -129,7 +129,7 @@ Save-режим — **чтение**, и мутаций у реестра нет
   (`views/admin/finance/IncomingPaymentsPage.vue:40-47`, тип `ReceivableStatus` —
   `types/finance.ts:83-90`);
 - `page`, `pageSize` — строками; дефолты держит страница (`views/admin/finance/IncomingPaymentsPage.vue:49` — `usePagination(25)`), мок
-  повторяет их своим разборщиком (`mocks/index.ts:284-291`). Пустая строка как «без фильтра» —
+  повторяет их своим разборщиком (`mocks/index.ts:285-292`). Пустая строка как «без фильтра» —
   §13 соглашений.
 
 Заголовков клиент не шлёт **ни одного**: `apiGet` вызван двумя аргументами
@@ -171,7 +171,7 @@ Save-режим — **чтение**, и мутаций у реестра нет
 просрочка становится известной, — чтение (`:55-62`). Находка — БАГ-10; чем сервер отличит первое
 обнаружение от повтора после перезапуска — графа «События и уведомления».
 
-Реализация: `services/financeService.ts:16-25` — `getReceivables` · мок `mocks/index.ts:823-825` →
+Реализация: `services/financeService.ts:16-25` — `getReceivables` · мок `mocks/index.ts:836-838` →
 `mocks/finance.ts:83-105` — `mockGetReceivables`; сборка строк — `mocks/orders.ts:4741-4783` —
 `orderReceivables`, арифметика — `domain/receivable.ts:133-189` — `invoiceBalances`; доказано
 `domain/receivable.spec.ts` и `mocks/finance-receivables.spec.ts`
@@ -204,7 +204,7 @@ Save-режим — **чтение**. Строка ведёт в карточк�
   (`types/finance.ts:3`) плюс `all` (`views/admin/finance/OutgoingPaymentsPage.vue:34-40`). Значение
   `cancelled` **недостижимо**: его не носит ни один сид и не ставит ни одна операция — «Правила
   домена», п. 9, БАГ-09;
-- `page`, `pageSize` — как у реестра, общий разборщик мока (`mocks/index.ts:451`).
+- `page`, `pageSize` — как у реестра, общий разборщик мока (`mocks/index.ts:452`).
 
 Заголовков нет (`services/financeService.ts:33`) — БАГ-01.
 
@@ -243,7 +243,7 @@ Save-режим — **чтение**. Строка ведёт в карточк�
 (`grep -c "^export function" frontend_vue/src/services/mocks/finance.ts` → 5). Кто и по какому
 событию создаёт запись и меняет её статус — графа «Настройки, которых мок не отслеживает».
 
-Реализация: `services/financeService.ts:29-38` — `getPayments` · мок `mocks/index.ts:827-829` →
+Реализация: `services/financeService.ts:29-38` — `getPayments` · мок `mocks/index.ts:840-842` →
 `mocks/finance.ts:374-419` — `mockGetPayments`
 
 Бэкенд: **реализован** — вертикальный слайс `finance.features.payments` (schemas, repository,
@@ -293,7 +293,7 @@ Save-режим — **чтение и вход в clean-slate карточку**
 
 Ошибки: `PAYMENT_NOT_FOUND` — 404, когда записи с таким `id` нет (`mocks/finance.ts:427-428`).
 
-Реализация: `services/financeService.ts:41-43` — `getPayment` · мок `mocks/index.ts:831-834` →
+Реализация: `services/financeService.ts:41-43` — `getPayment` · мок `mocks/index.ts:844-847` →
 `mocks/finance.ts:426-430` — `mockGetPayment` (отдаёт **копию**, а не запись стора, и причина
 записана рядом — `:421-425`)
 
@@ -337,7 +337,7 @@ Save-режим — **clean-slate, один запрос на нажатие**. 
 полный актуальный массив, «сервер» оставляет документы, чей `fileId` пришёл, создаёт заготовки на
 новые и молча забывает остальные (`mocks/finance.ts:491-519`). Метаданные новых документов берутся
 из реестра аплоадов, а не выдумываются на месте (резолвер прокидывается ветвью —
-`mocks/index.ts:1407`, причина — `mocks/finance.ts:463-468`); неизвестный `fileId` **не ошибка** —
+`mocks/index.ts:1420`, причина — `mocks/finance.ts:463-468`); неизвестный `fileId` **не ошибка** —
 заготовка создаётся с именем, равным самому id, и нулевым размером (`:505-508`).
 
 Заголовков нет ни одного: `apiPatch` вызван двумя аргументами (`services/financeService.ts:49`),
@@ -362,7 +362,7 @@ Save-режим — **clean-slate, один запрос на нажатие**. 
 Атомарность: внутри PATCH полная — обе ветви заканчиваются одним присваиванием через `commit`
 (`mocks/finance.ts:484-488`). Атомарности **между** аплоадом и Save нет никакой.
 
-Реализация: `services/financeService.ts:45-50` — `patchPayment` · мок `mocks/index.ts:1401-1410` →
+Реализация: `services/financeService.ts:45-50` — `patchPayment` · мок `mocks/index.ts:1414-1423` →
 `mocks/finance.ts:469-524` — `mockPatchPayment`
 
 Бэкенд: **реализован** — тот же слайс `finance.features.payments`, обработчик `patch_payment` в
@@ -403,9 +403,9 @@ Save-режим — **чтение**. Триггеров пять, и пятый
 - `relatedEntityType` — `order | payment | supplier | client | all`
   (`types/finance.ts:74`, фильтр `views/admin/finance/DocumentArchivePage.vue:34-40`);
 - `page`, `pageSize` — строками. Эта ветка мока разбирает параметры **своим** кодом: пять
-  `params?.<ключ> ?? …` прямо в ветке (`mocks/index.ts:343`), и общего `parseFinanceListParams`
+  `params?.<ключ> ?? …` прямо в ветке (`mocks/index.ts:344`), и общего `parseFinanceListParams`
   в этих строках нет (`grep -c parseFinanceListParams` по диапазону → 0, против 2 у веток списков,
-  `mocks/index.ts:823-829`). Дефолты те же, но экземпляров разбора два.
+  `mocks/index.ts:836-842`). Дефолты те же, но экземпляров разбора два.
 
 Заголовков нет (`services/financeService.ts:63`) — БАГ-01.
 
@@ -434,7 +434,7 @@ Save-режим — **чтение**. Триггеров пять, и пятый
   `related_entity_id` это свободная строка без FK (`finance/shared/models.py:114-116`), и во фронте
   три поля обязательны, а на схеме все три `nullable=True` (`:116-124`);
 - `url` существует в **трёх** несовпадающих формах: `#uploaded/<fileId>` у сидов
-  (`mocks/finance.ts:122`), data-URL у настоящего аплоада мока (`mocks/index.ts:1674`) и
+  (`mocks/finance.ts:122`), data-URL у настоящего аплоада мока (`mocks/index.ts:1687`) и
   `String(500)` на схеме (`finance/shared/models.py:110`). Под моками ссылка `download` мертва.
   Прежний контракт обещал `/uploads/<fileId>/preview` — обещание снято, см. «Чего в домене нет».
 
@@ -449,7 +449,7 @@ Save-режим — **чтение**. Триггеров пять, и пятый
 В коде ничего нет: восемь записей заданы руками (`mocks/finance.ts:257-370`), путей записи ноль, две
 дублируют документы платежа с другими `fileId` (`:314-341` против `:155-158`) — БАГ-04. **Статус:** спроектировано.
 
-Реализация: `services/financeService.ts:52-63` — `getArchive` · мок `mocks/index.ts:836-843` →
+Реализация: `services/financeService.ts:52-63` — `getArchive` · мок `mocks/index.ts:849-856` →
 `mocks/finance.ts:432-461` — `mockGetArchive`
 
 Бэкенд: `backend/app/modules/finance/features/archive/action.py:18` (`list_archive_items`) —
@@ -481,7 +481,7 @@ Save-режим — **чтение**. Триггеров пять, и пятый
 **шесть экземпляров**: три `usePagination(25)`
 (`views/admin/finance/IncomingPaymentsPage.vue:49`, `views/admin/finance/OutgoingPaymentsPage.vue:42`,
 `views/admin/finance/DocumentArchivePage.vue:51`) плюс дефолт общего разборщика
-(`mocks/index.ts:289`), дефолт ветки архива (`mocks/index.ts:841`) и дефолт `paginate`
+(`mocks/index.ts:290`), дефолт ветки архива (`mocks/index.ts:854`) и дефолт `paginate`
 (`mocks/finance.ts:104`, `:401`, `:460`); седьмой — дефолт композабла
 (`composables/usePagination.ts:3`). Перечень размеров — `25/50/100` константой в каждой из трёх
 страниц (`views/admin/finance/IncomingPaymentsPage.vue:94-98`,
@@ -519,7 +519,7 @@ Save-режим — **чтение**. Триггеров пять, и пятый
 `grep -c "auditLog" frontend_vue/src/services/mocks/finance.ts` → 0: ни правка заметки, ни
 добавление документа, ни его удаление следа не оставляют. Среди девяти журналов ленты (§9
 соглашений) финансов нет — они лежат на сущностях, и домен там не значится
-(`mocks/index.ts:392-393`). На схеме автора нет ни у `finance_payments` (только
+(`mocks/index.ts:393-394`). На схеме автора нет ни у `finance_payments` (только
 `created_at`/`updated_at`, `b2619dfeb90f_phase_10_finance.py:44-45`), ни у `payment_documents`
 (только явный `uploaded_at`) — но с 2026-09-25 (П36) он есть у `document_archive_items`:
 `uploaded_by_user_id` (FK на `users.id`) плюс `uploaded_by_name` (замороженный снимок), пара из
@@ -723,7 +723,7 @@ Save-режим — **чтение**. Триггеров пять, и пятый
     актуальный массив (`views/admin/finance/OutgoingPaymentCardPage.vue:81`), «сервер» оставляет
     пришедшие, создаёт заготовки на новые и молча забывает остальные (`mocks/finance.ts:491-519`);
     метаданные тянутся из реестра аплоадов, чтобы имя и размер не выдумывались на месте (`:463-468`,
-    прокидывание `mocks/index.ts:1407`). Общая модель двух фаз — §16 соглашений.
+    прокидывание `mocks/index.ts:1420`). Общая модель двух фаз — §16 соглашений.
 17. **Ошибка Save не перечитывает карточку — черновик остаётся тем, что оставил человек.**
     `saveChanges` больше не зовёт `load()` из `catch`: несохранённые `notesDraft` и список
     документов не трогаются, а отказ доходит до человека тостом
@@ -749,7 +749,7 @@ Save-режим — **чтение**. Триггеров пять, и пятый
     (`views/admin/finance/OutgoingPaymentCardPage.vue:8`), то есть `url` обязан быть ссылкой,
     которую браузер откроет сам. Срока жизни такой ссылки не задаёт ни код, ни прежний контракт.
 21. **Порядок веток разбора значим: `/payments` разбирается раньше `/payments/:id`.**
-    `mocks/index.ts:827` перед `:831`, и та же пара в PATCH — единственная ветка домена
+    `mocks/index.ts:840` перед `:844`, и та же пара в PATCH — единственная ветка домена
     (`:1399`). У сервера с одним маршрутом `/{payment_id}` порядок обратный по построению — §18
     соглашений.
 
@@ -767,7 +767,7 @@ Save-режим — **чтение**. Триггеров пять, и пятый
 | `VALIDATION_ERROR` — 422 в каталоге кодов домена (`03-api-contract.md:1936`) | домен не бросает его ни разу: тела PATCH не проверяет никто, `{ ...current, ...data }` применяет что дали (`mocks/finance.ts:522`). Код существует в ядре бэкенда (§2 соглашений) и на путях финансов не поднят ничем — БАГ-02 |
 | «Сортировка фиксированная — `dueDate ASC`» у списка платежей (`03-api-contract.md:2024`) | `mockGetPayments` не сортирует вовсе (`mocks/finance.ts:374-419`, `grep -c sort` по диапазону → 0); порядок = порядок объявления сида, и он не по сроку — БАГ-05 |
 | «Сортировка по `uploadedAt DESC`» у архива (`03-api-contract.md:2140`) | `mockGetArchive` не сортирует вовсе (`mocks/finance.ts:432-461`), а единственный `sort` на весь файл стоит у реестра (`mocks/finance.ts:102`, `grep -c sort` по файлу → 1) — БАГ-05 |
-| `url` документа — `/uploads/<fileId>/preview` (`03-api-contract.md:2058`, `:2126`) | в коде такого формата нет ни одного: `#uploaded/<fileId>` у сидов (`mocks/finance.ts:122`), data-URL у настоящего аплоада мока (`mocks/index.ts:1674`), `String(500)` на схеме (`finance/shared/models.py:110`). Настоящий сервер аплоада строит `…/static/uploads/<uuid><ext>` — три несовпадающие формы одного поля, и что здесь источник истины, решает владелец (§16 соглашений) |
+| `url` документа — `/uploads/<fileId>/preview` (`03-api-contract.md:2058`, `:2126`) | в коде такого формата нет ни одного: `#uploaded/<fileId>` у сидов (`mocks/finance.ts:122`), data-URL у настоящего аплоада мока (`mocks/index.ts:1687`), `String(500)` на схеме (`finance/shared/models.py:110`). Настоящий сервер аплоада строит `…/static/uploads/<uuid><ext>` — три несовпадающие формы одного поля, и что здесь источник истины, решает владелец (§16 соглашений) |
 | «Ссылка на скачивание — `doc.url` (временный/preview URL)» (`03-api-contract.md:2140`) | «временный» не выражено ничем: срока жизни нет ни в коде, ни на схеме, ни в самом прежнем тексте, а `download` работает мимо API (правило домена 20). Обещание снято как необоснованное |
 | «Архив — просмотр документов, привязанных ко всем сущностям системы» (`03-api-contract.md:2140`) | привязки нет ни к чему: `related_entity_id` — свободная строка без FK (`finance/shared/models.py:114-116`), архив наполняется руками восемью записями (`mocks/finance.ts:257-370`), и файл сам называет это отложенным решением (`:251-256`) — правило домена 14 |
 | «`notes` — единственное текстовое редактируемое поле» (`03-api-contract.md:2094`) | подпись клиента принимает **любое** поле записи (`services/financeService.ts:45-50`), и мок применяет что дали (`mocks/finance.ts:522`): чужая спека меняет этим путём `status` (`mocks/notification-triggers.spec.ts:361`, `:353`). Требование к серверу переформулировано в разделе PATCH как белый список — БАГ-02 |

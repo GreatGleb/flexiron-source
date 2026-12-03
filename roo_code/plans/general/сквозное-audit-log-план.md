@@ -171,7 +171,7 @@
 - Девять эндпоинтов удаления, все формы `<сущность>/:id/audit/:entryId`, вызов через `apiDelete`:
   `frontend_vue/src/services/productsService.ts:128`, `clientsService.ts:47`,
   `suppliersService.ts:83`, `ordersService.ts:198` и пять складских —
-  `warehouseService.ts:333`, `:343`, `:353`, `:363`, `:373`.
+  `warehouseService.ts:352`, `:362`, `:372`, `:382`, `:392`.
 - Своего `DELETE` у ленты нет намеренно: `deleteAuditFeedEntry`
   (`frontend_vue/src/services/auditFeedService.ts:47-67`) разводит строку по эндпоинту её сущности
   через `switch` по `row.entityType`.

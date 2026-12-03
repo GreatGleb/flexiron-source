@@ -47,7 +47,7 @@
 | З10 | Сторож каталога ищет только `throw new Error(` — новый `refuse('…')` без строки в §6 его не покраснит (это находка А2 этапа 2, чинится его задачей 1) | `src/services/mocks/order-audit-contract-conformance.spec.ts:32` |
 | З11 | Сообщения человеку по коду — `ERROR_KEYS`; сторож требует ключ у каждого кода §6 | `src/services/orderLineEdits.ts:308`, `CLIENT_NOT_FOUND` `:365`; сторож — тот же спек, `it('every documented code reaches a human message')` |
 | З12 | Список: поиск по `clientName.toLowerCase()`, сортировка сравнением `<`/`>` по колонке, ключ `clientName` разрешён — `null` в имени уронит поиск и даст неопределённый порядок | `src/services/mocks/orders.ts:1519-1524`, `:1424-1433`, `:1551-1564` |
-| З13 | Разбор query списка в моке собирает `OrderFilters` поимённо; `createdBy` не читается | `src/services/mocks/index.ts:662-677` |
+| З13 | Разбор query списка в моке собирает `OrderFilters` поимённо; `createdBy` не читается | `src/services/mocks/index.ts:663-678` |
 | З14 | Канбана заказов **нет**: флаг `orderKanbanView` объявлен и ни одним представлением не читается | `src/config/featureFlags.ts:58`, `src/types/features.ts:54`, `tests/e2e/helpers/flags.ts:77`; `grep -rn orderKanbanView src --include=*.vue` — пусто |
 | З15 | Страница создания: клиент обязателен — `validate()` и тост `orders.error_no_client`; `handleSave` шлёт `clientId!`; создание «возобновляемое» (`createdOrderId`) | `src/composables/useOrderCreate.ts:188-195`, `:407-411`, `:418-425`, `:391-405` |
 | З16 | Выбор клиента на создании — поиск и пагинация **сервером**, радиосписок, выбор предлагает тип документа по стране | `src/composables/useOrderCreate.ts:110-185` (`loadClients` `:120`, `selectClient` `:166-185`); разметка `src/views/admin/orders/OrderCreatePage.vue:233-354` |
@@ -397,7 +397,7 @@ write-back задачи 3.
   `src/composables/useSalesCrmDashboard.ts:33-41`, `src/composables/useClientCard.ts:180-188`,
   `src/views/admin/clients/ClientsListPage.vue:105`, и два литерала в спеках (они типизируются —
   З34): `src/services/ordersService.spec.ts:54-63`, `src/services/apiQuery.spec.ts:77`;
-- разбор query в моке (`src/services/mocks/index.ts:663-671`): литерал сейчас типизирован
+- разбор query в моке (`src/services/mocks/index.ts:664-672`): литерал сейчас типизирован
   `OrderFilters` (`:663`), а `OrderFilters.createdBy` станет `'me' | null` — сырой строке query туда
   нельзя без приведения. Поэтому: у параметра `filters` в `mockGetOrders`
   (`src/services/mocks/orders.ts:1489-1498`) — `+ createdBy?: string | null` (сырой, как уже
@@ -434,7 +434,7 @@ write-back задачи 3.
 1. `mockCreateOrder`: `clientId: null` — заказ без клиента, все поля снимка `null` (столько, сколько
    их пишет `clientSnapshot`, п. 2), `createdBy` по Р6-2;
    `clientId` строкой и неизвестный — по-прежнему `CLIENT_NOT_FOUND`. Ветка роута
-   `src/services/mocks/index.ts:1104-1108` типизирует тело с `clientId: string | null`.
+   `src/services/mocks/index.ts:1117-1121` типизирует тело с `clientId: string | null`.
 2. `mockPatchOrder`: `clientId` по Р6-1 и Р6-4 — блокировка через `isClientLocked` (новый
    предикат в `src/domain/orderStatus.ts`, форма — в задаче 7) (снимок из `mockGetClients()` тем же набором полей,
    что `mockCreateOrder`, — общая функция `clientSnapshot(client)` в моке, не вторая копия);

@@ -29,7 +29,7 @@
 
 **Формы ответов ниже записаны в конверте `ApiResponse<T>`,** как их обязан прислать сервер. Мок
 отдаёт голое значение (`delay(client as T)`,
-[`mocks/index.ts:522`](../../../frontend_vue/src/services/mocks/index.ts)), и клиент это принимает
+[`mocks/index.ts:523`](../../../frontend_vue/src/services/mocks/index.ts)), и клиент это принимает
 — `unwrap` понимает обе формы (`services/api.ts:108-142`, ветка конверта — `:128-139`,
 ветка голого тела — `:140-141`; соглашения §1).
 
@@ -60,14 +60,14 @@
 }
 ```
 
-Мок читает ровно эти шесть (`mocks/index.ts:474-477`, дефолты `:505-506`). **Поиск идёт по трём
-полям сразу** — `name`, `companyCode`, `email` (`mocks/index.ts:334`); сервер обязан искать по
+Мок читает ровно эти шесть (`mocks/index.ts:475-478`, дефолты `:506-507`). **Поиск идёт по трём
+полям сразу** — `name`, `companyCode`, `email` (`mocks/index.ts:335`); сервер обязан искать по
 тем же трём, иначе один экран находит клиента, а другой — нет (это уже расходилось:
 `useOrderCreate.ts:113-117` фильтрует локально по двум).
 
 Ответ: `ApiResponse<PaginatedResponse<Client>>` — `{ items, total, page, pageSize, totalPages }`
-(`types/api.ts:8-14`, сборка `mocks/index.ts:509-515`). `total` — длина отфильтрованного,
-`totalPages` — производное: `Math.ceil(filtered.length / pageSize)` (`mocks/index.ts:605`), то
+(`types/api.ts:8-14`, сборка `mocks/index.ts:510-516`). `total` — длина отфильтрованного,
+`totalPages` — производное: `Math.ceil(filtered.length / pageSize)` (`mocks/index.ts:606`), то
 есть **пустая выборка отдаёт `0` при `page: 1`**. Общие соглашения объявляют правилом зажим
 `Math.max(1, …)` (§13), но замер показывает, что зажим стоит в одном месте из десяти —
 `mocks/bcc.ts:265`, — а девять, включая это, считают без него
@@ -75,7 +75,7 @@
 считает своё значение сама и уже с зажимом (`composables/usePagination.ts:8`,
 `composables/useClients.ts:19`). БАГ-08.
 
-Ошибки: **ни одной.** Ветка не бросает ничего (`mocks/index.ts:87`), `mockGetClients` тоже
+Ошибки: **ни одной.** Ветка не бросает ничего (`mocks/index.ts:88`), `mockGetClients` тоже
 (`mocks/clients.ts:1075-1077`). Все три вызывающих кладут в состояние `String(e)` без разбора кода
 (`useClients.ts:36`, `useOrderCreate.ts:141`, `useSalesCrmDashboard.ts:64`).
 
@@ -83,19 +83,19 @@
 клиента в создании заказа (`useOrderCreate.ts:120-147`) и панель «Новые клиенты» дашборда CRM
 (`useSalesCrmDashboard.ts:44-51` — `pageSize: 5`, `sortBy: 'createdAt'`, `sortDir: 'desc'`).
 **Сортировка принадлежит серверу:** «пять самых новых» — это `sortBy` в запросе, а не выбор из
-первой страницы (`types/client.ts:54-56`, реализация `mocks/index.ts:498-501`). Значение
+первой страницы (`types/client.ts:54-56`, реализация `mocks/index.ts:499-502`). Значение
 `createdAt` существует ради дашборда: `toggleSort` списка знает только три колонки
 (`useClients.ts:78`).
 
 Строка списка везёт **полный** объект `Client` вместе с `auditLog` и `interactionHistory`:
 `mockGetClients()` отдаёт `structuredClone(STORE)` целиком (`mocks/clients.ts:1075-1077`), а ветка
-списка ничего не вычёркивает (`mocks/index.ts:478-508`). Читателей у этих двух полей в списке нет
+списка ничего не вычёркивает (`mocks/index.ts:479-509`). Читателей у этих двух полей в списке нет
 ни одного — БАГ-05.
 
 Пробелы аудита:
 - закрыто: `status: null` и `sortBy: null` уезжают в query литералом `"null"` — `url.searchParams.set(k, v)`
   ставит параметр без отсева (`services/api.ts:154-155`), а мок это прячет, коалесцируя `null` в `''`
-  (`mocks/index.ts:475-476`). На проводе «любой статус» обязан выражаться пустой строкой или
+  (`mocks/index.ts:476-477`). На проводе «любой статус» обязан выражаться пустой строкой или
   отсутствием параметра (соглашения §13); литерал `"null"` — БАГ-04, починка на стороне фронта;
 - закрыто: четвёртое значение `sortBy` фронтом не предлагается — это не пробел, а разная глубина
   двух потребителей (см. выше);
@@ -107,7 +107,7 @@
 - **снято 2026-09-10 (П20):** верхнюю границу назначает **код клиента**, а не сервер — пагинация
   принадлежит коду, сервер исполняет присланный `pageSize` и только. Сегодня границы не ставит
   никто — ни клиент (`useOrderCreate.ts:135` шлёт своё значение из пагинации), ни мок
-  (`mocks/index.ts:506` знает только дефолт); свести копии к одному источнику — работа по коду.
+  (`mocks/index.ts:507` знает только дефолт); свести копии к одному источнику — работа по коду.
   Общее
   правило «сервер вправе зажать страницу в границы» есть (соглашения §13), а самого предела нет
   нигде; справочника размеров страницы нет ни в настройках, ни на схеме — контракт его не
@@ -115,7 +115,7 @@
 
 Бэкенд: реализован — слайс `clients.read_clients`, функция `list_clients`
 (`backend/app/modules/clients/features/read_clients/`)
-Реализация: `services/clientsService.ts:getClients` · мок `mocks/index.ts:473` → `mocks/clients.ts:mockGetClients`
+Реализация: `services/clientsService.ts:getClients` · мок `mocks/index.ts:474` → `mocks/clients.ts:mockGetClients`
 
 ---
 
@@ -150,7 +150,7 @@ interface Client {
 Мок отдаёт `structuredClone` элемента хранилища (`mocks/clients.ts:1079-1081`), то есть вместе с
 `auditLog` и `interactionHistory`.
 
-Ошибки: `CLIENT_NOT_FOUND` — бросает сама ветка, а не мок-модуль (`mocks/index.ts:615`). До
+Ошибки: `CLIENT_NOT_FOUND` — бросает сама ветка, а не мок-модуль (`mocks/index.ts:616`). До
 человека код не доходит: `load()` кладёт `String(e)` в `error` (`useClientCard.ts:161-163`).
 
 Ответ этого запроса становится **снимком** для грязной проверки (`dirty.capture()`,
@@ -175,7 +175,7 @@ interface Client {
 
 Бэкенд: реализован — слайс `clients.read_clients`, функция `get_client_detail`
 (`backend/app/modules/clients/features/read_clients/`)
-Реализация: `services/clientsService.ts:getClient` · мок `mocks/index.ts:518` → `mocks/clients.ts:mockGetClient`
+Реализация: `services/clientsService.ts:getClient` · мок `mocks/index.ts:519` → `mocks/clients.ts:mockGetClient`
 
 ---
 
@@ -247,7 +247,7 @@ interface Client {
   (`services/api.ts:102-104`). Каким кодом сервер отвергает повтор двух других и обязан ли вообще —
   строка владельцу;
 - **осталось:** `Idempotency-Key` не шлётся, и ветка мока идёт мимо `withIdempotency`
-  (`mocks/index.ts:961-963` против `:912`, `:919`, `:1036`) — повторная отправка создаст второго
+  (`mocks/index.ts:974-976` против `:925`, `:932`, `:1049`) — повторная отправка создаст второго
   клиента, остановит её только уникальность `companyCode`. Обязан ли создание клиента считаться
   необратимым `POST` в смысле соглашений §11 — **снято 2026-09-09**: не считается, создание
   клиента обратимо, а от двойной отправки защищает заморозка кнопки до ответа сервера
@@ -261,7 +261,7 @@ interface Client {
   (`mocks/clients.ts:170`). БАГ-07, строка владельцу.
 
 Бэкенд: реализован — слайс `clients.write_clients`, функция `create_client` (`backend/app/modules/clients/features/write_clients/`)
-Реализация: `services/clientsService.ts:createClient` · мок `mocks/index.ts:961` → `mocks/clients.ts:mockCreateClient`
+Реализация: `services/clientsService.ts:createClient` · мок `mocks/index.ts:974` → `mocks/clients.ts:mockCreateClient`
 
 ---
 
@@ -308,7 +308,7 @@ interface Client {
   денормализация (соглашения §17, правило 6 ниже).
 
 Бэкенд: реализован — слайс `clients.write_clients`, функция `patch_client` (`backend/app/modules/clients/features/write_clients/`)
-Реализация: `services/clientsService.ts:patchClient` · мок `mocks/index.ts:1250` → `mocks/clients.ts:mockPatchClient`
+Реализация: `services/clientsService.ts:patchClient` · мок `mocks/index.ts:1263` → `mocks/clients.ts:mockPatchClient`
 
 ---
 
@@ -319,7 +319,7 @@ interface Client {
 
 Запрос: тела нет (`services/clientsService.ts:24-26`), идентификатор — в пути.
 
-Ответ: `ApiResponse<void>` — мок отдаёт `undefined` (`mocks/index.ts:1527`), сигнатура клиента
+Ответ: `ApiResponse<void>` — мок отдаёт `undefined` (`mocks/index.ts:1540`), сигнатура клиента
 `Promise<void>`. Тело никто не читает: `handleDelete` идёт сразу к `load()` (`useClients.ts:64-66`).
 
 Ошибки: `CLIENT_NOT_FOUND` (`mocks/clients.ts:1184`) · `CONFLICT` — у клиента есть заказы
@@ -347,7 +347,7 @@ interface Client {
 
 Бэкенд: реализован — слайс `clients.write_clients`, функция `delete_client`
 (`backend/app/modules/clients/features/write_clients/`)
-Реализация: `services/clientsService.ts:deleteClient` · мок `mocks/index.ts:1524` → `mocks/clients.ts:mockDeleteClient`
+Реализация: `services/clientsService.ts:deleteClient` · мок `mocks/index.ts:1537` → `mocks/clients.ts:mockDeleteClient`
 
 ---
 
@@ -403,7 +403,7 @@ interface StockAuditEntry {
 `entity_type == "client"` в проекте по-прежнему нет ни одного (см. «Пробелы аудита» выше и
 «Обязанности сервера», графа 3), поэтому у клиентов, заведённых через бэкенд, журнал остаётся
 пустым до первого писателя.
-Реализация: `services/clientsService.ts:getClientAudit` · мок `mocks/index.ts:525` → `mocks/clients.ts:mockGetClientAudit`
+Реализация: `services/clientsService.ts:getClientAudit` · мок `mocks/index.ts:526` → `mocks/clients.ts:mockGetClientAudit`
 
 ---
 
@@ -418,7 +418,7 @@ interface StockAuditEntry {
 `sealAuditIds(…, 'cl')` (`mocks/clients.ts:1058-1064`). Почему не позиция — соглашения §9:
 устаревший индекс удаляет не ту запись, и молча.
 
-Ответ: `ApiResponse<void>` (`mocks/index.ts:1536`).
+Ответ: `ApiResponse<void>` (`mocks/index.ts:1549`).
 
 Ошибки: `CLIENT_NOT_FOUND` (`mocks/clients.ts:1198`) · `AUDIT_ENTRY_NOT_FOUND`
 (`mocks/clients.ts:1201`). Оба до человека не доходят: голый `catch {}` и один текст
@@ -443,7 +443,7 @@ interface StockAuditEntry {
 
 Бэкенд: реализован — слайс `clients.write_clients`, функция `delete_client_audit_entry`
 (`backend/app/modules/clients/features/write_clients/`)
-Реализация: `services/clientsService.ts:deleteClientAuditEntry` · мок `mocks/index.ts:1530` → `mocks/clients.ts:mockDeleteClientAuditEntry`
+Реализация: `services/clientsService.ts:deleteClientAuditEntry` · мок `mocks/index.ts:1543` → `mocks/clients.ts:mockDeleteClientAuditEntry`
 
 ---
 
@@ -493,12 +493,12 @@ interface StockAuditEntry {
 - **снято 2026-09-09 наполовину:** ключ домену не нужен — создание взаимодействия обратимо, а
   правило §11 требует ключ только у необратимых `POST`. От повторной отправки защищает другое:
   кнопка заморожена до ответа сервера (П47, [§15](00-conventions.md)). Ветка при этом идёт мимо
-  `withIdempotency` (`mocks/index.ts:321`), заголовок не шлётся, и при повторе `save()` запись
+  `withIdempotency` (`mocks/index.ts:322`), заголовок не шлётся, и при повторе `save()` запись
   задвоится. Атомарность самого Save — **решено 2026-09-09 (П49)**: как есть, без общей
   транзакции.
 
 Бэкенд: не реализован
-Реализация: `services/clientsService.ts:addClientInteraction` · мок `mocks/index.ts:965` → `mocks/clients.ts:mockAddClientInteraction`
+Реализация: `services/clientsService.ts:addClientInteraction` · мок `mocks/index.ts:978` → `mocks/clients.ts:mockAddClientInteraction`
 
 ---
 
@@ -511,7 +511,7 @@ interface StockAuditEntry {
 Запрос: тела нет. **Второй сегмент — не идентификатор, а порядковый индекс в массиве.** Сигнатура
 `deleteClientInteraction(clientId: string, entryIndex: number)` (`services/clientsService.ts:55`),
 путь склеивается из числа (`:56`), ветка мока принимает **только цифры** —
-`/^\/api\/clients\/([^/]+)\/interactions\/(\d+)$/` (`mocks/index.ts:1726`), и мок режет массив по
+`/^\/api\/clients\/([^/]+)\/interactions\/(\d+)$/` (`mocks/index.ts:1739`), и мок режет массив по
 этому индексу (`mocks/clients.ts:1233`). У `InteractionHistoryEntry` идентификатора нет вовсе — пять
 полей, и `id` среди них отсутствует (`types/client.ts:6-13`).
 
@@ -519,7 +519,7 @@ interface StockAuditEntry {
 (`useClientCard.ts:297`), чтобы сдвиг массива на сервере не сбил следующий индекс. Для сервера это
 часть контракта: индексы в серии `DELETE` идут по убыванию и относятся к состоянию **до** серии.
 
-Ответ: `ApiResponse<void>` (`mocks/index.ts:1545`).
+Ответ: `ApiResponse<void>` (`mocks/index.ts:1558`).
 
 Ошибки: `CLIENT_NOT_FOUND` (`mocks/clients.ts:1221`) · `INTERACTION_ENTRY_NOT_FOUND` — бросается и
 на отсутствующую историю, и на индекс вне границ (`mocks/clients.ts:1222-1232`). До человека не
@@ -543,7 +543,7 @@ interface StockAuditEntry {
   вызывается (`useClientCard.ts:314-316`), и экран молча расходится с базой.
 
 Бэкенд: не реализован
-Реализация: `services/clientsService.ts:deleteClientInteraction` · мок `mocks/index.ts:1539` → `mocks/clients.ts:mockDeleteClientInteraction`
+Реализация: `services/clientsService.ts:deleteClientInteraction` · мок `mocks/index.ts:1552` → `mocks/clients.ts:mockDeleteClientInteraction`
 
 ---
 
@@ -606,7 +606,7 @@ interface ClientUnassignedPayment {
   строки владельцу под это нет — контракт предела не назначает.
 
 Бэкенд: не реализован
-Реализация: `services/clientsService.ts:getClientInvoiceSummary` · мок `mocks/index.ts:533` → `mocks/orders.ts:mockGetClientInvoiceSummary`
+Реализация: `services/clientsService.ts:getClientInvoiceSummary` · мок `mocks/index.ts:534` → `mocks/orders.ts:mockGetClientInvoiceSummary`
 
 ---
 
@@ -633,7 +633,7 @@ interface ClientUnassignedPayment {
 *Условия оплаты* — `0` начальным значением формы (`ClientCreatePage.vue:42`), и ноль означает
 «оплата по счёту», а не «не заполнено» (`domain/paymentTerms.ts:12-14`). Отсрочки по умолчанию в
 `GlobalConstants` нет — там четыре константы (`types/settings.ts:25-42`) — строка владельцу.
-*`pageSize` списка* — 25 в моке (`mocks/index.ts:452`), 5 у дашборда CRM
+*`pageSize` списка* — 25 в моке (`mocks/index.ts:453`), 5 у дашборда CRM
 (`useSalesCrmDashboard.ts:50`).
 *Валюты у клиента нет вовсе* — такого поля в `Client` нет (`types/client.ts:15-49`): валюта живёт у
 заказа, и это правильно.
@@ -703,8 +703,8 @@ RBAC logic here» (`backend/app/modules/auth/internal_api/interface.py:33-44`), 
 
 **8. Транзакционность и идемпотентность.** **`Idempotency-Key` домен не шлёт ни разу** —
 `grep -c "Idempotency" frontend_vue/src/services/clientsService.ts` → `0`, при том что механизм в
-проекте есть (`services/api.ts:258-264`, кеш мока — `mocks/index.ts:262-269`), и обе `POST`-ветки
-домена идут мимо него (`mocks/index.ts:961-963`, `:965-973` против `:912`, `:919`, `:1036`).
+проекте есть (`services/api.ts:258-264`, кеш мока — `mocks/index.ts:263-270`), и обе `POST`-ветки
+домена идут мимо него (`mocks/index.ts:974-976`, `:978-986` против `:925`, `:932`, `:1049`).
 **Одна кнопка Save карточки рассыпается на `1 + N + M` последовательных запросов**: `PATCH`
 клиента, затем по одному `DELETE` на каждое удалённое взаимодействие (по убыванию индекса), затем
 по одному `POST` на каждое добавленное (`useClientCard.ts:273-304`). Падение в середине оставляет
@@ -715,7 +715,7 @@ RBAC logic here» (`backend/app/modules/auth/internal_api/interface.py:33-44`), 
 (`types/client.ts:15-49`), `If-Match` не шлётся.
 
 **9. Производные значения — считать, а не хранить.**
-(1) `totalPages` списка — `Math.ceil(filtered.length / pageSize)` (`mocks/index.ts:605`),
+(1) `totalPages` списка — `Math.ceil(filtered.length / pageSize)` (`mocks/index.ts:606`),
 считается при чтении и не хранится. Про зажим, которого здесь нет, — БАГ-08 и строка «осталось» у
 `GET /api/clients`.
 (2) **Вся сводка счетов производна целиком:** `amountGrossCurrent`, `withdrawn`, `paidAmount`,
@@ -782,10 +782,10 @@ RBAC logic here» (`backend/app/modules/auth/internal_api/interface.py:33-44`), 
     Сущностей девять, и `client` одна из них (`types/audit.ts:4-14`).
 12. **Сортировка списка принадлежит серверу.** «Пять самых новых клиентов» — это
     `sortBy: 'createdAt'` в запросе, а не выбор из первой страницы: выбирать из страницы значит
-    выбирать из того, что на неё попало (`types/client.ts:54-56`, `mocks/index.ts:498-501`,
+    выбирать из того, что на неё попало (`types/client.ts:54-56`, `mocks/index.ts:499-502`,
     потребитель — `useSalesCrmDashboard.ts:44-51`).
 13. **Поиск по списку идёт по трём полям сразу** — имя, код компании, e-mail
-    (`mocks/index.ts:481-486`); локальная фильтрация по двум полям уже расходилась с серверной и
+    (`mocks/index.ts:482-487`); локальная фильтрация по двум полям уже расходилась с серверной и
     находила клиента на одном экране и ничего на другом (`useOrderCreate.ts:113-117`).
 
 ---
@@ -804,7 +804,7 @@ RBAC logic here» (`backend/app/modules/auth/internal_api/interface.py:33-44`), 
 а не неверные утверждения прежнего текста: неверных утверждений нет, потому что утверждений не было.
 
 **`GET /api/clients/translated` — ветка мока без вызывающего.** Путь обслуживается **той же**
-веткой, что и `GET /api/clients` (`mocks/index.ts:473` — условие `path === '/api/clients' || path
+веткой, что и `GET /api/clients` (`mocks/index.ts:474` — условие `path === '/api/clients' || path
 === '/api/clients/translated'`), и не зовётся ниоткуда:
 `grep -rn "clients/translated" frontend_vue/src` даёт только саму ветку. В инвентаре кода такого
 эндпоинта нет, поэтому и раздела у него здесь нет — это сирота из замера К2

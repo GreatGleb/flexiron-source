@@ -160,7 +160,7 @@ CSS-градиент несёт `color` у `TurnoverItem` (`types/analytics.ts:7
 весь во фронте (клиент, мок, восемь страниц).
 
 Реализация: `services/analyticsService.ts:4-5` (`getAnalyticsPage`) · композабл
-`composables/useAnalytics.ts:12` (`load`) · мок-ветка `mocks/index.ts:310-312` → резолвер
+`composables/useAnalytics.ts:12` (`load`) · мок-ветка `mocks/index.ts:311-313` → резолвер
 `mocks/analytics.ts:1018` (`mockGetAnalyticsPage`)
 
 ---
@@ -168,7 +168,7 @@ CSS-градиент несёт `color` у `TurnoverItem` (`types/analytics.ts:7
 ## Каталог кодов ошибок домена
 
 **Пуст, и это измеренный факт, а не пропуск.** Мок не бросает ничего:
-`grep -c "throw" src/services/mocks/analytics.ts` → `0`, ветка `mocks/index.ts:310-312` тоже без
+`grep -c "throw" src/services/mocks/analytics.ts` → `0`, ветка `mocks/index.ts:311-313` тоже без
 бросков. Бэкенда у домена нет, поэтому и пять кодов ядра
 ([`core/exceptions.py:13-48`](../../../backend/app/core/exceptions.py), перечень — `00-conventions.md`
 §2) домен не наследует ни одного: наследовать некуда.
@@ -177,7 +177,7 @@ CSS-градиент несёт `color` у `TurnoverItem` (`types/analytics.ts:7
 
 - **неизвестное значение `page` даёт `200` с валидным пустым ответом**, а не отказ:
   `default` резолвера возвращает четыре пустых массива (`mocks/analytics.ts:1036-1042`), а ветка
-  разбора ловит регуляркой `/^\/api\/analytics\/(.+)$/` (`mocks/index.ts:402`) — то есть любой
+  разбора ловит регуляркой `/^\/api\/analytics\/(.+)$/` (`mocks/index.ts:403`) — то есть любой
   хвост, включая слэши. Фронт при этом рисует пустую страницу без сообщения. БАГ-07;
 - **путь ошибки во фронте есть, но безымянный:** `catch` кладёт `e.message`
   (`useAnalytics.ts:17-19`), и восемь страниц печатают его сырым —

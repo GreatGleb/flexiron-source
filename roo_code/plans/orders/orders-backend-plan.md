@@ -726,7 +726,7 @@ print(sum(len(p.findall(open(f,encoding='utf8').read())) for f in sys.argv[1:]))
 | БАГ-09 отмена отгрузки не шлёт ключ | открыт | С7 |
 | БАГ-10 `POST /files` объявлен `void` и не проверяет `fileId` | открыт | С10 |
 | БАГ-11 ошибка списка доходит текстом | **закрыт в коде** | — |
-| БАГ-12 кэш идемпотентности — `Map` без срока (`frontend_vue/src/services/mocks/index.ts:321`) | открыт | С0 (мок) и С7 (сервер) |
+| БАГ-12 кэш идемпотентности — `Map` без срока (`frontend_vue/src/services/mocks/index.ts:322`) | открыт | С0 (мок) и С7 (сервер) |
 
 ---
 
@@ -892,7 +892,7 @@ print(sum(len(p.findall(open(f,encoding='utf8').read())) for f in sys.argv[1:]))
 | З26 | Мост к статусам в моке — склейка `st-<status>` | `frontend_vue/src/services/mocks/orders.ts:1760`; 15 статусов — `frontend_vue/src/domain/orderStatus.ts:15-31` |
 | З27 | Пропил — списание склада, а не количество строки: «клиент купил 2500 мм — со склада ушло 2503 мм» | `frontend_vue/src/domain/cutting.ts:6`, `:131` (`kerfInBatchUnit`) |
 | З28 | Бэкенд-набор сейчас зелёный: `Ran 829 tests … OK` | `cd backend && python3 -m unittest discover -s tests -t .` |
-| З29 | Резолвер ссылок этого файла до правки: `ссылок 99, битых 2` — обе в старых разделах: строка про `finance_payments.document_count` (колонка удалена, З18) и строка БАГ-12 (`idempotencyCache` теперь на `frontend_vue/src/services/mocks/index.ts:319`) | `CONTRACT_REFS=roo_code/plans/orders/orders-backend-plan.md npx vitest run src/services/contractRefs.spec.ts` |
+| З29 | Резолвер ссылок этого файла до правки: `ссылок 99, битых 2` — обе в старых разделах: строка про `finance_payments.document_count` (колонка удалена, З18) и строка БАГ-12 (`idempotencyCache` теперь на `frontend_vue/src/services/mocks/index.ts:320`) | `CONTRACT_REFS=roo_code/plans/orders/orders-backend-plan.md npx vitest run src/services/contractRefs.spec.ts` |
 
 ### А2. Что в разделах выше устарело — построчно
 
@@ -1464,7 +1464,7 @@ OK; линзы Б1–Б5, Л9 (инверсия на каждое утвержд
 `mocks/orders.ts`, `mocks/index.ts`) и 10 (`useOrderCreate.ts`) этапа 1 и с задачами 2–5 этапа 6
 (`createOrder`, `mockCreateOrder`, `useOrderCreate.ts` — Р2-20); порядок между ними любой. Скил `vue-rules.md`. Файлы: `frontend_vue/src/services/ordersService.ts`
 (`createOrder`, `:75-81`), `frontend_vue/src/services/mocks/orders.ts` (`mockCreateOrder`, `:1631`),
-`frontend_vue/src/services/mocks/index.ts` (ветка роута `POST /api/orders`, `:1104`),
+`frontend_vue/src/services/mocks/index.ts` (ветка роута `POST /api/orders`, `:1117`),
 `frontend_vue/src/composables/useOrderCreate.ts` (`handleSave`, `:407-470`),
 `frontend_vue/src/composables/useOrderCreate.spec.ts`, новая спека
 `frontend_vue/src/services/mocks/order-audit-create-atomic.spec.ts` (имя `order-audit-*` — её гоняет

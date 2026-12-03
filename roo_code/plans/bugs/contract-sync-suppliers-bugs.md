@@ -46,7 +46,7 @@
 
 ## БАГ-02 — у поставщика два пространства id, и `/api/suppliers/list` изготавливает второе
 
-**File:** `frontend_vue/src/services/mocks/index.ts:325-332`
+**File:** `frontend_vue/src/services/mocks/index.ts:326-333`
 **Severity:** High — id, полученный из справочника, не принимает `GET /api/suppliers/:id`; ссылка уведомления ведёт на несуществующую карточку.
 **Источник:** К5 (источник истины), К6 (обязанность сервера, которую мок не отслеживает)
 
@@ -170,7 +170,7 @@ return apiGet<string>('/api/suppliers/export.csv', params)
 ошибки при этом не будет.
 
 Под моками дефект невидим: `getMock` возвращает готовую строку и `unwrap` не вызывается вовсе
-(`frontend_vue/src/services/mocks/index.ts:315-323`).
+(`frontend_vue/src/services/mocks/index.ts:316-324`).
 
 Отдельно, тем же местом: у эндпоинта нет вызывающего UI
 (`roo_code/roo-context/03-api-contract.md:3036`), а кнопка «Export» на странице списка собирает

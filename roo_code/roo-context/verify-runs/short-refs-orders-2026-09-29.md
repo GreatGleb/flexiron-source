@@ -112,9 +112,9 @@ index 84606e5..fb52fdb 100644
 -  (`:1373` → `:2938-2953`).
 +  (`:1376` → `:2938-2953`).
 @@ -1334,2 +1334,2 @@ Save-режим: quick-action из двух мест — карточка зак
--   (`mocks/index.ts:563`), `ship-plan` (`:574`), `shipments` (`:579`), `return-plan` (`:586`),
+-   (`mocks/index.ts:564`), `ship-plan` (`:575`), `shipments` (`:580`), `return-plan` (`:587`),
 -   `returns` (`:591`), `payments` (`:596`), `invoices` (`:601`), `reservations` (`:606`) — и только
-+   (`mocks/index.ts:563`), `ship-plan` (`:691`), `shipments` (`:579`), `return-plan` (`:703`),
++   (`mocks/index.ts:564`), `ship-plan` (`:692`), `shipments` (`:580`), `return-plan` (`:704`),
 +   `returns` (`:591`), `payments` (`:596`), `invoices` (`:601`), `reservations` (`:723`) — и только
 ```
 Изменено **шесть** вхождений, все — в строках 624, 838, 1301, 1334, 1335.
@@ -220,7 +220,7 @@ cd frontend_vue && env CONTRACT_REFS=roo_code/roo-context/api/orders.md ./node_m
 roo_code/roo-context/api/orders.md: ссылок 564, битых 84, глазами 88, без токена 325
   roo_code/roo-context/api/orders.md:66 → mocks/orders.ts:1970-1973 — нет токена в диапазоне: в 1955-1958 нет ни одного из: «bumpVersion»
   roo_code/roo-context/api/orders.md:70 → services/ordersService.ts:41-43 — нет токена в диапазоне: в 41-43 нет ни одного из: «ifMatchVersion»
-  roo_code/roo-context/api/orders.md:81 → mocks/index.ts:255-257 — нет токена в диапазоне: в 255-257 нет ни одного из: «delay(...)»
+  roo_code/roo-context/api/orders.md:81 → mocks/index.ts:256-258 — нет токена в диапазоне: в 255-257 нет ни одного из: «delay(...)»
   roo_code/roo-context/api/orders.md:82 → services/api.ts:128-138 — нет токена в диапазоне: в 128-138 нет ни одного из: «ApiResponse<T>»
   roo_code/roo-context/api/orders.md:124 → composables/useClientCard.ts:179-190 — нет токена в диапазоне: в 179-190 нет ни одного из: «total»
   roo_code/roo-context/api/orders.md:125 → views/admin/clients/ClientsListPage.vue:105-116 — нет токена в диапазоне: в 105-116 нет ни одного из: «total»
@@ -236,7 +236,7 @@ roo_code/roo-context/api/orders.md: ссылок 564, битых 84, глаза�
   roo_code/roo-context/api/orders.md:267 → mocks/orders.ts:2087-2087 — нет токена в диапазоне: в 2073-2073 нет ни одного из: «releaseOrder»
   roo_code/roo-context/api/orders.md:272 → composables/useOrderCard.ts:575-575 — нет токена в диапазоне: в 575-575 нет ни одного из: «atVersion()»
   roo_code/roo-context/api/orders.md:283 → mocks/orders.ts:1811-1811 — нет токена в диапазоне: в 1796-1796 нет ни одного из: «mockPatchOrderStatus»
-  roo_code/roo-context/api/orders.md:287 → mocks/index.ts:1262-1267 — нет токена в диапазоне: в 1262-1267 нет ни одного из: «ORDER_STATUSES»
+  roo_code/roo-context/api/orders.md:287 → mocks/index.ts:1275-1280 — нет токена в диапазоне: в 1262-1267 нет ни одного из: «ORDER_STATUSES»
   roo_code/roo-context/api/orders.md:290 → mocks/orders.ts:1856-1856 — нет токена в диапазоне: в 1841-1841 нет ни одного из: «ApiResponse<Order>»
   roo_code/roo-context/api/orders.md:305 → composables/useOrderCard.ts:662-662 — нет токена в диапазоне: в 662-662 нет ни одного из: «flushBeforeReload»
   roo_code/roo-context/api/orders.md:314 → mocks/orders.ts:1785-1785 — нет токена в диапазоне: в 1770-1770 нет ни одного из: «mockPlanStatusTransition»
@@ -324,7 +324,7 @@ cd frontend_vue && env CONTRACT_REFS=roo_code/roo-context/api/orders.md ./node_m
 roo_code/roo-context/api/orders.md: ссылок 564, битых 84, глазами 87, без токена 325
   roo_code/roo-context/api/orders.md:66 → mocks/orders.ts:1970-1973 — нет токена в диапазоне: в 1955-1958 нет ни одного из: «bumpVersion»
   roo_code/roo-context/api/orders.md:70 → services/ordersService.ts:41-43 — нет токена в диапазоне: в 41-43 нет ни одного из: «ifMatchVersion»
-  roo_code/roo-context/api/orders.md:81 → mocks/index.ts:255-257 — нет токена в диапазоне: в 255-257 нет ни одного из: «delay(...)»
+  roo_code/roo-context/api/orders.md:81 → mocks/index.ts:256-258 — нет токена в диапазоне: в 255-257 нет ни одного из: «delay(...)»
   roo_code/roo-context/api/orders.md:82 → services/api.ts:128-138 — нет токена в диапазоне: в 128-138 нет ни одного из: «ApiResponse<T>»
   roo_code/roo-context/api/orders.md:124 → composables/useClientCard.ts:179-190 — нет токена в диапазоне: в 179-190 нет ни одного из: «total»
   roo_code/roo-context/api/orders.md:125 → views/admin/clients/ClientsListPage.vue:105-116 — нет токена в диапазоне: в 105-116 нет ни одного из: «total»
@@ -340,7 +340,7 @@ roo_code/roo-context/api/orders.md: ссылок 564, битых 84, глаза�
   roo_code/roo-context/api/orders.md:267 → mocks/orders.ts:2087-2087 — нет токена в диапазоне: в 2073-2073 нет ни одного из: «releaseOrder»
   roo_code/roo-context/api/orders.md:272 → composables/useOrderCard.ts:575-575 — нет токена в диапазоне: в 575-575 нет ни одного из: «atVersion()»
   roo_code/roo-context/api/orders.md:283 → mocks/orders.ts:1811-1811 — нет токена в диапазоне: в 1796-1796 нет ни одного из: «mockPatchOrderStatus»
-  roo_code/roo-context/api/orders.md:287 → mocks/index.ts:1262-1267 — нет токена в диапазоне: в 1262-1267 нет ни одного из: «ORDER_STATUSES»
+  roo_code/roo-context/api/orders.md:287 → mocks/index.ts:1275-1280 — нет токена в диапазоне: в 1262-1267 нет ни одного из: «ORDER_STATUSES»
   roo_code/roo-context/api/orders.md:290 → mocks/orders.ts:1856-1856 — нет токена в диапазоне: в 1841-1841 нет ни одного из: «ApiResponse<Order>»
   roo_code/roo-context/api/orders.md:305 → composables/useOrderCard.ts:662-662 — нет токена в диапазоне: в 662-662 нет ни одного из: «flushBeforeReload»
   roo_code/roo-context/api/orders.md:314 → mocks/orders.ts:1785-1785 — нет токена в диапазоне: в 1770-1770 нет ни одного из: «mockPlanStatusTransition»

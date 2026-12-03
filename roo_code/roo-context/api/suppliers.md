@@ -203,7 +203,7 @@ backend/app/modules/suppliers --include=*.py` не даёт ни одного п
 
 `categories` — единственный необязательный параметр: клиент добавляет его лишь когда список непуст
 (`frontend_vue/src/services/suppliersService.ts:17-19`), сервер разбирает по запятой
-(`frontend_vue/src/services/mocks/index.ts:338`). Остальные пять уезжают всегда, в том числе
+(`frontend_vue/src/services/mocks/index.ts:339`). Остальные пять уезжают всегда, в том числе
 пустыми, — общее правило §13 соглашений («пустая строка фильтра доезжает буквально»).
 
 **Что именно ищет `search`:** три локали названия компании и email — и больше ничего
@@ -243,7 +243,7 @@ Save-режим: чтение.
 
 Бэкенд: **не реализован** — роутов у модуля нет; таблица `suppliers` есть
 (`backend/app/modules/suppliers/shared/models.py:14-78`).
-Реализация: `services/suppliersService.ts:20` (`getSuppliers`) · мок `mocks/index.ts:334`
+Реализация: `services/suppliersService.ts:20` (`getSuppliers`) · мок `mocks/index.ts:335`
 (ветка `/api/suppliers`) → `mocks/suppliers.ts:279` (`mockGetSuppliers`)
 
 ---
@@ -261,7 +261,7 @@ Array<{ id: string; company: string }>
 
 `company` здесь — **плоская строка, а не `TranslatedString`**: так объявлен клиент
 (`frontend_vue/src/services/suppliersService.ts:97-99`), и так отдаёт мок, беря локаль `en`
-(`frontend_vue/src/services/mocks/index.ts:325-332`). Это единственное место домена, где название
+(`frontend_vue/src/services/mocks/index.ts:326-333`). Это единственное место домена, где название
 компании уезжает одной строкой; соседние ответы отдают объект
 (`frontend_vue/src/types/supplier.ts:12-31`). Форма закрыта клиентом и моком согласно правилу
 старшинства — пробел аудита (в) закрыт; **какую локаль выбирать серверу — кодом не решено** (мок берёт `en`, локали запроса
@@ -281,7 +281,7 @@ Save-режим: чтение. Вызывающие — фильтр стран�
 
 **Осталось (пробел аудита, б):** этот эндпоинт **изготавливает** id другой формы, чем весь
 остальной домен: `sup-${String(s.id).padStart(3, '0')}`
-(`frontend_vue/src/services/mocks/index.ts:327-330`) превращает `'1'` в `'sup-001'`, а
+(`frontend_vue/src/services/mocks/index.ts:328-331`) превращает `'1'` в `'sup-001'`, а
 `GET /api/suppliers/:id` такого id не знает — поиск идёт по
 `MOCK_SUPPLIERS.find((s) => s.id === id)` (`frontend_vue/src/services/mocks/suppliers.ts:306`) и
 бросает на промахе (`frontend_vue/src/services/mocks/suppliers.ts:307`). У поставщика **два
@@ -296,7 +296,7 @@ Save-режим: чтение. Вызывающие — фильтр стран�
 написан впервые.
 
 Бэкенд: `backend/app/modules/suppliers/features/supplier_reference/action.py:25` (`list_suppliers_reference`) — справочник сужен по арендатору, название приходит `TranslatedString`, а не плоской строкой одной локали.
-Реализация: `services/suppliersService.ts:98` (`getSupplierList`) · мок `mocks/index.ts:325`
+Реализация: `services/suppliersService.ts:98` (`getSupplierList`) · мок `mocks/index.ts:326`
 (ветка `/api/suppliers/list`, отдаёт `MOCK_SUPPLIERS.map`)
 
 ---
@@ -345,7 +345,7 @@ frontend_vue/src` даёт только объявление (`frontend_vue/src/
 `suppliers · Настройки, которых мок не отслеживает · какой из двух экспортов списка настоящий`.
 
 Бэкенд: **не реализован**.
-Реализация: `services/suppliersService.ts:93` (`exportSuppliersCsv`) · мок `mocks/index.ts:315`
+Реализация: `services/suppliersService.ts:93` (`exportSuppliersCsv`) · мок `mocks/index.ts:316`
 (ветка `/api/suppliers/export.csv`) → `mocks/suppliers.ts:525` (`mockExportSuppliersCsv`)
 
 ---
@@ -439,11 +439,11 @@ History» (`views/admin/suppliers/SupplierCardPage.vue:275`); `SupplierHistoryIt
 `backend/app/modules/suppliers/shared/models.py:141`,
 `backend/app/modules/suppliers/shared/models.py:171`,
 `backend/app/modules/suppliers/shared/models.py:205`), эндпоинта нет.
-Реализация: `services/suppliersService.ts:24` (`getSupplier`) · мок `mocks/index.ts:348`
+Реализация: `services/suppliersService.ts:24` (`getSupplier`) · мок `mocks/index.ts:349`
 (ветка `^/api/suppliers/([^/]+)$`) → `mocks/suppliers.ts:305` (`mockGetSupplier`)
 
 > Страховка `&& !path.includes('/status')` в ветке мока
-> (`frontend_vue/src/services/mocks/index.ts:440`) недостижима: класс `[^/]` слэш в сегменте уже
+> (`frontend_vue/src/services/mocks/index.ts:441`) недостижима: класс `[^/]` слэш в сегменте уже
 > исключил. Порядок разбора веток мока — часть контракта (§18 соглашений), и у сервера с одним
 > маршрутом `/{id}` он обратный по построению: `/api/suppliers/list` и
 > `/api/suppliers/export.csv` обязаны быть объявлены **до** `/{supplier_id}`, иначе попадут в него
@@ -516,7 +516,7 @@ History» (`views/admin/suppliers/SupplierCardPage.vue:275`); `SupplierHistoryIt
 владельцу; правило «необратимый POST требует ключ» — §11 соглашений.
 
 Бэкенд: **не реализован**.
-Реализация: `services/suppliersService.ts:62` (`createSupplier`) · мок `mocks/index.ts:939`
+Реализация: `services/suppliersService.ts:62` (`createSupplier`) · мок `mocks/index.ts:952`
 (ветка `/api/suppliers`) → `mocks/suppliers.ts:470` (`mockCreateSupplier`)
 
 ---
@@ -603,7 +603,7 @@ last-write-wins, как в остальных шестнадцати домен�
 `suppliers · Транзакционность и идемпотентность`.
 
 Бэкенд: **не реализован**.
-Реализация: `services/suppliersService.ts:33` (`patchSupplier`) · мок `mocks/index.ts:1195`
+Реализация: `services/suppliersService.ts:33` (`patchSupplier`) · мок `mocks/index.ts:1208`
 (ветка `^/api/suppliers/([^/]+)$`) → `mocks/suppliers.ts:411` (`mockPatchSupplier`)
 
 ---
@@ -624,11 +624,11 @@ last-write-wins, как в остальных шестнадцати домен�
 ```
 
 Значение — один из шести статусов (правило домена 1); мок читает ровно его
-(`frontend_vue/src/services/mocks/index.ts:1188-1193`).
+(`frontend_vue/src/services/mocks/index.ts:1201-1206`).
 
 Ответ: **`void`**. Клиент объявлен `Promise<void>` и ответ выбрасывает
 (`frontend_vue/src/services/suppliersService.ts:54-56`), мок возвращает `undefined`
-(`frontend_vue/src/services/mocks/index.ts:1192`). Прежний контракт обещал здесь обновлённый
+(`frontend_vue/src/services/mocks/index.ts:1205`). Прежний контракт обещал здесь обновлённый
 `Supplier` — не подтверждено кодом, см. «Чего в домене нет».
 
 Правило переходов — **из прежнего контракта, кодом не выражено**: разрешены любые переходы
@@ -656,7 +656,7 @@ last-write-wins, как в остальных шестнадцати домен�
 нигде.
 
 Бэкенд: **не реализован**.
-Реализация: `services/suppliersService.ts:55` (`patchSupplierStatus`) · мок `mocks/index.ts:1188`
+Реализация: `services/suppliersService.ts:55` (`patchSupplierStatus`) · мок `mocks/index.ts:1201`
 (ветка `^/api/suppliers/([^/]+)/status$`) → `mocks/suppliers.ts:451`
 (`mockUpdateSupplierStatus`)
 
@@ -671,10 +671,10 @@ last-write-wins, как в остальных шестнадцати домен�
 Запрос: тела нет — `apiDelete<void>` без body
 (`frontend_vue/src/services/suppliersService.ts:82-84`). Заголовков клиент не шлёт; `deleteMockRoute`
 читает `If-Match` для других доменов (`ifMatchVersion` в `frontend_vue/src/services/mocks/index.ts`), но эта
-ветка значение игнорирует (`frontend_vue/src/services/mocks/index.ts:1431-1435`) — то есть
+ветка значение игнорирует (`frontend_vue/src/services/mocks/index.ts:1444-1448`) — то есть
 удаление записи аудита от проверки версии освобождено, как и в общей ленте (§11 соглашений).
 
-Ответ: `void` (`frontend_vue/src/services/mocks/index.ts:270`). UI ответ не читает, а вычёркивает
+Ответ: `void` (`frontend_vue/src/services/mocks/index.ts:271`). UI ответ не читает, а вычёркивает
 запись у себя (`frontend_vue/src/views/admin/suppliers/SupplierCardPage.vue:74`).
 
 Ошибки — единственные два кода домена: `SUPPLIER_NOT_FOUND` и `AUDIT_ENTRY_NOT_FOUND`
@@ -703,7 +703,7 @@ frontend_vue/src/services/mocks/suppliers.ts` → 0. Пробел аудита (
 
 Бэкенд: **не реализован** — таблица `supplier_audit_entries` есть
 (`backend/app/modules/suppliers/shared/models.py:171-202`), эндпоинта нет.
-Реализация: `services/suppliersService.ts:83` (`deleteAuditEntry`) · мок `mocks/index.ts:1431`
+Реализация: `services/suppliersService.ts:83` (`deleteAuditEntry`) · мок `mocks/index.ts:1444`
 (ветка `^/api/suppliers/([^/]+)/audit/([^/]+)$`) → `mocks/suppliers.ts:456`
 (`mockDeleteAuditEntry`)
 
@@ -880,9 +880,9 @@ frontend_vue/src/types/supplier.ts` — пусто, заголовка арен�
 | отдельные эндпоинты `/notes` | там же: ни вызова, ни ветки мока; заметки уезжают полем `notes` в общем PATCH (`frontend_vue/src/types/supplier.ts:24`) |
 | формат поля `notes` — блоки, разделённые `\n\n`, каждый с клиентским timestamp `dd.mm.yyyy hh:mm` | генератора таких блоков нет: `grep -rn "dd.mm.yyyy" frontend_vue/src` — пусто; в коде это свободная строка (`frontend_vue/src/types/supplier.ts:24`) |
 | `search` ищет ещё и по `contactPerson` | мок ищет по трём локалям названия компании и email, и только (`frontend_vue/src/services/mocks/suppliers.ts:262-266`) |
-| `PATCH /api/suppliers/:id/status` отвечает обновлённым `Supplier`, «клиент сверяется с server-state» | клиент объявлен `Promise<void>` и ответ выбрасывает (`frontend_vue/src/services/suppliersService.ts:54-56`), мок возвращает `undefined` (`frontend_vue/src/services/mocks/index.ts:1192`); сверки с ответом нет ни строки |
-| опциональный `?sort=` как «будущее расширение» списка | параметра нет ни у клиента (`frontend_vue/src/services/suppliersService.ts:10-19`), ни в разборе мока (`frontend_vue/src/services/mocks/index.ts:334-346`) |
-| пример ответа с `"id": "s-1"` — форма id `s-N` | такой формы нет нигде: мок даёт `'1'`…`'6'` и `max(number)+1` (`frontend_vue/src/services/mocks/suppliers.ts:471`), справочник — `sup-NNN` (`frontend_vue/src/services/mocks/index.ts:327-330`), схема — UUID (`backend/app/modules/suppliers/shared/models.py:14`). Какая из трёх канонична — **осталось** |
+| `PATCH /api/suppliers/:id/status` отвечает обновлённым `Supplier`, «клиент сверяется с server-state» | клиент объявлен `Promise<void>` и ответ выбрасывает (`frontend_vue/src/services/suppliersService.ts:54-56`), мок возвращает `undefined` (`frontend_vue/src/services/mocks/index.ts:1205`); сверки с ответом нет ни строки |
+| опциональный `?sort=` как «будущее расширение» списка | параметра нет ни у клиента (`frontend_vue/src/services/suppliersService.ts:10-19`), ни в разборе мока (`frontend_vue/src/services/mocks/index.ts:335-347`) |
+| пример ответа с `"id": "s-1"` — форма id `s-N` | такой формы нет нигде: мок даёт `'1'`…`'6'` и `max(number)+1` (`frontend_vue/src/services/mocks/suppliers.ts:471`), справочник — `sup-NNN` (`frontend_vue/src/services/mocks/index.ts:328-331`), схема — UUID (`backend/app/modules/suppliers/shared/models.py:14`). Какая из трёх канонична — **осталось** |
 | «Колонки: все основные поля `Supplier` + флаги» у экспорта | в коде два конкретных и **разных** набора колонок (`frontend_vue/src/services/mocks/suppliers.ts:527` и `frontend_vue/src/views/admin/suppliers/SuppliersListPage.vue:205-225`); «все поля + флаги» не соответствует ни одному |
 
 

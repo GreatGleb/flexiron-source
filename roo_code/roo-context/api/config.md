@@ -130,7 +130,7 @@ interface FieldDefinition {
 скрыто» — правило 1 закрыто, три из четырёх прежних пунктов сняты. Остаётся один: какой признак
 «поле встроенное» настоящий — колонка `is_builtin` или префикс `f-custom-` в id во фронте (правило 2
 ниже); в ответ `is_builtin` не входит вовсе, так что на форму `GET` это не влияет — решение владельца.
-Реализация: `services/configService.ts:7` (`getFieldLibrary`) · мок `mocks/index.ts:411` →
+Реализация: `services/configService.ts:7` (`getFieldLibrary`) · мок `mocks/index.ts:412` →
 `mocks/config.ts:234`
 
 ### PUT /api/config/fields
@@ -154,7 +154,7 @@ Save-режим: clean-slate. Именно этот эндпоинт несёт 
 Ошибки: **ни одной**.
 
 Бэкенд: **не реализован**.
-Реализация: `services/configService.ts:12` (`saveFieldLibrary`) · мок `mocks/index.ts:1164` →
+Реализация: `services/configService.ts:12` (`saveFieldLibrary`) · мок `mocks/index.ts:1177` →
 `mocks/config.ts:240-248`
 
 ### POST /api/config/fields
@@ -173,7 +173,7 @@ Save-режим: clean-slate. Именно этот эндпоинт несёт 
 объявлены в типе (`types/config.ts:9`, `:13`).
 
 `Idempotency-Key` не шлётся: `grep -c "Idempotency" frontend_vue/src/services/configService.ts` → `0`,
-и ветка мока идёт мимо `withIdempotency` (`mocks/index.ts:943-945`, в отличие от `:912`, `:919`,
+и ветка мока идёт мимо `withIdempotency` (`mocks/index.ts:956-958`, в отличие от `:925`, `:932`,
 `:1036`). По §11 соглашений это законно — `POST` необратимым не является, повтор даёт лишнюю
 строку библиотеки, а не лишнюю отгрузку.
 
@@ -192,7 +192,7 @@ Save-режим: clean-slate. Именно этот эндпоинт несёт 
 `UNIQUE INDEX` того же имени). Кода под этот отказ в проекте нет — строка владельцу.
 
 Бэкенд: **не реализован**.
-Реализация: `services/configService.ts:22` (`createField`) · мок `mocks/index.ts:943` →
+Реализация: `services/configService.ts:22` (`createField`) · мок `mocks/index.ts:956` →
 `mocks/config.ts:269`
 
 ### PATCH /api/config/fields/:id
@@ -221,7 +221,7 @@ Save-режим: clean-slate. Именно этот эндпоинт несёт 
 `id`, на дубль имени и на правку встроенного поля — строка владельцу.
 
 Бэкенд: **не реализован**.
-Реализация: `services/configService.ts:37` (`patchField`) · мок `mocks/index.ts:1231` →
+Реализация: `services/configService.ts:37` (`patchField`) · мок `mocks/index.ts:1244` →
 `mocks/config.ts:284`
 
 ### DELETE /api/config/fields/:id
@@ -254,7 +254,7 @@ Save-режим: clean-slate. Именно этот эндпоинт несёт 
 части остаётся; признак встроенности на схеме есть и он **другой**, чем во фронте (правило 2 ниже).
 
 Бэкенд: **не реализован**.
-Реализация: `services/configService.ts:41` (`deleteField`) · мок `mocks/index.ts:1477` →
+Реализация: `services/configService.ts:41` (`deleteField`) · мок `mocks/index.ts:1490` →
 `mocks/config.ts:309`
 
 ---
@@ -306,7 +306,7 @@ interface SectionField { fieldId: string; order: number; visible: boolean }   //
 системная» (была вовсе без колонки, отсутствие снято). Расходится один пункт, и это не пробел
 схемы, а разница имён: `sort_order` на схеме против `order` в ответе — сервер обязан переименовать
 поле при выдаче, колонки под это заводить не нужно.
-Реализация: `services/configService.ts:46` (`getSections`) · мок `mocks/index.ts:412` →
+Реализация: `services/configService.ts:46` (`getSections`) · мок `mocks/index.ts:413` →
 `mocks/config.ts:250`
 
 ### PUT /api/config/sections
@@ -332,7 +332,7 @@ Save-режим: clean-slate, первый из трёх `PUT`-ов батча (
 Ошибки: **ни одной**.
 
 Бэкенд: **не реализован**.
-Реализация: `services/configService.ts:51` (`saveSections`) · мок `mocks/index.ts:1160` →
+Реализация: `services/configService.ts:51` (`saveSections`) · мок `mocks/index.ts:1173` →
 `mocks/config.ts:254`
 
 ### POST /api/config/sections
@@ -356,7 +356,7 @@ Save-режим: clean-slate, первый из трёх `PUT`-ов батча (
 (строка владельцу); что обязан сделать сервер при **любой** из них — сохранить присланное как
 `name_translations` и не додумывать переводы.
 
-`Idempotency-Key` не шлётся; ветка мока идёт мимо `withIdempotency` (`mocks/index.ts:318`).
+`Idempotency-Key` не шлётся; ветка мока идёт мимо `withIdempotency` (`mocks/index.ts:319`).
 
 Ответ: `SectionConfig` целиком (`configService.ts:54`). Мок собирает:
 `id: sec-new-${++sectionIdSeq}` (`mocks/config.ts:312`), `order: MOCK_SECTIONS.length` (`:351`),
@@ -375,7 +375,7 @@ Save-режим: clean-slate, первый из трёх `PUT`-ов батча (
 (миграция `e24a3922ed01_phase_7_config.py:43-53` — ни одного `UniqueConstraint`).
 
 Бэкенд: **не реализован**.
-Реализация: `services/configService.ts:55` (`createSection`) · мок `mocks/index.ts:946` →
+Реализация: `services/configService.ts:55` (`createSection`) · мок `mocks/index.ts:959` →
 `mocks/config.ts:317`
 
 ### PATCH /api/config/sections/:id
@@ -400,7 +400,7 @@ Save-режим: clean-slate, первый из трёх `PUT`-ов батча (
 `Promise<SectionConfig>`.
 
 Бэкенд: **не реализован**.
-Реализация: `services/configService.ts:67` (`patchSection`) · мок `mocks/index.ts:1221` →
+Реализация: `services/configService.ts:67` (`patchSection`) · мок `mocks/index.ts:1234` →
 `mocks/config.ts:339`
 
 ### DELETE /api/config/sections/:id
@@ -434,7 +434,7 @@ Save-режим: clean-slate, первый из трёх `PUT`-ов батча (
 каким кодом сервер обязан отвергнуть удаление системной секции — строка владельцу.
 
 Бэкенд: **не реализован**.
-Реализация: `services/configService.ts:71` (`deleteSection`) · мок `mocks/index.ts:1483` →
+Реализация: `services/configService.ts:71` (`deleteSection`) · мок `mocks/index.ts:1496` →
 `mocks/config.ts:350`
 
 ---
@@ -511,7 +511,7 @@ interface PermissionItem {                                              // types
 существуют (`backend/app/modules/auth/shared/models.py:167-258`) и не читаются ни одним `select()`;
 функция, которая должна применять матрицу, — заглушка `return True`
 (`backend/app/modules/auth/internal_api/interface.py:33-44`).
-Реализация: `services/configService.ts:76` (`getPermissions`) · мок `mocks/index.ts:413` →
+Реализация: `services/configService.ts:76` (`getPermissions`) · мок `mocks/index.ts:414` →
 `mocks/config.ts:261`
 
 ### PUT /api/config/permissions
@@ -556,7 +556,7 @@ Save-режим: clean-slate, третий запрос того же `Promise.a
   кнопку Save, включая секции и библиотеку (БАГ-02).
 
 Бэкенд: **не реализован**.
-Реализация: `services/configService.ts:81` (`savePermissions`) · мок `mocks/index.ts:1168` →
+Реализация: `services/configService.ts:81` (`savePermissions`) · мок `mocks/index.ts:1181` →
 `mocks/config.ts:265`
 
 ---
@@ -569,7 +569,7 @@ Save-режим: clean-slate, третий запрос того же `Promise.a
 `SECTION_NOT_FOUND`, 404 — один и тот же код у соседних операций, как и требовалось. Восемь
 остальных веток по-прежнему ничего не бросают: удаление встроенного поля и системной секции мок
 принимает без возражений (см. разделы `DELETE` выше), матрица прав не проверяет ничего. Непойманный
-путь даёт общий текст `[mock] DELETE ${path} not found` (`mocks/index.ts:1658`) — не код домена.
+путь даёт общий текст `[mock] DELETE ${path} not found` (`mocks/index.ts:1671`) — не код домена.
 
 Отсюда следствие для бэкенда: **путь «неизвестный `id`» под моками теперь доказан кодом
 `FIELD_NOT_FOUND`/`SECTION_NOT_FOUND`; остальные три отказа домена под моками по-прежнему не
@@ -688,7 +688,7 @@ logic here. Returns True for now (permissive default)»
 
 **Транзакционность и идемпотентность.** `Idempotency-Key` домен не шлёт —
 `grep -c "Idempotency" frontend_vue/src/services/configService.ts` → `0`, и обе `POST`-ветки мока
-идут мимо `withIdempotency` (`mocks/index.ts:943`, `:946` против `:912`, `:919`, `:1036`), при том
+идут мимо `withIdempotency` (`mocks/index.ts:956`, `:959` против `:925`, `:932`, `:1049`), при том
 что механизм в проекте есть (`frontend_vue/src/services/api.ts:258-264`). По §11 соглашений это
 законно: необратимых операций у домена нет. По атомарности наблюдение прямое: Save шлёт **три
 независимых запроса параллельно** одним `Promise.all([saveFieldLibrary, saveSections,
