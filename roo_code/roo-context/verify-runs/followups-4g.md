@@ -27,7 +27,7 @@ src/types/product.ts:105:  warehouseToSaleFormulaType: string | null
 src/composables/useProductCard.ts:29,31        (ProductForm — тоже string | null)
 src/composables/useProductCard.ts:280,295      form.value.*FormulaType = 'static'
 src/services/productsService.ts:41,43          createProduct — string | null
-src/services/mocks/products.ts:14002,14129     mockCreateProduct / mockPatchProduct — string | null
+src/services/mocks/products.ts:14033,14160     mockCreateProduct / mockPatchProduct — string | null
 src/services/mocks/products.ts:49              purchaseToWarehouseFormulaType: 'weight_per_unit'
 src/services/mocks/products.ts:288,290         purchaseToWarehouse/warehouseToSale: 'static'
 ```

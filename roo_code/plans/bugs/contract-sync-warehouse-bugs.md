@@ -1031,7 +1031,7 @@ product_id: Mapped[uuid.UUID] = mapped_column(
 
 ## БАГ-29 — `minStock` живёт в двух разных сторах, и его правка не меняет ни дефицит, ни уведомление
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:502`, `frontend_vue/src/services/mocks/products.ts:14184`, `frontend_vue/src/types/warehouse.ts:607-608`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:502`, `frontend_vue/src/services/mocks/products.ts:14215`, `frontend_vue/src/types/warehouse.ts:607-608`
 **Severity:** Medium — порог, поставленный на карточке товара, не влияет на склад; переход через порог не является событием ни для кого
 **Источник:** К5 (производные значения), К6 (события)
 
@@ -1040,7 +1040,7 @@ product_id: Mapped[uuid.UUID] = mapped_column(
 **Порог хранится дважды.** На карточке товара его правит поле формы
 (`views/admin/products/ProductCardPage.vue:333` → `composables/useProductCard.ts:24`), уходит
 дельтой в единственный PATCH товара (`useProductCard.ts:233-256`) и ложится в стор товаров
-(`mocks/products.ts:14184`, запись — `:14220`). У склада порог — собственное поле строки остатка, засеянное отдельно
+(`mocks/products.ts:14215`, запись — `:14251`). У склада порог — собственное поле строки остатка, засеянное отдельно
 (`frontend_vue/src/mocks/warehouse-stock.ts`, `grep -c minStock` → 72) и правимое собственным
 маршрутом `PATCH` остатка (`mocks/index.ts:1439` → `mocks/warehouse.ts:553-561`, `Object.assign(item, delta)`).
 Комментарий типа обещает вывод из товара — «Minimum stock threshold (**from product**)»

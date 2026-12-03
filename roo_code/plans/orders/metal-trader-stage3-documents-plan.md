@@ -837,7 +837,7 @@ write-back'ом задачи 8 и 10. Каждый новый эндпоинт �
 - **Архив (Д26):** `mockGetArchive` собирает записи заказов из `order.documents[].renditions` плюс
   статические не-заказные; `url` записи — постоянный путь к метаданным `…/file?lang=` (Д26),
   подписи в нём нет. Без цикла импорта — тем же приёмом, что `registerProductSalesLookup`
-  (объявлен `mocks/products.ts:13861`, регистрируется из `mocks/orders.ts:1317`): `mocks/finance.ts`
+  (объявлен `mocks/products.ts:13892`, регистрируется из `mocks/orders.ts:1317`): `mocks/finance.ts`
   экспортирует `registerOrderArchiveSource(fn)`, `mocks/orders.ts` его вызывает.
 - **Сервисы:** `ordersService.ts` — `getOrderDocuments`, `getDocumentChecks`, `previewDocument`,
   `issueOrderDocument`, `addDocumentRendition`, `getDocumentFile`, `sendOrderDocument`;

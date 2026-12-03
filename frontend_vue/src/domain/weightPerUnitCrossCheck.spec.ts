@@ -15,9 +15,25 @@ import { productDensityKgM3 } from './cutting'
  * 11.714 — 0.03%), у закрытых профилей радиусы скругления дают до 4% (реальное сечение
  * меньше формулы с острыми углами). Трёхкратные ошибки, за которыми охота, порог видит
  * с огромным запасом.
+ *
+ * ЛИСТЫ сверяются иначе, и площадь для сверки берётся НЕ из `pieceAreaM2`. Она
+ * разбирается из формата в НАЗВАНИИ товара («Steel Sheet S355 5mm 1500×3000» → 4,5 м²),
+ * то есть из подписи, которую заполнял человек, а не из поля, которое проверяется. Иначе
+ * утверждение устраивало бы бездействие: умножь `pieceAreaM2` на два — и сверка,
+ * считающая площадь из него же, сошлась бы сама с собой. Толщина и плотность берутся из
+ * полей каталога: их `pieceAreaM2` не касается, поэтому подмена площади видна.
  */
 
 const TOLERANCE = 0.05
+
+/** Формат листа из НАЗВАНИЯ товара: «Steel Sheet S355 5mm 1500×3000» → 1500 и 3000. */
+const SHEET_FORMAT = /(\d{3,4})×(\d{3,4})/
+
+function sheetAreaFromName(name: string): number | null {
+  const match = SHEET_FORMAT.exec(name)
+  if (!match) return null
+  return (Number(match[1]) / 1000) * (Number(match[2]) / 1000)
+}
 
 /**
  * Товары, исключённые из сверки ЯВНО, со причиной.
@@ -45,6 +61,7 @@ describe('заявленный кг/м против независимой ге�
     })
 
     const checked: string[] = []
+    const sheets: string[] = []
     const skipped: string[] = []
     const failed: string[] = []
 
@@ -66,6 +83,31 @@ describe('заявленный кг/м против независимой ге�
         skipped.push(p.id)
         continue
       }
+
+      // Лист: площадь из названия, вес — толщина × эта площадь × плотность.
+      if (p.pieceAreaM2 != null) {
+        const areaFromName = sheetAreaFromName(p.name.en)
+        const thickness = f.get('Толщина (мм)')
+        if (areaFromName == null || !density || !thickness) {
+          failed.push(`${p.id} «${p.name.ru}»: лист без формата в названии — сверять не с чем`)
+          continue
+        }
+        sheets.push(p.id)
+        if (Math.abs(p.pieceAreaM2 - areaFromName) > 1e-9) {
+          failed.push(
+            `${p.id} «${p.name.ru}»: площадь ${p.pieceAreaM2} м², а из названия ${areaFromName} м²`,
+          )
+        }
+        const sheetWeight = (thickness / 1000) * areaFromName * density
+        const sheetDeviation = Math.abs(stated - sheetWeight) / sheetWeight
+        if (sheetDeviation > TOLERANCE) {
+          failed.push(
+            `${p.id} «${p.name.ru}»: заявлено ${stated}, вес листа ${sheetWeight.toFixed(3)}, расхождение ${(sheetDeviation * 100).toFixed(0)}%`,
+          )
+        }
+        continue
+      }
+
       if (!density || !diameter) {
         skipped.push(p.id)
         continue
@@ -87,10 +129,12 @@ describe('заявленный кг/м против независимой ге�
     }
 
     // Расхождение больше порога — это найденный дефект ДАННЫХ, и тест называет товар.
-    expect(failed, `кг/м расходится с геометрией:\n${failed.join('\n')}`).toEqual([])
+    expect(failed, `кг/м или площадь расходятся с геометрией:\n${failed.join('\n')}`).toEqual([])
 
     // Сверка обязана что-то сверять: пустой список проверенных прошёл бы молча.
     expect(checked.length).toBeGreaterThanOrEqual(11)
+    // И листы сверяются, а не пропускаются: четыре листа каталога несут площадь и вес.
+    expect(sheets.length).toBeGreaterThanOrEqual(4)
     // И исключения — ровно те, что объявлены, ни одного тихого.
     expect([...skipped].sort((a, b) => a.localeCompare(b))).toEqual(
       [...Object.keys(EXCLUDED)].sort((a, b) => a.localeCompare(b)),

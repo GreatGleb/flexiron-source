@@ -820,7 +820,7 @@ cd backend && python3 -m unittest discover -s tests -t .
 уровне модуля, и порядок инициализации решал бы, существует ли демо-стор. Приём для этого в
 проекте уже есть и применён трижды: спрашивающий модуль объявляет лукап, отвечающий регистрирует
 его у себя — `registerClientOrderLookup` (`frontend_vue/src/services/mocks/clients.ts:1120`),
-`registerProductSalesLookup` (`frontend_vue/src/services/mocks/products.ts:13860`),
+`registerProductSalesLookup` (`frontend_vue/src/services/mocks/products.ts:13891`),
 `registerOffcutClaimLookup` (`frontend_vue/src/services/mocks/warehouse.ts:1007`); все три
 регистрируются из блока в `frontend_vue/src/services/mocks/orders.ts:1300` … `:1344`. Домен услуг
 заводит четвёртый такой же: `registerServiceOpenOrderLookup` объявлен в

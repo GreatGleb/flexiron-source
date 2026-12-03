@@ -42,7 +42,7 @@
 
 | # | Факт | Где |
 |---|---|---|
-| З1 | Средняя цена продажи считается при чтении, а не хранится: `avgSalePriceFor` = `net ÷ quantity` из ответа реестра продаж; до регистрации — `null` | `frontend_vue/src/services/mocks/products.ts:13892-13896`; реестр `salesLookup` `:13841`, регистратор `registerProductSalesLookup` `:13861-13865`, форма ответа `ShippedSalesView` `:13833-13838` |
+| З1 | Средняя цена продажи считается при чтении, а не хранится: `avgSalePriceFor` = `net ÷ quantity` из ответа реестра продаж; до регистрации — `null` | `frontend_vue/src/services/mocks/products.ts:13923-13927`; реестр `salesLookup` `:13872`, регистратор `registerProductSalesLookup` `:13892-13896`, форма ответа `ShippedSalesView` `:13864-13869` |
 | З2 | Обе средние висят на товаре геттерами (`defineDerivedAverages`), запись в них — no-op; применяются ко всему хранилищу | `products.ts:13906-13919`, цикл `:13921` |
 | З3 | Ответ на «что продано» даёт модуль заказов регистрацией: по заказам `countsAsSale(order.status)`, слагаемое `shippedQuantity − returnedQuantity` строки, нетто — `calcLine({...toPricingLine(item), quantity: sold}).lineNet`. **Валюта заказа в цикле не упоминается ни разу** — заказы в разных валютах складываются в одно число (против П94) | `frontend_vue/src/services/mocks/orders.ts:1317-1331`; `countsAsSale` — `src/domain/orderStatus.ts:121-123` |
 | З4 | Заказ может быть не в евро: `mockCreateOrder` принимает `currency`, умолчание `'EUR'`; сид ставит `'EUR'` всем — поэтому З3 на демо-данных не виден, а на созданном в USD заказе воспроизводится | `orders.ts:1616-1620`, `:1648`; сид `:595` |
@@ -466,7 +466,7 @@ npm run verify`; трогавшие моки заказов или товаро�
 (новый), `src/domain/salesHistory.cases.json` (новый — общие случаи для фронта и бэкенда),
 `src/domain/orderPricing.ts` (только `export` у `rawUnitPrice`, если этап 1 не вынес полную цену
 своей функцией — сначала греп), `src/services/mocks/orders.ts` (регистрация, `:1317-1331`),
-`src/services/mocks/products.ts` (реестр `:13833-13896`, геттеры `:13906-13919`, `toListItem`
+`src/services/mocks/products.ts` (реестр `:13864-13927`, геттеры `:13937-13950`, `toListItem`
 `:13923-13941`), `src/types/product.ts` (`avgSalePrice` → `avgSalePrices`),
 `src/views/admin/products/ProductCardPage.vue` (`:178-184`, `:392-418`),
 `src/services/mocks/order-audit-avg-prices.spec.ts`, `src/services/mocks/settings-refusals.spec.ts`

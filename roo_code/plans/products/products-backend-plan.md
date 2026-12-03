@@ -45,10 +45,10 @@
 | таблиц модуля на схеме | **4** | `categories`, `category_fields`, `products`, `product_field_values` — `backend/app/modules/products/shared/models.py:17`, `:62`, `:96`, `:189` |
 
 **Поправка к заданию, замеренная.** Задание называло мок-долг домена числом «3 места»; `grep -c`
-даёт **4**. Четвёртый — `services/mocks/products.ts:13987`, и это **не сторож сида**: сторожей с
+даёт **4**. Четвёртый — `services/mocks/products.ts:14018`, и это **не сторож сида**: сторожей с
 человеческим текстом в файле нет ни одного, а этот бросок — отказ чтения карточки, который сегодня
 доходит до человека английской фразой (БАГ-06 контракта). Три уцелевших броска несут коды
-ЗАГЛАВНЫМИ (`services/mocks/products.ts:14149`, `:14236`, `:14238`), четвёртый несёт фразу —
+ЗАГЛАВНЫМИ (`services/mocks/products.ts:14180`, `:14267`, `:14269`), четвёртый несёт фразу —
 различие ровно то, о котором предупреждало задание, но вывод обратный: фразу здесь надо не
 сохранить, а заменить кодом.
 
@@ -75,21 +75,21 @@
 
 | строка | сегодня | становится |
 |---|---|---|
-| `services/mocks/products.ts:13985-13989` (`mockGetProduct`) | голый `Error` с фразой «Product … not found» | `ApiRequestError` со `status: 404`, `code: 'PRODUCT_NOT_FOUND'` (БАГ-06) |
-| `services/mocks/products.ts:14149` | голый `Error` с кодом `PRODUCT_NOT_FOUND` в правке | `ApiRequestError`, `status: 404`, тот же код |
-| `services/mocks/products.ts:14236` | голый `Error` с кодом `PRODUCT_NOT_FOUND` в удалении записи | `ApiRequestError`, `status: 404` |
-| `services/mocks/products.ts:14238` | голый `Error` с кодом `AUDIT_ENTRY_NOT_FOUND` там же | `ApiRequestError`, `status: 404` |
+| `services/mocks/products.ts:14016-14020` (`mockGetProduct`) | голый `Error` с фразой «Product … not found» | `ApiRequestError` со `status: 404`, `code: 'PRODUCT_NOT_FOUND'` (БАГ-06) |
+| `services/mocks/products.ts:14180` | голый `Error` с кодом `PRODUCT_NOT_FOUND` в правке | `ApiRequestError`, `status: 404`, тот же код |
+| `services/mocks/products.ts:14267` | голый `Error` с кодом `PRODUCT_NOT_FOUND` в удалении записи | `ApiRequestError`, `status: 404` |
+| `services/mocks/products.ts:14269` | голый `Error` с кодом `AUDIT_ENTRY_NOT_FOUND` там же | `ApiRequestError`, `status: 404` |
 
 Образец уже стоит в этом же домене и переписывать его не нужно: ветка удаления товара в роутере
 мока бросает `ApiRequestError` с кодом в поле и статусом по классу ядра
 (`services/mocks/index.ts:1639-1649`), а `mockDeleteProduct` кодов не бросает вовсе — возвращает
-`{ ok: false, code }` (`services/mocks/products.ts:14224-14232`).
+`{ ok: false, code }` (`services/mocks/products.ts:14255-14263`).
 
 **Спеки, утверждающие отказ по тексту, — одна на домен:**
 `services/mocks/unknown-id-is-refused.spec.ts:55` утверждает `rejects.toThrow('PRODUCT_NOT_FOUND')`,
 то есть сравнивает **текст**. Переписывается на утверждение о поле: перехват, `instanceof
 ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей заводится спека на два броска
-журнала (`services/mocks/products.ts:14236`, `:14238`), которых сегодня не проверяет ни одна:
+журнала (`services/mocks/products.ts:14267`, `:14269`), которых сегодня не проверяет ни одна:
 `services/mocks/audit-entry-identity.spec.ts:49-55` зовёт `mockDeleteProductAuditEntry` только
 успешным путём.
 
@@ -145,7 +145,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 
 **`PRODUCT_IN_USE` из каталога уходит.** П44 снял саму проверку: товар не удаляется, а
 архивируется, отказывать не в чем. Сегодняшнее правило мока — множество трёх захардкоженных
-идентификаторов, ничем не связанное с заказами (`services/mocks/products.ts:14229`).
+идентификаторов, ничем не связанное с заказами (`services/mocks/products.ts:14260`).
 
 **Врезка: один код на «товара нет», а не два.** Сервер сегодня бросает `NOT_FOUND`
 (`backend/app/modules/products/features/get_product_detail/domain.py:56`), мок на том же пути —
@@ -385,7 +385,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 | отправка | строка Д5 |
 |---|---|
 | `POST /api/products` | `**Ответ достаточен для разморозки:** нет — 201 несёт четыре поля (`id`, `name`, `sku`, `message`) против пятнадцати принимаемых (`backend/app/modules/products/features/create_product/schemas.py:33-38`); сегодня клиент добирает переходом в карточку и полным `GET /api/products/:id` (`frontend_vue/src/views/admin/products/ProductsPage.vue:216`)` |
-| `PATCH /api/products/:id` | `**Ответ достаточен для разморозки:** нет — журнал в ответе прежний, записи, которые породил сам `PATCH` (П36), в него не попадают (`frontend_vue/src/services/mocks/products.ts:14217`); сегодня клиент добирает полным перезапросом карточки (`frontend_vue/src/composables/useProductCard.ts:256-258`)` |
+| `PATCH /api/products/:id` | `**Ответ достаточен для разморозки:** нет — журнал в ответе прежний, записи, которые породил сам `PATCH` (П36), в него не попадают (`frontend_vue/src/services/mocks/products.ts:14248`); сегодня клиент добирает полным перезапросом карточки (`frontend_vue/src/composables/useProductCard.ts:256-258`)` |
 | `DELETE /api/products/:id` | `**Ответ достаточен для разморозки:** нет — ответ пуст (`frontend_vue/src/services/productsService.ts:120-122`); сегодня клиент добирает перезапросом всего списка (`frontend_vue/src/composables/useProducts.ts:48-50`)` |
 | `DELETE /api/products/:id/audit/:entryId` | достаточен — не пишется ничего: клиент вычёркивает запись на месте и второго запроса не делает (`frontend_vue/src/views/admin/products/ProductCardPage.vue:69-71`) |
 
@@ -398,10 +398,10 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 
 | операция | мок | эндпоинт | пишет сегодня |
 |---|---|---|---|
-| создание товара | `mockCreateProduct` (`frontend_vue/src/services/mocks/products.ts:13991`) | `POST /api/products` | нет |
-| правка карточки (форма, значения полей, поставщики — одно тело) | `mockPatchProduct` (`frontend_vue/src/services/mocks/products.ts:14117`) | `PATCH /api/products/:id` | нет |
-| архивирование (сегодня удаление) | `mockDeleteProduct` (`frontend_vue/src/services/mocks/products.ts:14224`) | `DELETE /api/products/:id` | нет |
-| удаление записи журнала | `mockDeleteProductAuditEntry` (`frontend_vue/src/services/mocks/products.ts:14234`) | `DELETE /api/products/:id/audit/:entryId` | нет (П40 — мета-запись в серверном ярусе) |
+| создание товара | `mockCreateProduct` (`frontend_vue/src/services/mocks/products.ts:14022`) | `POST /api/products` | нет |
+| правка карточки (форма, значения полей, поставщики — одно тело) | `mockPatchProduct` (`frontend_vue/src/services/mocks/products.ts:14148`) | `PATCH /api/products/:id` | нет |
+| архивирование (сегодня удаление) | `mockDeleteProduct` (`frontend_vue/src/services/mocks/products.ts:14255`) | `DELETE /api/products/:id` | нет |
+| удаление записи журнала | `mockDeleteProductAuditEntry` (`frontend_vue/src/services/mocks/products.ts:14265`) | `DELETE /api/products/:id/audit/:entryId` | нет (П40 — мета-запись в серверном ярусе) |
 
 Писателя у журнала товара нет ни одного: 229 строк `property:` в моке — сиды
 (`grep -c "property:" frontend_vue/src/services/mocks/products.ts` → 229), и ни одна не рождена
@@ -417,7 +417,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 | `sku` | Артикул (SKU) · SKU · Prekės kodas | `frontend_vue/src/i18n/admin/products.ts:30` — **расхождение**: ключ `lt` даёт `SKU`, сид журнала даёт `Prekės kodas` (`frontend_vue/src/services/mocks/products.ts:408`) |
 | `description` | Описание · Description · Aprašymas | `frontend_vue/src/i18n/admin/products.ts:31`, совпадает с сидом (`:262`) |
 | `categoryId` | Категория · Category · Kategorija | `frontend_vue/src/i18n/admin/products.ts:27`, совпадает с сидом (`:745`) |
-| `price` | Цена продажи (по умолчанию) · Default sale price · Pardavimo kaina (pagal nutylėjimą) | `frontend_vue/src/i18n/admin/products.ts:33` — **расхождение**: сид даёт короткое «Цена · Price · Kaina» (`frontend_vue/src/services/mocks/products.ts:545`) |
+| `price` | Цена продажи (по умолчанию) · Default sale price · Pardavimo kaina (pagal nutylėjimą) | `frontend_vue/src/i18n/admin/products.ts:33` — **расхождение**: сид даёт короткое «Цена · Price · Kaina» (`frontend_vue/src/services/mocks/products.ts:547`) |
 | `priceQuantity` | Цена за N единиц · Price per N units · Kaina už N vnt. | ключ `field_price_quantity` (`frontend_vue/src/i18n/admin/products.ts:37`, `:300`, `:564`) |
 | `currencyId` | Валюта · Currency · Valiuta | ключ `field_currency` (`frontend_vue/src/i18n/admin/products.ts:38`, `:301`, `:565`) |
 | `minStock` | Минимальный остаток · Minimum stock · Minimali atsarga | `frontend_vue/src/i18n/admin/products.ts:32` — **расхождение**: сид даёт «Мин. запас · Min Stock · Min. atsargos» (`frontend_vue/src/services/mocks/products.ts:149`) |
@@ -428,7 +428,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 | `warehouseToSaleFormulaType`, `warehouseToSaleFactor` | Конвертация: хранение → продажа · Conversion: warehouse → sale · Konversija: sandėlis → pardavimas | ключ `conversion_warehouse_to_sale` (`frontend_vue/src/i18n/admin/products.ts:44`, `:307`, `:571`) |
 | `weightPerWarehouseUnitKg` | Килограммов в единице · Kilograms per unit · Kilogramų viename vienete | ключ `weight_per_unit_label` (`frontend_vue/src/i18n/admin/products.ts:46`, `:309`, `:573`) |
 | `fieldValues[*]` | подпись самого поля — `fieldName` из определения категории (`frontend_vue/src/types/product.ts:11`) | данные, а не константа: подпись трёхъязычная и приходит с определением (сквозное правило 6) |
-| `linkedSuppliers` | Поставщики · Suppliers · Tiekėjai | ключ `section_suppliers` (`frontend_vue/src/i18n/admin/products.ts:24`, `:287`, `:551`) — три его строки совпадают с сидом журнала дословно (`frontend_vue/src/services/mocks/products.ts:659`), поэтому С10 берёт подпись **из него** и второго ключа с тем же текстом не заводит: это была бы ровно та вторая правда об одном, против которой написан абзац выше |
+| `linkedSuppliers` | Поставщики · Suppliers · Tiekėjai | ключ `section_suppliers` (`frontend_vue/src/i18n/admin/products.ts:24`, `:287`, `:551`) — три его строки совпадают с сидом журнала дословно (`frontend_vue/src/services/mocks/products.ts:661`), поэтому С10 берёт подпись **из него** и второго ключа с тем же текстом не заводит: это была бы ровно та вторая правда об одном, против которой написан абзац выше |
 | архивирование | подписи нет ни в сидах, ни в i18n | **новая**, заводится в С10 ключом рядом с прочими; текст на три языка предлагается «Архивирование · Archiving · Archyvavimas» и утверждается при реализации |
 | создание | подписи нет ни в сидах, ни в i18n | **новая**, там же; предлагается «Создан · Created · Sukurta» |
 
@@ -584,7 +584,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 П72 требует перечислить **все** события, двигающие колонку-копию, и сам называет цену пропуска:
 «расхождение, которое ничем не видно». Перечень ниже собран не из здравого смысла, а из мест
 записи в источники: `avgCostPrice` выводится из остатка и цены партий
-(`frontend_vue/src/services/mocks/products.ts:13874-13882`, выборка —
+(`frontend_vue/src/services/mocks/products.ts:13905-13913`, выборка —
 `registerProductBatchLookup` (`frontend_vue/src/services/mocks/warehouse.ts:1410-1416`)), `avgSalePrice` — из отгруженного нетто
 строк заказов, что засчитываются продажей
 (`frontend_vue/src/services/mocks/orders.ts:1317-1331`). Значит копию двигает **каждое** место,
@@ -617,7 +617,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 лишь называет, какой товар пересчитать.
 
 **Что этот перечень не закрывает:** валюту. `avgCostPriceFor` складывает `unitPrice` партий одним
-числом, хотя валюта в выборку приходит (`frontend_vue/src/services/mocks/products.ts:13874-13882`)
+числом, хотя валюта в выборку приходит (`frontend_vue/src/services/mocks/products.ts:13905-13913`)
 — это вопрос 3 раздела 8, и пока он открыт, колонка считается по партиям в одной валюте.
 
 ### Двадцать строк «Чего в домене нет» — куда легла каждая
@@ -762,7 +762,7 @@ cd frontend_vue && CONTRACT_REFS=roo_code/plans/products/products-backend-plan.m
    строку незакрытой после П19 и П26, а в проекте валюта живёт тремя представлениями сразу.
 3. **Средние цены при партиях в разных валютах.** `avgCostPriceFor` складывает `unitPrice`
    партий **одним числом**, хотя валюта партии в выборку приходит и не читается
-   (`services/mocks/products.ts:13874-13882`). П24 требует списка чисел по валютам для денег
+   (`services/mocks/products.ts:13905-13913`). П24 требует списка чисел по валютам для денег
    аналитики и сводки CRM — распространяется ли он на среднюю себестоимость и среднюю цену
    продажи товара, или средняя считается только по партиям в валюте товара, а прочие в неё не
    входят?
@@ -802,9 +802,9 @@ cd frontend_vue && CONTRACT_REFS=roo_code/plans/products/products-backend-plan.m
     и подпись под ним — «Категория устанавливается при создании товара и не может быть изменена»
     (`frontend_vue/src/views/admin/products/ProductCardPage.vue:308-317`). Мок говорит «да»:
     `mockPatchProduct` принимает `categoryId` и `categoryName`
-    (`frontend_vue/src/services/mocks/products.ts:14121-14122`). Журнал говорит «да» третий раз:
+    (`frontend_vue/src/services/mocks/products.ts:14152-14153`). Журнал говорит «да» третий раз:
     среди сидов есть записи о смене категории
-    (`frontend_vue/src/services/mocks/products.ts:745`). Три источника, два ответа. Если «нет» —
+    (`frontend_vue/src/services/mocks/products.ts:747`). Три источника, два ответа. Если «нет» —
     `PATCH` с `categoryId` обязан отказывать, а кода на это нет ни у кого, и его придётся завести
     (раздел 4). Если «да» — подпись и `readonly` в карточке снимаются, а значения кастомных полей
     прежней категории переживают переезд по П73 или пропадают вместе с ней, и это отдельный ответ.

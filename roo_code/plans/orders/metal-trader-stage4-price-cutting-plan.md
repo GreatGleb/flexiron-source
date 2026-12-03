@@ -92,7 +92,7 @@ git) идёт только локально, в задаче 14; в журнал
 | З14 | Геометрия и марка — **пользовательские поля категорий**: марка `f-1-1` (текст), плотность `f-1-3`, лист `f-2-1/3/4` (толщина, ширина, длина), труба `f-4-1/2` (диаметр, стенка), вес метра у профилей `f-4-7`, `f-7-7`, `f-8-6`, `f-9-6`, `f-10-4`, `f-11-6`, `f-12-5`. Плотность читается по id поля: `DENSITY_FIELD_ID = 'f-1-3'` | `services/mocks/categories.ts` (`cat-1`…`cat-13`); `domain/cutting.ts:223-235` |
 | З15 | В сиде 114 товаров. У 70 есть марка `f-1-1` и плотность `f-1-3`. Различных марок 29, у каждой ровно одна плотность (9 значений) — справочник марок строится из сида без конфликтов | скрипт по `services/mocks/products.ts` (python, этот замер) |
 | З16 | Читатели полей геометрии вне сидов: `cutting.ts` (`productDensityKgM3`), `offcutWeight.spec.ts`, `weightPerUnitCrossCheck.spec.ts` (по `fieldName.ru` «Диаметр (мм)», «Толщина стенки (мм)»), `category-fields-keep-locales.spec.ts` (`f-2-1`, `f-1-1`), e2e `products.spec.ts:621`, `:635` | `grep -rln "DENSITY_FIELD_ID\|'f-1-3'\|'f-2-1'\|Диаметр (мм)" src tests` |
-| З17 | Сверка «заявленный кг/м против независимой геометрии» с допуском 5 % — `TOLERANCE = 0.05`. Труба там считается как `π (D − t) t ρ / 1e6`, исключены `prod-025`, `prod-026` (вторая сторона профиля только в названии) | `domain/weightPerUnitCrossCheck.spec.ts:20`, `:31-34` |
+| З17 | Сверка «заявленный кг/м против независимой геометрии» с допуском 5 % — `TOLERANCE = 0.05`. Труба там считается как `π (D − t) t ρ / 1e6`, исключены `prod-025`, `prod-026` (вторая сторона профиля только в названии) | `domain/weightPerUnitCrossCheck.spec.ts:27`, `:47-50` |
 | З18 | Услуги — фиксированная цена за единицу (`costPrice`, `sellingPrice`, `uomId`), формул нет. В сиде: `svc-001` «Резка» — **за метр**, `svc-002` «Доставка» — за шт, `svc-004` «Гибка» — **за метр** | `types/service.ts:19-31`; `domain/servicePricing.ts:16` (единственный экспорт — подпись единицы); `src/mocks/services.ts:5-58` |
 | З19 | У клиента нет ценовой группы. Тарифов доставки и признака «без доставки» нет нигде. Греп `priceGroup\|PriceGroup` по `src` пуст | `types/client.ts:15-49` |
 | З20 | Снимок клиента в заказе (имя, код НДС, адрес, отсрочка) записан **дважды** — в генераторе сида и в `mockCreateOrder` | `services/mocks/orders.ts:582-586`, `:1637-1641` |
@@ -988,7 +988,7 @@ src/domain/cuttingPrice.ts` — только через импорт из `cutti
    Расхождение больше допуска З17 означает `table`, см. п. 1.
 3. **`weightPerUnitCrossCheck.spec.ts`** переписывается на `profile` уже здесь, чтобы задача 7а
    могла удалить поля, не трогая его. Сегодня спека читает плотность и размеры из полей:
-   (`domain/weightPerUnitCrossCheck.spec.ts:61-63` — `productDensityKgM3`, «Диаметр (мм)»).
+   (`domain/weightPerUnitCrossCheck.spec.ts:78-80` — `productDensityKgM3`, «Диаметр (мм)»).
    После правки: размеры — `profile.dimsMm`,
    плотность — `gradeDensityKgM3(profile.gradeId, марки)`, где марки — справочник мок-настроек
    задачи 6а (имя экспорта найти `grep -n "grades" frontend_vue/src/services/mocks/settings.ts`).

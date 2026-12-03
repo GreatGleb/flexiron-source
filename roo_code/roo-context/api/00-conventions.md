@@ -559,7 +559,7 @@ comm -23 /tmp/fe_keys.txt /tmp/be_keys.txt   # шесть; обратная ра
 | | домен | тип поля | где значения |
 |---|---|---|---|
 | поля карточки поставщика | `config` — `FieldDefinition` (`types/config.ts:5-14`), CRUD `/api/config/fields` | `FieldType` — шесть: `enum, number, text, date, boolean, tags` (`types/config.ts:3`) | **негде**: у `Supplier` нет `fieldValues`, таблицы `supplier_field_values` не существует |
-| поля категории | `categories` — `Category.fields` / `inheritedFields` (`types/category.ts:32-33`), запись `PUT /api/categories/:id/fields` | `CategoryFieldType` — семь: те же плюс `email` и `file` (`types/category.ts:4`) | у товара: `ProductFieldValue` (`types/product.ts:9-16`), сборка `mocks/products.ts:14046-14063` |
+| поля категории | `categories` — `Category.fields` / `inheritedFields` (`types/category.ts:32-33`), запись `PUT /api/categories/:id/fields` | `CategoryFieldType` — семь: те же плюс `email` и `file` (`types/category.ts:4`) | у товара: `ProductFieldValue` (`types/product.ts:9-16`), сборка `mocks/products.ts:14077-14094` |
 
 Отсюда три сквозных правила:
 
@@ -569,7 +569,7 @@ comm -23 /tmp/fe_keys.txt /tmp/be_keys.txt   # шесть; обратная ра
   (`backend/app/modules/products/shared/models.py:194-199`), уникальность — `(product_id, field_id)`
   (`:210-214`).
 - **Валидирует значения никто.** Ни `required`, ни тип при записи товара не проверяются
-  (`mocks/products.ts:14117-14218` — ни одной проверки); клиент нормализует только
+  (`mocks/products.ts:14148-14249` — ни одной проверки); клиент нормализует только
   `Number.isNaN` (`useProductCard.ts:247`), а на схеме значение — свободный `Text`
   (`backend/app/modules/products/shared/models.py:194-199`).
 - **Перечень типов поля закрыт во фронте и открыт на схеме.** Колонка `field_type` — `String(50)`
@@ -1037,7 +1037,7 @@ interface PaginationParams { page: number; pageSize: number }     // types/api.t
   (`types/order.ts:45-48`, `services/ordersService.ts:50-51`).
 - **Поведение без `sortBy` разное у соседей, и это два разных API.** Заказы сортируют по
   `createdAt DESC` умолчанием (`mocks/orders.ts:1554-1555`), товары отдают порядок хранилища
-  (`mocks/products.ts:13965-13974`), список платежей и архив не сортируются вовсе
+  (`mocks/products.ts:13996-14005`), список платежей и архив не сортируются вовсе
   (`contract-sync-finance-bugs.md`, БАГ-05). Контракт обязан назвать умолчание по каждому списку.
 - **Пустая строка фильтра доезжает до сервера буквально.** `apiGet` кладёт каждый параметр в
   `url.searchParams` без проверки на пустоту (`services/api.ts:153-156`), поэтому «все» — это
@@ -1339,7 +1339,7 @@ save-режим.
 Под исключение попадают два случая, названные владельцем поимённо:
 
 - **`avgCostPrice` и `avgSalePrice` товара** — выводятся из партий склада и строк заказов, то есть
-  из **двух** чужих модулей сразу (`services/mocks/products.ts:13905-13918`; регистрация извне —
+  из **двух** чужих модулей сразу (`services/mocks/products.ts:13936-13949`; регистрация извне —
   `services/mocks/warehouse.ts:1410`, `services/mocks/orders.ts:1317`);
 - **`priceHistory` поставщика** — склеивается из прайс-леджера и журнала BCC
   (`services/mocks/suppliers.ts:357-384`); трём полям типа (`stock`, `source`, `status`) в схеме
@@ -1409,7 +1409,7 @@ save-режим.
   фронта со схемой у каждого домена с реализованным бэкендом, и у `products` оно уже ломает
   карточку.
 - **Идентификатор, выведенный из длины массива, столкнётся с существующим после удаления**:
-  товары (`mocks/products.ts:14077`), обрезки и счётчики склада (`services/mocks/warehouse.ts:268-271`).
+  товары (`mocks/products.ts:14108`), обрезки и счётчики склада (`services/mocks/warehouse.ts:268-271`).
   Заказы от этого защищены отдельным счётчиком, и причина записана: из id собираются номера
   накладных и счетов (`mocks/orders.ts:1361-1363`, `:1618-1620`).
 - **`Date.now()` в качестве id даёт коллизию у двух объектов одной миллисекунды**

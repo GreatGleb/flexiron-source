@@ -176,7 +176,7 @@ field_values = [
 
 ## ✅ БАГ-05 — `mockGetProduct` отдаёт запись стора по ссылке, и карточка правит стор напрямую
 
-**File:** `frontend_vue/src/services/mocks/products.ts:13985-13989`, `frontend_vue/src/views/admin/products/ProductCardPage.vue:70`
+**File:** `frontend_vue/src/services/mocks/products.ts:14016-14020`, `frontend_vue/src/views/admin/products/ProductCardPage.vue:70`
 **Severity:** High — мок перестаёт быть сервером: клиент меняет «серверные» данные, не отправив запроса.
 **Источник:** К2 (мок ↔ контракт ↔ код)
 
@@ -199,7 +199,7 @@ product.value.auditLog = product.value.auditLog.filter((entry) => entry.id !== e
 ```
 
 (`frontend_vue/src/views/admin/products/ProductCardPage.vue:70`). Это запись в «базу» мимо эндпоинта. Пока правка совпадает с тем,
-что делает `mockDeleteProductAuditEntry` (`mocks/products.ts:14230-14236`), расхождения не
+что делает `mockDeleteProductAuditEntry` (`mocks/products.ts:14261-14267`), расхождения не
 видно — но именно поэтому никакая проверка его и не поймает.
 
 ### Fix
@@ -232,7 +232,7 @@ product.value.auditLog = product.value.auditLog.filter((entry) => entry.id !== e
 
 ## БАГ-06 — `GET /api/products/:id` под моками не имеет кода ошибки, и текст исключения показывается пользователю
 
-**File:** `frontend_vue/src/services/mocks/products.ts:13987`, `frontend_vue/src/composables/useProductCard.ts:223`
+**File:** `frontend_vue/src/services/mocks/products.ts:14018`, `frontend_vue/src/composables/useProductCard.ts:223`
 **Severity:** Medium — единственный путь ошибки карточки непереводим и неотличим машинно.
 **Источник:** К3 (коды ошибок)
 
@@ -351,7 +351,7 @@ linkedSuppliers.value = JSON.parse(JSON.stringify(data.linkedSuppliers)) as Link
 `grep -c weightPerWarehouseUnitKg frontend_vue/src/services/productsService.ts` → 0. При этом
 поле есть в форме карточки (`frontend_vue/src/composables/useProductCard.ts:33`, `:65`), попадает в дельту через
 `Object.assign(delta, dirty.diff())` (`:235`) — `Object.assign` лишние ключи не отсекает — и
-читается моком (`frontend_vue/src/services/mocks/products.ts:14136`, `:14201-14204`).
+читается моком (`frontend_vue/src/services/mocks/products.ts:14167`, `:14232-14235`).
 
 То есть значение ездит, но в объявленной форме запроса его нет; на бэкенде его нет вовсе
 (`grep -rn "weight_per_warehouse" backend/` — пусто), при том что от него зависит расчёт веса
@@ -371,7 +371,7 @@ linkedSuppliers.value = JSON.parse(JSON.stringify(data.linkedSuppliers)) as Link
 
 ## БАГ-10 — `mockPatchProduct` возвращает `null` вместо ошибки для несуществующего товара
 
-**File:** `frontend_vue/src/services/mocks/products.ts:14143-14145`
+**File:** `frontend_vue/src/services/mocks/products.ts:14174-14176`
 **Severity:** Medium — PATCH по удалённому товару выглядит успешным.
 **Источник:** К2 (мок ↔ контракт)
 
@@ -395,7 +395,7 @@ linkedSuppliers.value = JSON.parse(JSON.stringify(data.linkedSuppliers)) as Link
 ### Fix
 
 Бросать `PRODUCT_NOT_FOUND` — код у домена уже есть
-(`frontend_vue/src/services/mocks/products.ts:14222`).
+(`frontend_vue/src/services/mocks/products.ts:14253`).
 
 ### Future rule
 
@@ -498,7 +498,7 @@ required")` → `VALIDATION_ERROR`, 422
 
 ## БАГ-13 — мок создания не подставляет ни валюту арендатора, ни каскад единиц, которые сервер уже делает
 
-**File:** `frontend_vue/src/services/mocks/products.ts:14085-14089`, `backend/app/modules/products/features/create_product/domain.py:33-41`
+**File:** `frontend_vue/src/services/mocks/products.ts:14116-14120`, `backend/app/modules/products/features/create_product/domain.py:33-41`
 **Severity:** Medium — два правила сервера под моками не воспроизводятся, значит и не проверяются.
 **Источник:** К2 (мок ↔ бэкенд), К5
 
