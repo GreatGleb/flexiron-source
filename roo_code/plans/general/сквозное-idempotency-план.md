@@ -741,8 +741,8 @@ BCC (у отправки цена названа словами — «второ
 | отправка | чего не хватает | чем клиент добирает сегодня |
 |---|---|---|
 | `POST /api/products` | `201` несёт четыре поля против пятнадцати принимаемых (`backend/app/modules/products/features/create_product/schemas.py:33-38`) | переходом в карточку и полным `GET /api/products/:id` (`frontend_vue/src/views/admin/products/ProductsPage.vue:216`) |
-| `PATCH /api/products/:id` | журнал в ответе прежний: записи, которые породил сам `PATCH` (П36), в него не попадают (`frontend_vue/src/services/mocks/products.ts:14248`) | полным перезапросом карточки (`frontend_vue/src/composables/useProductCard.ts:256-258`) |
-| `DELETE /api/products/:id` | ответ пуст (`frontend_vue/src/services/productsService.ts:120-122`) | перезапросом всего списка (`frontend_vue/src/composables/useProducts.ts:48-50`) |
+| `PATCH /api/products/:id` | журнал в ответе прежний: записи, которые породил сам `PATCH` (П36), в него не попадают (`frontend_vue/src/services/mocks/products.ts:14280`) | полным перезапросом карточки (`frontend_vue/src/composables/useProductCard.ts:256-258`) |
+| `DELETE /api/products/:id` | ответ пуст (`frontend_vue/src/services/productsService.ts:123-125`) | перезапросом всего списка (`frontend_vue/src/composables/useProducts.ts:48-50`) |
 
 Четыре домена объявили свои ответы **достаточными** — это тоже результат Д5, и записывать в
 контракт по правилу нечего:

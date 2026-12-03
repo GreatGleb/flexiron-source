@@ -219,7 +219,7 @@ export function suggestedDocumentType(country: string | null | undefined): Order
 `products.spec.ts` 61 passed. Единственный тест, доходивший до этой функции, утверждал лишь,
 что модалка скрылась.
 
-Что на кончике ветки сейчас (`ProductCardPage.vue:209`): `priceUomId: form.value.saleUomId || null`
+Что на кончике ветки сейчас (`ProductCardPage.vue:319`): `priceUomId: form.value.saleUomId || null`
 — ссылка на справочник, никакой собранной подписи. Новый тест читает мок-модуль (под моками
 он и есть бэкенд) и требует трёх вещей: у товара есть единица продажи (положительный
 контроль), у добавленного поставщика `priceUomId` равен ей, и этот id находится в справочнике

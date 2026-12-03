@@ -27,9 +27,9 @@ src/types/product.ts:105:  warehouseToSaleFormulaType: string | null
 src/composables/useProductCard.ts:29,31        (ProductForm — тоже string | null)
 src/composables/useProductCard.ts:280,295      form.value.*FormulaType = 'static'
 src/services/productsService.ts:41,43          createProduct — string | null
-src/services/mocks/products.ts:14033,14160     mockCreateProduct / mockPatchProduct — string | null
-src/services/mocks/products.ts:49              purchaseToWarehouseFormulaType: 'weight_per_unit'
-src/services/mocks/products.ts:288,290         purchaseToWarehouse/warehouseToSale: 'static'
+src/services/mocks/products.ts:14038,14168     mockCreateProduct / mockPatchProduct — string | null
+src/services/mocks/products.ts:54              purchaseToWarehouseFormulaType: 'weight_per_unit'
+src/services/mocks/products.ts:293,295         purchaseToWarehouse/warehouseToSale: 'static'
 ```
 
 `weight_per_unit` нет ни в одном справочнике; `static` — имя из **другого** союза
@@ -41,7 +41,7 @@ src/services/mocks/products.ts:288,290         purchaseToWarehouse/warehouseToSa
 
 ```
 $ grep -rn "conversion_formula" src/ tests/
-src/i18n/admin/products.ts:45-48   (ru), :312-315 (en), :580-583 (lt)   — и больше нигде
+src/i18n/admin/products.ts:45-48   (ru), :312-315 (en), :609-612 (lt)   — и больше нигде
 $ grep -rn "products\.\${\|\`products\." src/ tests/
 (пусто — ключ `products.*` нигде не собирается строкой)
 ```

@@ -138,7 +138,7 @@ FK на `products.id` (`backend/app/modules/bcc/shared/models.py`, `ondelete="SE
 `categories`, — расхождение реализации мока и фронта с этим решением, а не схемы: `grep -rn
 "sheet-2mm" frontend_vue/src` по-прежнему даёт только `services/mocks/bcc.ts` и
 `services/mocks/bcc-envelope.spec.ts:32,77`; товары мока — `prod-001`…
-(`services/mocks/products.ts:31`), категории — `cat-1`… (`services/mocks/categories.ts:11`). БАГ-06
+(`services/mocks/products.ts:36`), категории — `cat-1`… (`services/mocks/categories.ts:11`). БАГ-06
 закрыт по схемной половине — таблица `bcc_categories` снята
 (`backend/alembic/versions/e7b2c40d9f15_bcc_p75_drop_categories_p101_currency.py`); перевод мока и
 фронта на `products.id`/`categories.id` этой правкой не сделан.
@@ -767,7 +767,7 @@ len(SUPPLIERS) messages here» — `backend/tests/modules/bcc/test_send_request.
    Листья дерева — `sheet-2mm`, `beam-i20`, `pipe-100` и ещё двенадцать
    (`services/mocks/bcc.ts:7-118`, карта категорий `:122-138`), и встречаются они только в моке
    домена и его спеке (`services/mocks/bcc-envelope.spec.ts:32`, `:77`); товары мока — `prod-001`…
-   (`services/mocks/products.ts:31`), категории — `cat-1`… (`services/mocks/categories.ts:11`). При
+   (`services/mocks/products.ts:36`), категории — `cat-1`… (`services/mocks/categories.ts:11`). При
    этом `bcc_events.product_id` — FK на `products.id` с `ondelete="SET NULL"`
    (`backend/app/modules/bcc/shared/models.py`). Чем должно быть дерево BCC, П75 **решил**:
    проекцией общего каталога, своей таблицы у него нет. Схема это уже исполнила — `bcc_categories`

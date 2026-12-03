@@ -1331,7 +1331,7 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
   только при `changePriceGroup` (`useOrderPermissions` — добавить `canChangePriceGroup`).
   Сохранение — clean-slate (`useDirtyCheck`, `useClientCard.ts:134`), в дельту попадает
   `priceGroupId`;
-- Товар: секция «Профиль» рядом с `product-card-uom` (`ProductCardPage.vue:422-426`): форма
+- Товар: секция «Профиль» рядом с `product-card-uom` (`ProductCardPage.vue:532-536`): форма
   (`CustomSelect`), размеры по `PROFILE_DIMENSIONS` формы (обязательные и необязательные, у балки и
   швеллера — две толщины, `t` и `t2`), марка, источник веса. При `formula` вес
   единицы только для чтения и показывается вычисленным `weightPerWarehouseUnitFromProfile` —

@@ -77,6 +77,9 @@ export async function patchProduct(
       | 'purchaseToWarehouseFactor'
       | 'warehouseToSaleFormulaType'
       | 'warehouseToSaleFactor'
+      | 'priceUomId'
+      | 'pieceLengthM'
+      | 'pieceAreaM2'
       | 'fieldValues'
       | 'linkedSuppliers'
     >

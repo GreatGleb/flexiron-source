@@ -29,7 +29,7 @@
 (`VITE_USE_MOCKS`, `api.ts:4`) всё зелено. Против сервера недостающие поля станут `undefined` и
 разъедутся по сущностям: `useOrderCard.ts:1625,1628,1629`, `useOrderCreate.ts:331,334,335`,
 `OutgoingPaymentCardPage.vue:108,105,106,107`, `BccRequestPage.vue:313,314,315`,
-`ProductCardPage.vue:225`, `WarehouseBatchCreatePage.vue:142`,
+`ProductCardPage.vue:335`, `WarehouseBatchCreatePage.vue:142`,
 `WarehouseOffcutCreatePage.vue:182`.
 
 Три места не просто теряют значение, а падают исключением: `u.uploadedAt.slice(0, 10)` по
@@ -107,7 +107,7 @@ grep -rn "upload-error\|uploadError" frontend_vue/src/views frontend_vue/src/com
 ```
 → пусто, при двенадцати использованиях `DropZone` (`SupplierCardPage.vue:265`,
 `OutgoingPaymentCardPage.vue:301`, `BccRequestPage.vue:858`, `CompanySettings.vue:72`,
-`WarehouseOffcutCreatePage.vue:945`, `ProductCardPage.vue:597`, `OrderCardPage.vue:2176`,
+`WarehouseOffcutCreatePage.vue:945`, `ProductCardPage.vue:750`, `OrderCardPage.vue:2176`,
 `WarehouseBatchCard.vue:1381`, `WarehouseMapPage.vue:158`, `WarehouseBatchCreatePage.vue:841`,
 `WarehouseOffcutCard.vue:875`, `OrderCreatePage.vue:561`).
 
@@ -381,14 +381,14 @@ TBD — решение владельца (строка вынесена в `00-
 
 ## БАГ-10 — кастомное поле товара типа `file` хранит имя файла, а не `fileId`
 
-**File:** `frontend_vue/src/views/admin/products/ProductCardPage.vue:223-226`
+**File:** `frontend_vue/src/views/admin/products/ProductCardPage.vue:333-336`
 **Severity:** High — привязать файл к товару на сервере не по чему
 **Источник:** К6 (кастомные поля)
 
 ### Problem
 
 `addFieldFiles` кладёт в значение поля **имя файла**: `arr.push(f.name)`
-(`ProductCardPage.vue:225`), где `arr` типизирован `string[]` (`:224`). `fileId` и `url`, которые
+(`ProductCardPage.vue:335`), где `arr` типизирован `string[]` (`:334`). `fileId` и `url`, которые
 вернул сервер, теряются в тот же момент. Рендер и удаление тоже работают по имени
 (`:589-595`, `removeFieldFile` — `:218-221`), ссылка на скачивание захардкожена
 `download-url="#"` (`:593`).
@@ -517,7 +517,7 @@ TBD — владельцу: отдаёт ли сервер свои ограни
 | | БАГ-07 | Замысел | `core/uploads/action.py:136` | `is_draft=False` отменяет draft-хранилище и TTL |
 | | БАГ-08 | Схема | `core/uploads/models.py:24` | `size` — Integer в модели, BigInteger в миграции |
 | | БАГ-09 | Доступ | `main.py:51` | статика раздаёт файлы всех арендаторов без проверки |
-| | БАГ-10 | Данные | `ProductCardPage.vue:223-226` | кастомное поле хранит имя файла вместо `fileId` |
+| | БАГ-10 | Данные | `ProductCardPage.vue:333-336` | кастомное поле хранит имя файла вместо `fileId` |
 | | БАГ-11 | Мок | `SettingsLayout.vue:346` | продовая ветка по `data:` — форма мока в приложении |
 | | БАГ-12 | Дублирование | `core/uploads/action.py:34-59` | разбор токена скопирован трижды; типы `store_file` |
 | | БАГ-13 | Контракт | `CompanySettings.vue:74` | `accept` шире серверного списка; лимитов фронт не знает |

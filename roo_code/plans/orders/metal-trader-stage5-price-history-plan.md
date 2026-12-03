@@ -42,13 +42,13 @@
 
 | # | Факт | Где |
 |---|---|---|
-| З1 | Средняя цена продажи считается при чтении, а не хранится: `avgSalePriceFor` = `net ÷ quantity` из ответа реестра продаж; до регистрации — `null` | `frontend_vue/src/services/mocks/products.ts:13923-13927`; реестр `salesLookup` `:13872`, регистратор `registerProductSalesLookup` `:13892-13896`, форма ответа `ShippedSalesView` `:13864-13869` |
+| З1 | Средняя цена продажи считается при чтении, а не хранится: `avgSalePriceFor` = `net ÷ quantity` из ответа реестра продаж; до регистрации — `null` | `frontend_vue/src/services/mocks/products.ts:13928-13932`; реестр `salesLookup` `:13877`, регистратор `registerProductSalesLookup` `:13897-13901`, форма ответа `ShippedSalesView` `:13869-13874` |
 | З2 | Обе средние висят на товаре геттерами (`defineDerivedAverages`), запись в них — no-op; применяются ко всему хранилищу | `products.ts:13906-13919`, цикл `:13921` |
 | З3 | Ответ на «что продано» даёт модуль заказов регистрацией: по заказам `countsAsSale(order.status)`, слагаемое `shippedQuantity − returnedQuantity` строки, нетто — `calcLine({...toPricingLine(item), quantity: sold}).lineNet`. **Валюта заказа в цикле не упоминается ни разу** — заказы в разных валютах складываются в одно число (против П94) | `frontend_vue/src/services/mocks/orders.ts:1317-1331`; `countsAsSale` — `src/domain/orderStatus.ts:121-123` |
 | З4 | Заказ может быть не в евро: `mockCreateOrder` принимает `currency`, умолчание `'EUR'`; сид ставит `'EUR'` всем — поэтому З3 на демо-данных не виден, а на созданном в USD заказе воспроизводится | `orders.ts:1616-1620`, `:1648`; сид `:595` |
 | З5 | Агрегирование идёт по **строке**, а не по отгрузке: даты продажи у слагаемого нет. Дата есть у отгрузки (`Shipment.shippedAt`), отменённая отгрузка помечается `cancelled: true` и уменьшает `shippedQuantity` строки | `src/types/order.ts:323-334`; отмена — `orders.ts:3435`, `:3439`; создание — `orders.ts:3272`, `:3317`, `:3333` |
 | З6 | Возврат ссылается на **строку**, а не на отгрузку: `OrderReturnLine` = `lineId`, `quantity`, `condition`, `compensated`, `restored`. П130 («обеспечить связь возврата с исходной отгрузкой») в коде не исполнено | `types/order.ts:347-363`; `returnedAt` — `orders.ts:3757`; `returnedQuantity` растёт — `orders.ts:3817` |
-| З7 | Карточка товара подписывает **обе** средние валютой самого товара (`currencySymbol` из `form.currencyId`). Себестоимость склада — всегда базовая валюта (партия не в базовой валюте отвергается `BATCH_CURRENCY_NOT_BASE`), продажи — в валюте заказа. Подпись неверна у обеих, как только валюта товара не базовая | `src/views/admin/products/ProductCardPage.vue:178-184`, `:392-418`; `src/services/mocks/warehouse.ts:752-753`; док-комментарий `avgCostPriceFor` «in the base currency» — `products.ts:13866-13874` |
+| З7 | Карточка товара подписывает **обе** средние валютой самого товара (`currencySymbol` из `form.currencyId`). Себестоимость склада — всегда базовая валюта (партия не в базовой валюте отвергается `BATCH_CURRENCY_NOT_BASE`), продажи — в валюте заказа. Подпись неверна у обеих, как только валюта товара не базовая | `src/views/admin/products/ProductCardPage.vue:288-294`, `:392-418`; `src/services/mocks/warehouse.ts:752-753`; док-комментарий `avgCostPriceFor` «in the base currency» — `products.ts:13866-13874` |
 | З8 | `ProductListItem.avgSalePrice` необязательное (`?`), `Product.avgSalePrice` — обязательное; список несёт его копией (`toListItem`). Читатель на экране — только карточка товара | `src/types/product.ts:47`, `:70`; `products.ts:13923-13941` (`avgSalePrice` — `:13935`); `grep -rn avgSalePrice src --include=*.vue` → один файл |
 | З9 | Спека средних цен существует и считает ожидание **независимо**, по строкам и без валют | `src/services/mocks/order-audit-avg-prices.spec.ts:55-85`, тесты `:159`, `:193`; входит в `npm run test:audit` (`vitest.audit.config.ts`, `include: src/**/order-audit-*.spec.ts`) |
 | З10 | Право `seeCost` в моке заказов — приватная `maySeeCost()` (роль профиля ∈ `orderPermissions.seeCost`). Себестоимость в заказе сегодня **занавеска**: приходит всем, прячется на экране; вырезается только история заказа | `orders.ts:1394-1397`, вырезание журнала `:1387-1389`; контракт — `roo_code/plans/orders/orders-backend-contract.md` §5 (строки 375–402) |
@@ -466,9 +466,9 @@ npm run verify`; трогавшие моки заказов или товаро�
 (новый), `src/domain/salesHistory.cases.json` (новый — общие случаи для фронта и бэкенда),
 `src/domain/orderPricing.ts` (только `export` у `rawUnitPrice`, если этап 1 не вынес полную цену
 своей функцией — сначала греп), `src/services/mocks/orders.ts` (регистрация, `:1317-1331`),
-`src/services/mocks/products.ts` (реестр `:13864-13927`, геттеры `:13937-13950`, `toListItem`
+`src/services/mocks/products.ts` (реестр `:13869-13932`, геттеры `:13942-13955`, `toListItem`
 `:13923-13941`), `src/types/product.ts` (`avgSalePrice` → `avgSalePrices`),
-`src/views/admin/products/ProductCardPage.vue` (`:178-184`, `:392-418`),
+`src/views/admin/products/ProductCardPage.vue` (`:288-294`, `:502-528`),
 `src/services/mocks/order-audit-avg-prices.spec.ts`, `src/services/mocks/settings-refusals.spec.ts`
 (фикстура `:139`). Идёт одна — моки заказов и товаров параллельно никто не правит.
 

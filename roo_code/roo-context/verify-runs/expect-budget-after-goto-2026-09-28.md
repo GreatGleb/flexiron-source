@@ -2643,7 +2643,7 @@ roo_code/roo-context/api/categories.md: ссылок 181, битых 24, гла�
   roo_code/roo-context/api/categories.md:457 → mocks/config.ts:42-42 — нет токена в диапазоне: в 42-42 нет ни одного из: «f-categories»
   roo_code/roo-context/api/categories.md:482 → CategoriesPage.vue:26-26 — нет токена в диапазоне: в 26-26 нет ни одного из: «v-if», «categoryFieldReorder»
   roo_code/roo-context/api/categories.md:507 → mocks/categories.ts:1510-1510 — нет токена в диапазоне: в 1510-1510 нет ни одного из: «fieldCount», «productCount»
-  roo_code/roo-context/api/categories.md:545 → mocks/products.ts:998-998 — нет токена в диапазоне: в 996-996 нет ни одного из: «productCount»
+  roo_code/roo-context/api/categories.md:545 → mocks/products.ts:1003-1003 — нет токена в диапазоне: в 996-996 нет ни одного из: «productCount»
   roo_code/roo-context/api/categories.md:554 → backend/app/modules/products/shared/models.py:201-205 — нет токена в диапазоне: в 201-205 нет ни одного из: «UniqueConstraint»
   roo_code/roo-context/api/categories.md:558 → backend/app/modules/products/shared/models.py:68-70 — нет токена в диапазоне: в 68-70 нет ни одного из: «email»
 roo_code/roo-context/api/clients.md: ссылок 267, битых 50, глазами 7, без токена 163
@@ -2910,16 +2910,16 @@ roo_code/roo-context/api/orders.md: ссылок 564, битых 84, глаза�
   roo_code/roo-context/api/orders.md:1310 → types/order.ts:168-174 — нет токена в диапазоне: в 132-138 нет ни одного из: «projectItem», «state»
   roo_code/roo-context/api/orders.md:1311 → mocks/orders.ts:3338-3338 — нет токена в диапазоне: в 3323-3323 нет ни одного из: «syncLineState»
 roo_code/roo-context/api/products.md: ссылок 411, битых 29, глазами 30, без токена 276
-  roo_code/roo-context/api/products.md:80 → services/mocks/products.ts:14256-14256 — нет токена в диапазоне: в 14225-14225 нет ни одного из: «PRODUCT_IN_USE»
-  roo_code/roo-context/api/products.md:81 → services/mocks/products.ts:14265-14265 — нет токена в диапазоне: в 14234-14234 нет ни одного из: «AUDIT_ENTRY_NOT_FOUND»
+  roo_code/roo-context/api/products.md:80 → services/mocks/products.ts:14291-14291 — нет токена в диапазоне: в 14225-14225 нет ни одного из: «PRODUCT_IN_USE»
+  roo_code/roo-context/api/products.md:81 → services/mocks/products.ts:14323-14323 — нет токена в диапазоне: в 14234-14234 нет ни одного из: «AUDIT_ENTRY_NOT_FOUND»
   roo_code/roo-context/api/products.md:103 → composables/useProductCard.ts:260-260 — нет токена в диапазоне: в 260-260 нет ни одного из: «msg.status_error»
   roo_code/roo-context/api/products.md:104 → views/admin/products/ProductCardPage.vue:73-73 — нет токена в диапазоне: в 73-73 нет ни одного из: «auditLog.toast_error_delete»
   roo_code/roo-context/api/products.md:127 → services/mocks/index.ts:567-567 — нет токена в диапазоне: в 567-567 нет ни одного из: «sortBy»
-  roo_code/roo-context/api/products.md:299 → services/mocks/products.ts:31-31 — нет токена в диапазоне: в 31-31 нет ни одного из: «prod-001»
+  roo_code/roo-context/api/products.md:299 → services/mocks/products.ts:36-36 — нет токена в диапазоне: в 31-31 нет ни одного из: «prod-001»
   roo_code/roo-context/api/products.md:339 → backend/app/modules/products/features/get_product_detail/domain.py:59-68 — нет токена в диапазоне: в 59-68 нет ни одного из: «categoryId», «categoryName»
   roo_code/roo-context/api/products.md:479 → views/admin/products/ProductsPage.vue:197-220 — нет токена в диапазоне: в 197-220 нет ни одного из: «catch»
   roo_code/roo-context/api/products.md:537 → composables/useProductCard.ts:243-255 — нет токена в диапазоне: в 243-255 нет ни одного из: «dirty.isDirty»
-  roo_code/roo-context/api/products.md:557 → services/mocks/products.ts:14148-14249 — нет токена в диапазоне: в 14117-14218 нет ни одного из: «products.toast_error»
+  roo_code/roo-context/api/products.md:557 → services/mocks/products.ts:14156-14281 — нет токена в диапазоне: в 14117-14218 нет ни одного из: «products.toast_error»
   roo_code/roo-context/api/products.md:628 → backend/app/modules/suppliers/shared/models.py:224-224 — нет токена в диапазоне: в 224-224 нет ни одного из: «supplier_price_entries.product_id»
   roo_code/roo-context/api/products.md:629 → backend/app/modules/bcc/shared/models.py:33-33 — нет токена в диапазоне: в 33-33 нет ни одного из: «bcc_events.product_id»
   roo_code/roo-context/api/products.md:638 → backend/app/modules/products/features/archive_product/action.py:22-22 — нет токена в диапазоне: в 22-22 нет ни одного из: «archived_at»
@@ -2938,7 +2938,7 @@ roo_code/roo-context/api/products.md: ссылок 411, битых 29, глаз�
   roo_code/roo-context/api/products.md:872 → backend/app/modules/products/features/get_product_detail/action.py:31-31 — нет токена в диапазоне: в 31-31 нет ни одного из: «UUIDMixin»
   roo_code/roo-context/api/products.md:873 → backend/app/modules/products/shared/models.py:87-87 — нет токена в диапазоне: в 87-87 нет ни одного из: «'prod-114'»
   roo_code/roo-context/api/products.md:922 → composables/useProductCard.ts:122-122 — нет токена в диапазоне: в 122-122 нет ни одного из: «addLinkedSupplier»
-  roo_code/roo-context/api/products.md:936 → services/mocks/products.ts:14167-14167 — нет токена в диапазоне: в 14136-14136 нет ни одного из: «Pick<>»
+  roo_code/roo-context/api/products.md:936 → services/mocks/products.ts:14175-14175 — нет токена в диапазоне: в 14136-14136 нет ни одного из: «Pick<>»
 roo_code/roo-context/api/services.md: ссылок 219, битых 22, глазами 19, без токена 143
   roo_code/roo-context/api/services.md:128 → types/api.ts:8-14 — нет токена в диапазоне: в 8-14 нет ни одного из: «Service»
   roo_code/roo-context/api/services.md:166 → mocks/services.ts:42-78 — нет токена в диапазоне: в 42-78 нет ни одного из: «error»
@@ -3279,7 +3279,7 @@ roo_code/plans/api/audit/products.md: ссылок 495, битых 10, глаз�
   roo_code/plans/api/audit/products.md:109 → backend/app/modules/products/features/create_product/action.py:24-24 — нет токена в диапазоне: в 24-24 нет ни одного из: «fieldValues», «linkedSuppliers», «weightPerWarehouseUnitKg»
   roo_code/plans/api/audit/products.md:123 → backend/app/modules/auth/features/me/action.py:36-36 — вне границ: в backend/app/modules/auth/features/me/action.py 16 строк, ссылка на 36-36
   roo_code/plans/api/audit/products.md:155 → backend/app/modules/products/features/get_product_detail/domain.py:73-73 — нет токена в диапазоне: в 73-73 нет ни одного из: «field_name», «str(fv.field_id)»
-  roo_code/plans/api/audit/products.md:161 → frontend_vue/src/services/mocks/products.ts:14176-14176 — нет токена в диапазоне: в 14145-14145 нет ни одного из: «mockPatchProduct», «null»
+  roo_code/plans/api/audit/products.md:161 → frontend_vue/src/services/mocks/products.ts:14187-14187 — нет токена в диапазоне: в 14145-14145 нет ни одного из: «mockPatchProduct», «null»
   roo_code/plans/api/audit/products.md:163 → frontend_vue/src/views/admin/products/ProductsPage.vue:199-218 — нет токена в диапазоне: в 199-218 нет ни одного из: «handleCreate», «catch»
 roo_code/plans/api/audit/sales-crm.md: ссылок 136, битых 12, глазами 2, без токена 99
   roo_code/plans/api/audit/sales-crm.md:50 → src/services/api.ts:157-159 — нет токена в диапазоне: в 157-159 нет ни одного из: «options?.headers»
@@ -3469,7 +3469,7 @@ roo_code/plans/bugs/contract-sync-bcc-bugs.md: ссылок 80, битых 14, �
   roo_code/plans/bugs/contract-sync-bcc-bugs.md:272 → mocks/suppliers.ts:306-306 — нет токена в диапазоне: в 306-306 нет ни одного из: «mockGetSupplier», «'sup-001'»
   roo_code/plans/bugs/contract-sync-bcc-bugs.md:274 → mocks/bcc.ts:368-368 — нет токена в диапазоне: в 368-368 нет ни одного из: «entityId»
   roo_code/plans/bugs/contract-sync-bcc-bugs.md:299 → mocks/bcc.ts:146-146 — нет токена в диапазоне: в 146-146 нет ни одного из: «MOCK_SUPPLIERS»
-  roo_code/plans/bugs/contract-sync-bcc-bugs.md:320 → frontend_vue/src/services/mocks/products.ts:31-31 — нет токена в диапазоне: в 31-31 нет ни одного из: «cat-1»
+  roo_code/plans/bugs/contract-sync-bcc-bugs.md:320 → frontend_vue/src/services/mocks/products.ts:36-36 — нет токена в диапазоне: в 31-31 нет ни одного из: «cat-1»
   roo_code/plans/bugs/contract-sync-bcc-bugs.md:347 → mocks/bcc.ts:7-118 — нет токена в диапазоне: в 7-118 нет ни одного из: «categories»
   roo_code/plans/bugs/contract-sync-bcc-bugs.md:478 → frontend_vue/src/services/auditFeedService.ts:20-20 — нет токена в диапазоне: в 20-20 нет ни одного из: «user_id»
 roo_code/plans/bugs/contract-sync-categories-bugs.md: ссылок 50, битых 3, глазами 2, без токена 41
@@ -3504,10 +3504,10 @@ roo_code/plans/bugs/contract-sync-orders-bugs.md: ссылок 72, битых 11
 roo_code/plans/bugs/contract-sync-products-bugs.md: ссылок 94, битых 8, глазами 1, без токена 78
   roo_code/plans/bugs/contract-sync-products-bugs.md:159 → backend/app/modules/products/features/get_product_detail/action.py:29-29 — нет токена в диапазоне: в 29-29 нет ни одного из: «field_name»
   roo_code/plans/bugs/contract-sync-products-bugs.md:162 → backend/app/modules/products/shared/models.py:67-67 — нет токена в диапазоне: в 67-67 нет ни одного из: «product_field_values.field_id»
-  roo_code/plans/bugs/contract-sync-products-bugs.md:202 → mocks/products.ts:14261-14267 — нет токена в диапазоне: в 14230-14236 нет ни одного из: «mockDeleteProductAuditEntry»
+  roo_code/plans/bugs/contract-sync-products-bugs.md:202 → mocks/products.ts:14296-14325 — нет токена в диапазоне: в 14230-14236 нет ни одного из: «mockDeleteProductAuditEntry»
   roo_code/plans/bugs/contract-sync-products-bugs.md:246 → backend/app/modules/products/features/get_product_detail/domain.py:56-56 — нет токена в диапазоне: в 56-56 нет ни одного из: «NOT_FOUND»
   roo_code/plans/bugs/contract-sync-products-bugs.md:277 → backend/app/modules/products/features/get_product_detail/schemas.py:25-54 — нет токена в диапазоне: в 25-54 нет ни одного из: «useProductCard.load()»
-  roo_code/plans/bugs/contract-sync-products-bugs.md:350 → frontend_vue/src/services/productsService.ts:63-83 — нет токена в диапазоне: в 63-83 нет ни одного из: «weightPerWarehouseUnitKg»
+  roo_code/plans/bugs/contract-sync-products-bugs.md:350 → frontend_vue/src/services/productsService.ts:63-86 — нет токена в диапазоне: в 63-83 нет ни одного из: «weightPerWarehouseUnitKg»
   roo_code/plans/bugs/contract-sync-products-bugs.md:388 → frontend_vue/src/composables/useProductCard.ts:257-257 — нет токена в диапазоне: в 257-257 нет ни одного из: «load()»
   roo_code/plans/bugs/contract-sync-products-bugs.md:420 → frontend_vue/src/types/i18n.ts:19-24 — нет токена в диапазоне: в 19-24 нет ни одного из: «name»
 roo_code/plans/bugs/contract-sync-sales-crm-bugs.md: ссылок 64, битых 4, глазами 0, без токена 50
@@ -3570,7 +3570,7 @@ roo_code/plans/bugs/contract-sync-uploads-bugs.md: ссылок 145, битых 
   roo_code/plans/bugs/contract-sync-uploads-bugs.md:515 → uploadsService.ts:13-17 — нет токена в диапазоне: в 13-17 нет ни одного из: «Idempotency-Key»
   roo_code/plans/bugs/contract-sync-uploads-bugs.md:516 → core/uploads/action.py:117-138 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 117-138
   roo_code/plans/bugs/contract-sync-uploads-bugs.md:517 → core/uploads/action.py:136-136 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 136-136
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:520 → ProductCardPage.vue:223-226 — нет токена в диапазоне: в 223-226 нет ни одного из: «fileId»
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:520 → ProductCardPage.vue:333-336 — нет токена в диапазоне: в 223-226 нет ни одного из: «fileId»
   roo_code/plans/bugs/contract-sync-uploads-bugs.md:522 → core/uploads/action.py:34-59 — нет токена в диапазоне: в 34-59 нет ни одного из: «store_file»
 roo_code/plans/bugs/contract-sync-warehouse-bugs.md: ссылок 181, битых 9, глазами 8, без токена 148
   roo_code/plans/bugs/contract-sync-warehouse-bugs.md:30 → frontend_vue/src/services/api.ts:157-159 — нет токена в диапазоне: в 157-159 нет ни одного из: «apiGet», «apiPost»

@@ -136,7 +136,7 @@ E2E_EXIT=0
    src/...                                                     # 160+ строк данных и одно присваивание
    ```
    Единственное попадание в `tests/` — значение в моке. Утверждения нет. То есть изменённое
-   поведение `submitAddSupplier()` (`ProductCardPage.vue:209`) не проверяет ничто: тест
+   поведение `submitAddSupplier()` (`ProductCardPage.vue:319`) не проверяет ничто: тест
    `products.spec.ts:496` «confirm adds supplier to list» смотрит только, что модалка скрылась
    и текста «No suppliers linked» нет, — его устроило бы и возвращённое `EUR/pcs`.
 

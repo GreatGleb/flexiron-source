@@ -160,7 +160,7 @@ vatPercent: order.value.vatPercent ?? settings.constants.vatRate
 
 ## БАГ-04 — 85 неиспользуемых экспортов — ЗАКРЫТ через write-back ✅
 
-**File:** `src/services/configService.ts:15,28,40,54,58,70`, `src/services/productsService.ts:113`, `src/services/settingsService.ts:76` и ещё 77 мест в `src/types`, `src/services/mocks`, `tests/e2e/mocks`
+**File:** `src/services/configService.ts:15,28,40,54,58,70`, `src/services/productsService.ts:116`, `src/services/settingsService.ts:76` и ещё 77 мест в `src/types`, `src/services/mocks`, `tests/e2e/mocks`
 **Severity:** Medium — часть это мусор, часть это реализованный контракт, написанный вперёд UI. Разница видна только по контракту.
 **Источник:** Л5 / `npm run deadcode`
 

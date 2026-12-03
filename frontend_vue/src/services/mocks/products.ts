@@ -11,6 +11,11 @@ import type { ConversionFormulaType } from '@/types/settings'
 import type { TranslatedString } from '@/types/i18n'
 import { mergeTranslatedString, toTranslatedString } from '@/types/i18n'
 import { mockGetCategory } from './categories'
+// The unit catalogue is the only place that knows which `priceUomId` values exist.
+// The import is a cycle (`settings.ts` already reads `PRODUCTS_STORE`), and it is a
+// lazy one on both sides: each module touches the other only inside a function, so
+// neither reads the other's bindings while that module is still initialising.
+import { mockGetUoms } from './settings'
 // One rounding rule for the whole system — the averages round where they are
 // named, like every other figure that reaches a screen (contract §7).
 import { round2 } from '@/domain/orderPricing'
@@ -14044,6 +14049,9 @@ export async function mockCreateProduct(
     warehouseToSaleFormulaType?: ConversionFormulaType | null
     warehouseToSaleFactor?: number | null
     weightPerWarehouseUnitKg?: number | null
+    priceUomId?: string | null
+    pieceLengthM?: number | null
+    pieceAreaM2?: number | null
     fieldValues?: ProductFieldValue[] | null
     linkedSuppliers?: LinkedSupplier[] | null
   },
@@ -14171,6 +14179,9 @@ export async function mockPatchProduct(
     warehouseToSaleFormulaType: ConversionFormulaType | null
     warehouseToSaleFactor: number | null
     weightPerWarehouseUnitKg: number | null
+    priceUomId: string | null
+    pieceLengthM: number | null
+    pieceAreaM2: number | null
     fieldValues: ProductFieldValue[]
     linkedSuppliers: LinkedSupplier[]
     // avgCostPrice / avgSalePrice are derived, so the client does not get to send
@@ -14189,6 +14200,27 @@ export async function mockPatchProduct(
       message: 'PRODUCT_NOT_FOUND',
       code: 'PRODUCT_NOT_FOUND',
     })
+
+  // `priceUomId` points into the unit catalogue, so a value that catalogue does not
+  // know is refused — the same way the settings domain refuses an unknown unit and
+  // with the same code (`SETTINGS_REFUSAL_CODES.uomNotFound`). The status is the
+  // product's own 422: the request body is what was wrong, not the catalogue path.
+  if (data.priceUomId !== undefined && data.priceUomId !== null) {
+    const known = mockGetUoms().some((u) => u.id === data.priceUomId)
+    if (!known)
+      throw new ApiRequestError({
+        status: 422,
+        message: 'UOM_NOT_FOUND',
+        code: 'UOM_NOT_FOUND',
+      })
+  }
+
+  // Geometry is a length and an area: a negative or non-finite value is not a
+  // smaller measurement, it is a wrong one. Absent is not wrong — `undefined` was
+  // not sent and `null` is how "clear this" travels, so neither is checked.
+  requireProductMeasureNumber('pieceLengthM', data.pieceLengthM)
+  requireProductMeasureNumber('pieceAreaM2', data.pieceAreaM2)
+
   const existing: Product = STORE[idx]!
   // Normalise string fields to TranslatedString before merging
   const patchName: TranslatedString | undefined = data.name
@@ -14248,6 +14280,9 @@ export async function mockPatchProduct(
       data.weightPerWarehouseUnitKg !== undefined
         ? data.weightPerWarehouseUnitKg
         : existing.weightPerWarehouseUnitKg,
+    priceUomId: data.priceUomId !== undefined ? data.priceUomId : existing.priceUomId,
+    pieceLengthM: data.pieceLengthM !== undefined ? data.pieceLengthM : existing.pieceLengthM,
+    pieceAreaM2: data.pieceAreaM2 !== undefined ? data.pieceAreaM2 : existing.pieceAreaM2,
     createdAt: existing.createdAt,
     fieldValues: data.fieldValues ?? existing.fieldValues,
     // Placeholders again: the patched product is a fresh object, so the derived
@@ -14261,6 +14296,29 @@ export async function mockPatchProduct(
   defineDerivedAverages(patched)
   STORE[idx] = patched
   return structuredClone(patched)
+}
+
+/**
+ * Refuses anything that is not a finite, non-negative number, and says which field
+ * it was — in the same `VALIDATION_ERROR: …` shape the clients domain already uses
+ * for its numbers (§2 of the conventions: the code travels in `code`, the sentence
+ * in `message`).
+ *
+ * Absent is not the same as wrong: an optional field that was not sent is not an
+ * edit, and `null` is how "clear this" travels — neither is a number to check.
+ */
+function requireProductMeasureNumber(field: string, value: number | null | undefined): void {
+  if (value === undefined || value === null) return
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new ApiRequestError({
+      status: 422,
+      message: `VALIDATION_ERROR: ${field} must be a non-negative finite number`,
+      code: 'VALIDATION_ERROR',
+      fieldErrors: {
+        [field]: `VALIDATION_ERROR: ${field} must be a non-negative finite number`,
+      },
+    })
+  }
 }
 
 export async function mockDeleteProduct(id: string): Promise<{ ok: boolean; code?: string }> {

@@ -276,7 +276,7 @@ actual RBAC logic here» (`backend/app/modules/auth/internal_api/interface.py:33
 **Производные значения (считать, не хранить).** (1) **Вся строка ленты производна** — своих
 записей у домена нет, `toRows` собирает её из лога сущности и её заголовка
 (`mocks/auditFeed.ts:43-64`). (2) `entityLabel` каждый источник считает по-своему: `sku || name.en
-|| id` у товара (`mocks/products.ts:14282`), `orderNumber` у заказа (`mocks/orders.ts:4705`),
+|| id` у товара (`mocks/products.ts:14340`), `orderNumber` у заказа (`mocks/orders.ts:4705`),
 `name || id` у клиента (`mocks/clients.ts:1184`), `company.en || company.ru || id` у поставщика
 (`mocks/suppliers.ts:559`), остальные пять — в `warehouseAuditSources`
 (`mocks/warehouse.ts:1942-1988`). (3) **`entityId` у остатка — это id товара**, а не строки склада

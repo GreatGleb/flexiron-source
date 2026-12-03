@@ -46,6 +46,16 @@ export const adminProducts = {
       weight_per_unit_label: 'Килограммов в единице',
       weight_per_unit_hint: '1 {unit} = {value} кг',
       weight_per_unit_empty: 'Не заявлено. Вес обрезка будет считаться из размеров и плотности',
+      field_price_uom: 'Единица цены',
+      field_price_uom_default: 'Как единица продажи',
+      field_price_uom_hint:
+        'За что названа цена продажи. Пусто — за единицу продажи. Цена в другой единице выводится пересчётом.',
+      field_piece_length_m: 'Длина хлыста (м)',
+      field_piece_length_m_hint:
+        'Длина одного хлыста или листа в метрах. Пусто — геометрия неизвестна.',
+      field_piece_area_m2: 'Площадь листа (м²)',
+      field_piece_area_m2_hint:
+        'Площадь одного листа в квадратных метрах. Пусто — товар не листовой.',
       conversion_factor: 'Коэффициент',
       field_inherited_badge: 'Унаследовано',
       dropzone_hint: 'PDF / изображение',
@@ -310,6 +320,15 @@ export const adminProducts = {
       weight_per_unit_hint: '1 {unit} = {value} kg',
       weight_per_unit_empty:
         'Not stated. An offcut weight will be computed from dimensions and density',
+      field_price_uom: 'Price unit',
+      field_price_uom_default: 'Same as sale unit',
+      field_price_uom_hint:
+        'What the sale price is named for. Empty — for the sale unit. A price in another unit is derived by conversion.',
+      field_piece_length_m: 'Piece length (m)',
+      field_piece_length_m_hint: 'Length of one bar or sheet in metres. Empty — geometry unknown.',
+      field_piece_area_m2: 'Sheet area (m²)',
+      field_piece_area_m2_hint:
+        'Area of one sheet in square metres. Empty — the product is not a sheet.',
       conversion_factor: 'Factor',
       field_inherited_badge: 'Inherited',
       dropzone_hint: 'PDF / image',
@@ -573,6 +592,16 @@ export const adminProducts = {
       weight_per_unit_label: 'Kilogramų viename vienete',
       weight_per_unit_hint: '1 {unit} = {value} kg',
       weight_per_unit_empty: 'Nenurodyta. Atraižos svoris bus skaičiuojamas iš matmenų ir tankio',
+      field_price_uom: 'Kainos vienetas',
+      field_price_uom_default: 'Kaip pardavimo vienetas',
+      field_price_uom_hint:
+        'Už ką nurodyta pardavimo kaina. Tuščia — už pardavimo vienetą. Kaina kitame vienete išvedama perskaičiavimu.',
+      field_piece_length_m: 'Strypo ilgis (m)',
+      field_piece_length_m_hint:
+        'Vieno strypo ar lakšto ilgis metrais. Tuščia — geometrija nežinoma.',
+      field_piece_area_m2: 'Lakšto plotas (m²)',
+      field_piece_area_m2_hint:
+        'Vieno lakšto plotas kvadratiniais metrais. Tuščia — prekė ne lakštinė.',
       conversion_factor: 'Koeficientas',
       field_inherited_badge: 'Paveldėta',
       dropzone_hint: 'PDF / paveikslėlis',

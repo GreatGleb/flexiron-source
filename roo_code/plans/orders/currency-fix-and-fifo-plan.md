@@ -72,7 +72,7 @@
 
 **Flow:**
 1. Add `currency: string | null` to [`LinkedSupplier`](../../../frontend_vue/src/types/product.ts:17)
-2. In [`submitAddSupplier()`](../../../frontend_vue/src/views/admin/products/ProductCardPage.vue:191):
+2. In [`submitAddSupplier()`](../../../frontend_vue/src/views/admin/products/ProductCardPage.vue:301):
    - Copy `supplier.currency` to `entry.currency` (snapshot)
 3. Display: `1000 USD` in the suppliers table
 

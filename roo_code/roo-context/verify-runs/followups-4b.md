@@ -28,7 +28,7 @@ $ sed -n '200,215p' frontend_vue/src/views/admin/products/ProductCardPage.vue
 
 ```
 $ grep -rn "\.priceUnit" frontend_vue/src frontend_vue/tests
-src/views/admin/products/ProductCardPage.vue:205:    product.value?.priceUnit ||
+src/views/admin/products/ProductCardPage.vue:315:    product.value?.priceUnit ||
 src/domain/servicePricing.spec.ts:76:   # комментарий про услуги
 src/views/admin/orders/AddOrderServicesModal.vue:98:  # комментарий про услуги
 src/services/mocks/services.ts:83:      # комментарий про услуги
@@ -151,7 +151,7 @@ exit=0
 # Второй заход, 2026-08-28: недостающая проверка
 
 Приёмка отклонила первый заход не за код. Код верен и лежит коммитом `c7e15c8`; приёмщик
-восстановил дефект в `ProductCardPage.vue:209` — `priceUomId` снова стал собранной подписью
+восстановил дефект в `ProductCardPage.vue:319` — `priceUomId` снова стал собранной подписью
 `${currency.code}/${uom.code.en}` — и **весь гейт остался зелёным**: typecheck 0, vitest
 passed, `products.spec.ts` 61 passed. То есть правку ничто не держало.
 
@@ -186,7 +186,7 @@ $ sed -n '203,211p' frontend_vue/src/views/admin/products/ProductCardPage.vue
 пуст).
 
 **Почему через хранилище, а не через DOM.** Единица поставщика нигде не отображается: в
-таблице поставщиков карточки три колонки — имя, цена, срок (`ProductCardPage.vue:638-640`).
+таблице поставщиков карточки три колонки — имя, цена, срок (`ProductCardPage.vue:791-793`).
 Проверить хранимое поле через разметку нельзя в принципе, поэтому тест читает то самое
 хранилище, куда ушло сохранение. Под моками запроса в сеть нет — роль бэкенда играет
 мок-модуль, а dev-сервер Vite отдаёт его по URL исходника, и приложение уже загрузило ровно

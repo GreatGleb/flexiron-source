@@ -457,7 +457,7 @@ Partial<{ name: TranslatedString; parentId: string | null; description: Translat
 `/api/config/fields` к категориям отношения не имеет: её `f-categories` (`mocks/config.ts:42`) —
 поле карточки поставщика (§8 соглашений). Значения по этим определениям хранит товар:
 `ProductFieldValue` с `fieldId`, `fieldName`, `fieldType`, `inherited` (сборка —
-`mocks/products.ts:14077-14091`), в моке 761 привязка `fieldId: 'f-*'`. **Валидирует значения
+`mocks/products.ts:14085-14099`), в моке 761 привязка `fieldId: 'f-*'`. **Валидирует значения
 никто** — ни `required`, ни `type` при записи товара не проверяются (§8 соглашений), и что делать
 со значением поля, определение которого удалили или которое перестало наследоваться после смены
 родителя, не знает ни мок, ни схема (осталось, строка 5).
@@ -542,7 +542,7 @@ Partial<{ name: TranslatedString; parentId: string | null; description: Translat
    проводе уходит полный массив.
 10. **Категория товара необязательна** — `products.category_id` объявлен `nullable=True`
     (`backend/alembic/versions/25245d4bf874_phase_3_categories_products.py:62`), в моке есть товар
-    с `categoryId: null` (`mocks/products.ts:998`). Значит `productCount` считается по товарам с
+    с `categoryId: null` (`mocks/products.ts:1003`). Значит `productCount` считается по товарам с
     проставленной категорией, а товар без категории не мешает удалению ни одной.
 11. **Три каскада на схеме выражены тремя разными политиками**: `categories.parent_id` —
     `RESTRICT`, `category_fields.category_id` — `CASCADE`, `product_field_values.field_id` —

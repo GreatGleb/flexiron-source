@@ -92,7 +92,7 @@
   `@uploaded` у `DropZone`):
   `useOrderCard.ts:1625,1628,1629` (`name`, `size`, `mime`); `useOrderCreate.ts:331,334,335`;
   `OutgoingPaymentCardPage.vue:108,105,106` плюс `uploadedAt` (`:107` — в объект `PaymentDocument`);
-  `BccRequestPage.vue:313,314,315`; `ProductCardPage.vue:225` (`f.name`);
+  `BccRequestPage.vue:313,314,315`; `ProductCardPage.vue:335` (`f.name`);
   `WarehouseBatchCreatePage.vue:142` и `WarehouseOffcutCreatePage.vue:182` (`f.name`, `f.size`).
   **Четыре потребителя падают исключением, а не просто теряют поле:**
   `SupplierCardPage.vue:49`, `useWarehouseBatch.ts:181`, `useWarehouseOffcutCard.ts:148` —
@@ -190,7 +190,7 @@
       `POST /api/bcc/log`» (`:189-191`) — список **устарел по составу**: `fileIds` копят ещё
       склад (`useWarehouseBatch.ts:170`, `useWarehouseOffcutCard.ts:149`), заказы
       (`useOrderCard.ts:184`, наполняется `:1617`), финансы (`OutgoingPaymentCardPage.vue:104-115`) и товары
-      (`ProductCardPage.vue:223-226`). Это чужие домены — здесь только фиксируем, что перечень
+      (`ProductCardPage.vue:333-336`). Это чужие домены — здесь только фиксируем, что перечень
       неполон.
   **Чего нет ни в контракте, ни в коде** (и потому уходит владельцу, а не в контракт):
   эндпоинта чтения метаданных файла (`GET /api/uploads/:id`) нет — ни клиента, ни роута;
@@ -252,7 +252,7 @@
   CategoryFieldType`). У `FieldDefinition` домена config типа `'file'` **нет**:
   `FieldType = 'enum' | 'number' | 'text' | 'date' | 'boolean' | 'tags'` (`src/types/config.ts:3`)
   — то есть два разных вокабуляра полей, и файловый есть только в одном.
-  Что кладётся в значение: `ProductCardPage.vue:223-226` пушит в `fieldValues[fieldId]`
+  Что кладётся в значение: `ProductCardPage.vue:333-336` пушит в `fieldValues[fieldId]`
   **имя файла** (`arr.push(f.name)`), а не `fileId`; рендер и удаление тоже по имени
   (`:589-595`, `removeFieldFile` — `:218-221`), ссылка на скачивание захардкожена `download-url="#"`
   (`:593`). `fileId` и `url`, которые вернул сервер, теряются в тот же момент — привязать такой

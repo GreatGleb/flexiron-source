@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useHead } from '@/composables/useHead'
@@ -20,7 +20,7 @@ import AutoResizeTextarea from '@/components/admin/ui/AutoResizeTextarea.vue'
 import type { UploadedFile } from '@/services/uploadsService'
 import type { LinkedSupplier } from '@/types/product'
 import type { TranslatedString } from '@/types/i18n'
-import { deleteProductAuditEntry } from '@/services/productsService'
+import { deleteProductAuditEntry, patchProduct } from '@/services/productsService'
 import { useToast } from '@/composables/useToast'
 import '@styles/admin/components/_entity-card-layout.css'
 import '@styles/admin/components/_audit-log.css'
@@ -175,6 +175,116 @@ const currencyOptions = computed(() => {
   ]
 })
 
+// ─── Единица цены и геометрия товара (Р7) ─────────────────────────────────
+//
+// Три поля товара, а не строки поставщика: `ProductSupplier.priceUomId` ниже, в
+// форме добавления поставщика, отвечает на другой вопрос — «за какую единицу
+// названа цена поставщика». Здесь — «за какую единицу названа цена продажи».
+//
+// Живут не в `form` композабла: `ProductForm` объявляет закрытый список полей, и
+// дописать в него ключ из шаблона нельзя, не меняя композабл. Поэтому карточка
+// держит их сама и отправляет отдельным PATCH'ем сразу перед сохранением формы.
+const formPriceUomId = ref<string>('')
+const formPieceLengthM = ref<number | null>(null)
+const formPieceAreaM2 = ref<number | null>(null)
+
+/**
+ * «Не задано» — это `null`, а не ноль: ноль сам по себе измерение.
+ *
+ * Пустое поле приходит двумя формами. `v-model.number` возвращает исходную строку,
+ * если `parseFloat` её не разобрал, — значит очищенный `<input type="number">` кладёт
+ * в ref `''`, а не число (питфолл #50). Уже записанное значение, стёртое до конца,
+ * даёт `NaN` (питфолл #25). Мерой не является ни то, ни другое.
+ *
+ * Одна функция на все места, где эти числа нужны: сверка «есть ли правка», отправка
+ * и граница с моком. Второй копии правила не заводим (Л5), поэтому нормализация
+ * живёт здесь, а мок на неё отвечает отказом, а не своим пересчётом.
+ */
+function measureOrNull(value: unknown): number | null {
+  if (value === null || value === undefined) return null
+  if (typeof value === 'string') return value.trim() === '' ? null : measureOrNull(Number(value))
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null
+  return value
+}
+
+// Загруженный товар — единственный источник для этих трёх полей. Пользователь
+// правит локальные ref'ы, а `product` меняется только в `load()` композабла,
+// поэтому watcher не затирает ввод на каждом тике.
+watch(
+  () => product.value,
+  (loaded) => {
+    formPriceUomId.value = loaded?.priceUomId ?? ''
+    formPieceLengthM.value = loaded?.pieceLengthM ?? null
+    formPieceAreaM2.value = loaded?.pieceAreaM2 ?? null
+  },
+  { immediate: true },
+)
+
+const measureDirty = computed(() => {
+  const loaded = product.value
+  if (!loaded) return false
+  return (
+    formPriceUomId.value !== (loaded.priceUomId ?? '') ||
+    measureOrNull(formPieceLengthM.value) !== (loaded.pieceLengthM ?? null) ||
+    measureOrNull(formPieceAreaM2.value) !== (loaded.pieceAreaM2 ?? null)
+  )
+})
+
+const savingMeasure = ref(false)
+const isSavingAnything = computed(() => saving.value || savingMeasure.value)
+
+const priceUomOptions = computed(() => {
+  const uoms = settings.uoms ?? []
+  const cl = currentLocale.value
+  return [
+    { value: '', label: t('products.field_price_uom_default') },
+    ...uoms.map((u: { id: string; code: Record<string, string | undefined> }) => ({
+      value: u.id,
+      label: u.code[cl] || u.code.en || u.code.ru || u.code.lt || '?',
+    })),
+  ]
+})
+
+/**
+ * Сохранение карточки = три поля товара (своим PATCH'ем) плюс дельта формы
+ * (штатным `save()` композабла). Порядок именно такой: основной `save()` сам
+ * перезагружает товар и сбрасывает dirty-состояние, поэтому наш PATCH должен
+ * лечь первым — иначе его результат затрёт `load()`.
+ *
+ * Пустая строка единицы уходит как `null` — «как единица продажи», а не как
+ * поиск единицы с пустым `id`.
+ */
+async function saveAll() {
+  if (!isAnythingDirty.value && !measureDirty.value) return
+  if (measureDirty.value) {
+    savingMeasure.value = true
+    try {
+      await patchProduct(
+        id,
+        {
+          priceUomId: formPriceUomId.value || null,
+          pieceLengthM: measureOrNull(formPieceLengthM.value),
+          pieceAreaM2: measureOrNull(formPieceAreaM2.value),
+        },
+        locale.value,
+      )
+    } catch {
+      toast.show(t('products.toast_error'), 'error')
+      savingMeasure.value = false
+      return
+    } finally {
+      savingMeasure.value = false
+    }
+  }
+  if (isAnythingDirty.value) {
+    // `save()` сам перезагружает товар, а значит и наши три поля — из ответа.
+    await save()
+  } else {
+    await load()
+    toast.show(t('products.toast_saved'))
+  }
+}
+
 const currencySymbol = computed(() => {
   if (!form.value.currencyId) return ''
   const c = settings.currencies?.find(
@@ -281,9 +391,9 @@ onMounted(() => {
             </button>
             <button
               class="btn btn-save"
-              :class="{ dirty: isAnythingDirty, loading: saving }"
-              :disabled="!product || !isAnythingDirty || saving"
-              @click="save"
+              :class="{ dirty: isAnythingDirty || measureDirty, loading: isSavingAnything }"
+              :disabled="!product || !(isAnythingDirty || measureDirty) || isSavingAnything"
+              @click="saveAll"
             >
               {{ t('products.btn_save') }}
             </button>
@@ -523,6 +633,49 @@ onMounted(() => {
                       : t('products.weight_per_unit_empty')
                   }}
                 </span>
+              </InputGroup>
+
+              <!--
+                Р7: за что названа цена продажи и какая у товара геометрия.
+
+                Пусто в единице цены — цена за единицу продажи, то есть нынешнее
+                поведение; поэтому пустой вариант подписан, а не спрятан. Список —
+                из справочника единиц, тем же `CustomSelect`, что и три поля выше
+                (питфолл #14: нативный `<select>` рядом с кастомным выглядит иначе).
+              -->
+              <div class="section-divider" />
+              <h4 class="subsection-title">{{ t('products.field_price_uom') }}</h4>
+              <InputGroup :label="t('products.field_price_uom')" :required="false">
+                <CustomSelect
+                  v-model="formPriceUomId"
+                  :options="priceUomOptions"
+                  data-test="field-price-uom-id"
+                />
+                <span class="field-hint">{{ t('products.field_price_uom_hint') }}</span>
+              </InputGroup>
+
+              <InputGroup :label="t('products.field_piece_length_m')" :required="false">
+                <input
+                  v-model.number="formPieceLengthM"
+                  class="glass-input"
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  data-test="field-piece-length-m"
+                />
+                <span class="field-hint">{{ t('products.field_piece_length_m_hint') }}</span>
+              </InputGroup>
+
+              <InputGroup :label="t('products.field_piece_area_m2')" :required="false">
+                <input
+                  v-model.number="formPieceAreaM2"
+                  class="glass-input"
+                  type="number"
+                  min="0"
+                  step="0.0001"
+                  data-test="field-piece-area-m2"
+                />
+                <span class="field-hint">{{ t('products.field_piece_area_m2_hint') }}</span>
               </InputGroup>
             </GlassPanel>
           </div>
