@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { productMeasure, convertQuantity, priceIn, priceText } from './measure'
+import {
+  productMeasure,
+  withBatchActuals,
+  convertQuantity,
+  convertibleUnits,
+  priceIn,
+  priceText,
+  wholePieces,
+} from './measure'
 import type { LineMeasure, MeasureProductInput } from './measure'
 import type { UomConversion } from '@/types/settings'
 
@@ -222,6 +230,248 @@ describe('buildEdges игнорирует то, что не является с�
     )
     expect(m).not.toBeNull()
     expect('uom-kg' in (m as LineMeasure).perBase).toBe(false)
+  })
+})
+
+describe('withBatchActuals', () => {
+  function trubaMeasure(): LineMeasure {
+    const m = productMeasure(
+      product({
+        warehouseUomId: 'uom-m',
+        saleUomId: 'uom-m',
+        weightPerWarehouseUnitKg: 11.71,
+        pieceLengthM: 6,
+      }),
+      conversions(),
+    )
+    expect(m).not.toBeNull()
+    return m as LineMeasure
+  }
+
+  it('theoretical: вес меры не трогает, длина хлыста партии берётся всегда', () => {
+    const after = withBatchActuals(
+      trubaMeasure(),
+      { actualWeightPerUnitKg: 12.4, pieceLengthM: 12 },
+      'theoretical',
+    )
+    expect(convertQuantity(1, 'uom-m', 'uom-kg', after)).toBe(11.71)
+    expect(convertQuantity(120, 'uom-m', 'uom-pcs', after)).toBe(10)
+    expect(after.source).toBe('batch')
+  })
+
+  it('actual: вес меры меняется на фактический партии', () => {
+    const after = withBatchActuals(
+      trubaMeasure(),
+      { actualWeightPerUnitKg: 12.4, pieceLengthM: null },
+      'actual',
+    )
+    expect(convertQuantity(1, 'uom-m', 'uom-kg', after)).toBe(12.4)
+    expect(after.source).toBe('batch')
+  })
+
+  it('мера без килограммов плюс actual — ключ не появляется, пересчёт в кг остаётся null', () => {
+    const noWeight = productMeasure(
+      product({ warehouseUomId: 'uom-m', saleUomId: 'uom-m', pieceLengthM: 6 }),
+      conversions(),
+    )
+    expect(noWeight).not.toBeNull()
+    const after = withBatchActuals(
+      noWeight as LineMeasure,
+      { actualWeightPerUnitKg: 999, pieceLengthM: null },
+      'actual',
+    )
+    expect('uom-kg' in after.perBase).toBe(false)
+    expect(convertQuantity(1, 'uom-m', 'uom-kg', after)).toBeNull()
+  })
+
+  it('тонна остаётся тысячей килограммов — фактический вес партии её не трогает', () => {
+    const tonMeasure = productMeasure(
+      product({ warehouseUomId: 'uom-t', saleUomId: 'uom-kg' }),
+      conversions(),
+    )
+    expect(tonMeasure).not.toBeNull()
+    const after = withBatchActuals(
+      tonMeasure as LineMeasure,
+      { actualWeightPerUnitKg: 777, pieceLengthM: 12 },
+      'actual',
+    )
+    expect(convertQuantity(1, 'uom-t', 'uom-kg', after)).toBe(1000)
+    expect(convertQuantity(1, 'uom-kg', 'uom-t', after)).toBe(0.001)
+    expect(after.source).toBe('product')
+  })
+
+  it('миллиметр остаётся тысячной метра после подмены длины хлыста', () => {
+    const after = withBatchActuals(
+      trubaMeasure(),
+      { actualWeightPerUnitKg: null, pieceLengthM: 12 },
+      'theoretical',
+    )
+    expect(convertQuantity(1, 'uom-m', 'uom-mm', after)).toBe(1000)
+  })
+
+  it('товар, хранящийся штуками: хлыст партии 12 м — шт→м и шт→мм числами, кг штуки не тронуты', () => {
+    const pcsProduct = productMeasure(
+      product({ warehouseUomId: 'uom-pcs', pieceLengthM: 6, weightPerWarehouseUnitKg: 2.5 }),
+      conversions(),
+    )
+    expect(pcsProduct).not.toBeNull()
+    const after = withBatchActuals(
+      pcsProduct as LineMeasure,
+      { actualWeightPerUnitKg: null, pieceLengthM: 12 },
+      'theoretical',
+    )
+    expect(convertQuantity(1, 'uom-pcs', 'uom-m', after)).toBe(12)
+    expect(convertQuantity(1, 'uom-pcs', 'uom-mm', after)).toBe(12000)
+    expect(convertQuantity(1, 'uom-pcs', 'uom-kg', after)).toBe(2.5)
+  })
+
+  it('база шт без ребра м→мм в справочнике: миллиметры не появляются из ниоткуда', () => {
+    const pcsOnly = productMeasure(
+      product({ warehouseUomId: 'uom-pcs', pieceLengthM: 6, weightPerWarehouseUnitKg: 2.5 }),
+      [],
+    )
+    expect(pcsOnly).not.toBeNull()
+    const after = withBatchActuals(
+      pcsOnly as LineMeasure,
+      { actualWeightPerUnitKg: null, pieceLengthM: 12 },
+      'theoretical',
+    )
+    expect(convertQuantity(1, 'uom-pcs', 'uom-m', after)).toBe(12)
+    expect('uom-mm' in after.perBase).toBe(false)
+  })
+
+  it('база шт без номинальной длины: партийный хлыст не создаёт связь с метрами', () => {
+    const pcsNoLength = productMeasure(
+      product({ warehouseUomId: 'uom-pcs', weightPerWarehouseUnitKg: 2.5 }),
+      conversions(),
+    )
+    expect(pcsNoLength).not.toBeNull()
+    const after = withBatchActuals(
+      pcsNoLength as LineMeasure,
+      { actualWeightPerUnitKg: null, pieceLengthM: 12 },
+      'theoretical',
+    )
+    expect('uom-m' in after.perBase).toBe(false)
+    expect(after.source).toBe('product')
+  })
+
+  it('база м без пересчёта в штуки: длина партии не создаёт связь, которой не было', () => {
+    const noPieces = productMeasure(
+      product({ warehouseUomId: 'uom-m', saleUomId: 'uom-m', weightPerWarehouseUnitKg: 11.71 }),
+      conversions(),
+    )
+    expect(noPieces).not.toBeNull()
+    const after = withBatchActuals(
+      noPieces as LineMeasure,
+      { actualWeightPerUnitKg: null, pieceLengthM: 12 },
+      'theoretical',
+    )
+    expect('uom-pcs' in after.perBase).toBe(false)
+    expect(after.source).toBe('product')
+  })
+
+  it('без фактов партии source и perBase не меняются', () => {
+    const m = trubaMeasure()
+    const after = withBatchActuals(m, { actualWeightPerUnitKg: null, pieceLengthM: null }, 'actual')
+    expect(after.source).toBe('product')
+    expect(after.perBase).toEqual(m.perBase)
+  })
+
+  it('согласие двух дорог: JSON-снимок отвечает так же, как исходный, на всех парах perBase — до и после withBatchActuals', () => {
+    const before = trubaMeasure()
+    const after = withBatchActuals(
+      before,
+      { actualWeightPerUnitKg: 12.4, pieceLengthM: 12 },
+      'actual',
+    )
+    for (const measure of [before, after]) {
+      const roundTripped = JSON.parse(JSON.stringify(measure)) as LineMeasure
+      const keys = Object.keys(measure.perBase)
+      for (const from of keys) {
+        for (const to of keys) {
+          expect(convertQuantity(3, from, to, roundTripped)).toBe(
+            convertQuantity(3, from, to, measure),
+          )
+        }
+      }
+    }
+  })
+})
+
+describe('convertibleUnits', () => {
+  it('без меры — массив из одной собственной единицы', () => {
+    expect(convertibleUnits(null, 'uom-kg')).toEqual(['uom-kg'])
+  })
+
+  it('prod-003 (база т, продажа кг): собственная единица первой, т — весовая категория', () => {
+    const m = productMeasure(
+      product({ warehouseUomId: 'uom-t', saleUomId: 'uom-kg' }),
+      conversions(),
+    )
+    expect(convertibleUnits(m, 'uom-kg')).toEqual(['uom-kg', 'uom-t'])
+  })
+
+  it('труба (база м): все достижимые единицы весовой/длинной/количественной категорий, миллиметр (толщина) не входит', () => {
+    const m = productMeasure(
+      product({
+        warehouseUomId: 'uom-m',
+        saleUomId: 'uom-m',
+        weightPerWarehouseUnitKg: 11.71,
+        pieceLengthM: 6,
+      }),
+      conversions(),
+    )
+    expect(convertibleUnits(m, 'uom-m')).toEqual(['uom-m', 'uom-kg', 'uom-pcs', 'uom-t'])
+  })
+
+  it('собственная единица присутствует, даже если недостижима в мере', () => {
+    const m = productMeasure(
+      product({ warehouseUomId: 'uom-t', saleUomId: 'uom-kg' }),
+      conversions(),
+    )
+    expect(convertibleUnits(m, 'uom-h')).toEqual(['uom-h', 'uom-t', 'uom-kg'])
+  })
+})
+
+describe('wholePieces', () => {
+  const m = productMeasure(
+    product({
+      warehouseUomId: 'uom-m',
+      saleUomId: 'uom-m',
+      weightPerWarehouseUnitKg: 11.71,
+      pieceLengthM: 6,
+    }),
+    conversions(),
+  )
+
+  it('120 м при хлысте 6 м — 20 целых', () => {
+    expect(wholePieces(120, 'uom-m', m)).toEqual({ pieces: 20, whole: true })
+  })
+
+  it('125 м при хлысте 6 м — не целое', () => {
+    const result = wholePieces(125, 'uom-m', m)
+    expect(result).not.toBeNull()
+    expect((result as { pieces: number; whole: boolean }).whole).toBe(false)
+  })
+
+  it('без меры — null', () => {
+    expect(wholePieces(120, 'uom-m', null)).toBeNull()
+  })
+
+  it('мера без длины хлыста — null', () => {
+    const sheet = productMeasure(
+      product({ warehouseUomId: 'uom-pcs', pieceAreaM2: 2, weightPerWarehouseUnitKg: 15.7 }),
+      conversions(),
+    )
+    expect(wholePieces(3, 'uom-pcs', sheet)).toBeNull()
+  })
+
+  it('мера без штук — null', () => {
+    const noPieces = productMeasure(
+      product({ warehouseUomId: 'uom-m', saleUomId: 'uom-m', weightPerWarehouseUnitKg: 11.71 }),
+      conversions(),
+    )
+    expect(wholePieces(10, 'uom-m', noPieces)).toBeNull()
   })
 })
 

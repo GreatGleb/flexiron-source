@@ -9,14 +9,13 @@
  * результат плоским снимком — `perBase`. Рёбра графа в снимке не хранятся:
  * иначе получилась бы вторая запись того же правила рядом с первой.
  *
- * Эта часть задачи 3 пишет только граф меры товара и цену. Остальные функции
- * §3 плана (`withBatchActuals`, `convertibleUnits`, `wholePieces`,
- * `toWarehouseQuantity`, `fromWarehouseQuantity`) здесь не реализованы —
- * их пишут следующие части той же задачи (факты партии и граница
- * строка↔партия).
+ * Эта часть задачи 3 пишет граф меры товара, цену и факты партии
+ * (`withBatchActuals`, `convertibleUnits`, `wholePieces`). Границу
+ * строка↔партия (`toWarehouseQuantity`, `fromWarehouseQuantity`) пишет
+ * следующая часть той же задачи 3.
  */
 
-import type { UomConversion } from '@/types/settings'
+import type { UomConversion, WeightBasis } from '@/types/settings'
 import { roundQuantity } from './quantity'
 
 /**
@@ -61,8 +60,10 @@ export interface MeasureProductInput {
  * то, что уже зашито в имени самого поля (Р6, Р7 плана).
  */
 const UOM_KG = 'uom-kg'
+const UOM_T = 'uom-t'
 const UOM_PCS = 'uom-pcs'
 const UOM_M = 'uom-m'
+const UOM_MM = 'uom-mm'
 const UOM_M2 = 'uom-m2'
 
 /** Ребро графа: 1 единица `from` = `factor` единиц `to`. */
@@ -139,6 +140,84 @@ export function productMeasure(
 }
 
 /**
+ * Фактическая длина хлыста партии заменяет длину в мере, когда база — штуки
+ * или метры: это единственные базы, у которых ребро «штука ↔ метр» идёт
+ * напрямую от базовой единицы, поэтому замену можно сделать без графа —
+ * по снимку. Миллиметр масштабируется тем же множителем, что и метр: их
+ * отношение в снимке уже несёт статический коэффициент справочника (1000),
+ * и повторный литерал здесь не нужен — множитель читается из самого снимка.
+ * Любая другая база — длина партии её не касается, снимок не трогается.
+ */
+function applyPieceLength(
+  perBase: Record<string, number>,
+  baseUomId: string,
+  pieceLengthM: number,
+): boolean {
+  if (baseUomId === UOM_PCS) {
+    const oldM = perBase[UOM_M]
+    if (oldM === undefined) return false
+    const scale = pieceLengthM / oldM
+    perBase[UOM_M] = pieceLengthM
+    if (UOM_MM in perBase) {
+      perBase[UOM_MM] = (perBase[UOM_MM] as number) * scale
+    }
+    return true
+  }
+  if (baseUomId === UOM_M) {
+    if (!(UOM_PCS in perBase)) return false
+    perBase[UOM_PCS] = 1 / pieceLengthM
+    return true
+  }
+  return false
+}
+
+/**
+ * Фактический вес партии заменяет вес в мере ровно там, где вес пришёл
+ * прямым рёбром «база → кг» (товар хранится не в кг и не в т, а
+ * `weightPerWarehouseUnitKg` у него задан). Когда база сама — кг или т,
+ * связь с килограммами статическая (1 т = 1000 кг — правило справочника,
+ * не товара) и фактическим весом не трогается: тонна обязана остаться
+ * тысячей килограммов после подмены (замер — проход Л5 прежней приёмки).
+ * Ключа `uom-kg` не было в снимке — замена его не создаёт: отсутствие
+ * ключа и есть «мера не знает килограммов», и третьей попытке задачи
+ * отвечать на этот вопрос иначе здесь не место (единственная развилка —
+ * эта функция).
+ */
+function applyActualWeight(
+  perBase: Record<string, number>,
+  baseUomId: string,
+  actualWeightPerUnitKg: number,
+): boolean {
+  if (baseUomId === UOM_KG || baseUomId === UOM_T) return false
+  if (!(UOM_KG in perBase)) return false
+  perBase[UOM_KG] = actualWeightPerUnitKg
+  return true
+}
+
+/**
+ * Р3: длина хлыста партии берётся всегда, когда она есть у партии;
+ * фактический вес партии — только при `weightBasis = 'actual'`, при
+ * `'theoretical'` вес меры не меняется. `source` становится `'batch'`,
+ * если хоть что-то из снимка действительно поменялось, иначе остаётся
+ * прежним — снимок без партийных фактов не выдаёт себя за него.
+ */
+export function withBatchActuals(
+  m: LineMeasure,
+  batch: { actualWeightPerUnitKg: number | null; pieceLengthM: number | null },
+  weightBasis: WeightBasis,
+): LineMeasure {
+  const perBase = { ...m.perBase }
+  let changed = false
+  if (batch.pieceLengthM !== null) {
+    changed = applyPieceLength(perBase, m.baseUomId, batch.pieceLengthM) || changed
+  }
+  if (weightBasis === 'actual' && batch.actualWeightPerUnitKg !== null) {
+    changed = applyActualWeight(perBase, m.baseUomId, batch.actualWeightPerUnitKg) || changed
+  }
+  return { baseUomId: m.baseUomId, perBase, source: changed ? 'batch' : m.source }
+}
+
+/**
  * Количество `q` в единице `fromUomId` → в единице `toUomId`, через базовую
  * единицу меры. Нет меры или нет пути до одной из единиц — `null`, а не 0
  * (0 читался бы как «ничего не осталось», а не «посчитать не удалось»).
@@ -187,4 +266,62 @@ export function priceText(price: number): string {
     frac = frac.slice(0, -1)
   }
   return `${intPart}.${frac}`
+}
+
+/**
+ * Единицы, к которым в снимке есть реальный путь (вес, длина, площадь,
+ * количество) — остальные категории справочника (объём, плотность,
+ * толщина, час) строке заказа не нужны и в выборе единицы не показываются.
+ * Миллиметра (`UOM_MM`) здесь нет: в справочнике (`Uom.category`) его
+ * категория — толщина, а не длина, и толщина — ровно одна из исключаемых
+ * категорий выше. Категория определяется здесь же, по фиксированным
+ * идентификаторам (см. `UOM_KG`/`UOM_T`/`UOM_PCS`/`UOM_M`/`UOM_M2` выше):
+ * сигнатура функции по форме плана не несёт справочник единиц, так что
+ * сверяться с `Uom.category` из настроек ей неоткуда — это та же причина,
+ * по которой `weightPerWarehouseUnitKg` и соседние поля уже читаются по
+ * имени, а не по второму справочнику.
+ */
+const CONVERTIBLE_CATEGORY: Record<string, 'weight' | 'length' | 'area' | 'quantity'> = {
+  [UOM_KG]: 'weight',
+  [UOM_T]: 'weight',
+  [UOM_M]: 'length',
+  [UOM_M2]: 'area',
+  [UOM_PCS]: 'quantity',
+}
+
+/**
+ * Единицы, в которые строку можно перевести: категории weight | length |
+ * area | quantity из `perBase`. `ownUomId` присутствует всегда и идёт
+ * первым — строку можно оставить в её нынешней единице, даже если та не
+ * входит ни в одну из этих категорий (например, час услуги). Порядок
+ * остального списка — порядок обхода `perBase` (`walkEdges`, явный и
+ * детерминированный): `.sort()` здесь не нужен и не используется.
+ */
+export function convertibleUnits(m: LineMeasure | null, ownUomId: string): string[] {
+  if (m === null) return [ownUomId]
+  const rest = Object.keys(m.perBase).filter(
+    (uomId) => uomId !== ownUomId && uomId in CONVERTIBLE_CATEGORY,
+  )
+  return [ownUomId, ...rest]
+}
+
+/**
+ * Р5: сколько целых хлыстов/листов в количестве `q` единицы `uomId`.
+ * Переводит `q` в метры и делит на длину одного хлыста (тоже через меру —
+ * `convertQuantity(1, 'uom-pcs', 'uom-m', m)`), а не читает `perBase`
+ * напрямую: путь между количеством и длиной хлыста — тот же пересчёт
+ * единиц, что и везде в модуле, и второй раз его тут не записывают.
+ * Меры без метров или без штук нет пути — `null`, не 0 и не исключение.
+ */
+export function wholePieces(
+  q: number,
+  uomId: string,
+  m: LineMeasure | null,
+): { pieces: number; whole: boolean } | null {
+  if (m === null) return null
+  const metersInQuantity = convertQuantity(q, uomId, UOM_M, m)
+  const metersPerPiece = convertQuantity(1, UOM_PCS, UOM_M, m)
+  if (metersInQuantity === null || metersPerPiece === null || metersPerPiece === 0) return null
+  const pieces = roundQuantity(metersInQuantity / metersPerPiece)
+  return { pieces, whole: Number.isInteger(pieces) }
 }
