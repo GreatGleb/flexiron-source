@@ -196,7 +196,7 @@ Save-режим: чтение, один раз на монтировании (`L
    правило для всех девяти (`services/auditFeedService.ts:57-77`): исчезновение строки истории не
    аудируется ничем. Строка владельца 2.
 2. **Признак `sensitive` до ленты не доходит.** Он объявлен только у записи заказа
-   (`types/order.ts:627-642`), строка ленты его не несёт (`types/audit.ts:63-74`), и `toRows` его
+   (`types/order.ts:633-648`), строка ленты его не несёт (`types/audit.ts:63-74`), и `toRows` его
    не копирует (`mocks/auditFeed.ts:47-60`) — БАГ-01. На схеме такой колонки нет ни у одной из
    двух существующих таблиц журнала (`backend/app/modules/warehouse/shared/models.py:286-315`,
    `backend/app/modules/suppliers/shared/models.py:171-202`).
@@ -247,7 +247,7 @@ Save-режим: чтение, один раз на монтировании (`L
 — пусто. Ветка мока не проверяет ничего (`mocks/index.ts:395-410`). Единственное право, применимое
 к содержимому ленты, — `seeCost`, и оно применяется **только** на пути карточки заказа
 (`mocks/orders.ts:1431-1433`, функция `maySeeCost` — `:1435-1438`), а лента идёт мимо
-(`mocks/orders.ts:5044-5051` отдаёт лог целиком) — БАГ-01; в демо это не видно, потому что профиль
+(`mocks/orders.ts:5069-5076` отдаёт лог целиком) — БАГ-01; в демо это не видно, потому что профиль
 по умолчанию `owner` (`mocks/settings.ts:357`), которому `seeCost` разрешён (`:64-68`). На бэкенде
 общая `check_permission` возвращает `True` безусловно с комментарием «Placeholder — implement
 actual RBAC logic here» (`backend/app/modules/auth/internal_api/interface.py:33-44`). Единственное
@@ -276,7 +276,7 @@ actual RBAC logic here» (`backend/app/modules/auth/internal_api/interface.py:33
 **Производные значения (считать, не хранить).** (1) **Вся строка ленты производна** — своих
 записей у домена нет, `toRows` собирает её из лога сущности и её заголовка
 (`mocks/auditFeed.ts:43-64`). (2) `entityLabel` каждый источник считает по-своему: `sku || name.en
-|| id` у товара (`mocks/products.ts:14340`), `orderNumber` у заказа (`mocks/orders.ts:5048`),
+|| id` у товара (`mocks/products.ts:14340`), `orderNumber` у заказа (`mocks/orders.ts:5073`),
 `name || id` у клиента (`mocks/clients.ts:1184`), `company.en || company.ru || id` у поставщика
 (`mocks/suppliers.ts:559`), остальные пять — в `warehouseAuditSources`
 (`mocks/warehouse.ts:1942-1988`). (3) **`entityId` у остатка — это id товара**, а не строки склада

@@ -561,6 +561,12 @@ export interface Order {
    * Missing entry — including for a row that has never been to the server —
    * means "no word from the warehouse", and a client that has no word leaves the
    * cost alone rather than guessing.
+   *
+   * Ступеньки выражены в единице СТРОКИ (Р4), как всякий `OrderLineAllocation`:
+   * количество сравнивается с нехваткой, посчитанной из `quantity` строки, а
+   * ступенька ложится прямо в её раскладку. Склад называет и количество, и цену
+   * в единице ПАРТИИ, поэтому переводит их сервер — на выходе, парой границы, —
+   * а не клиент у себя: второй пересчёт разошёлся бы с первым.
    */
   costTopUp?: Record<string, OrderLineAllocation[]>
 

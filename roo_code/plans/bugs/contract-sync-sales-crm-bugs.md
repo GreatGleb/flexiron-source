@@ -64,10 +64,10 @@ an average price for something nobody ended up buying (§7.2)»
 меняет**:
 
 - статус остаётся тем, что был: `mockCreateReturn` его не присваивает, и `returned` достижим
-  только явным `PATCH /status` (`frontend_vue/src/services/mocks/orders.ts:4141-4182`);
+  только явным `PATCH /status` (`frontend_vue/src/services/mocks/orders.ts:4166-4207`);
 - `totalAmount` остаётся тем, что был: возврат только увеличивает счётчик
   (`item.returnedQuantity = round2(item.returnedQuantity + request.quantity)`,
-  `frontend_vue/src/services/mocks/orders.ts:4148`, с комментарием «Counted beside what shipped,
+  `frontend_vue/src/services/mocks/orders.ts:4173`, с комментарием «Counted beside what shipped,
   never subtracted from it», `:3800-3801`), а в расчёт суммы уходит **заказанное** количество
   (`toPricingLine` отдаёт `line.quantity`, `frontend_vue/src/services/orderLines.ts:50`;
   `recalcOrder` пишет `order.totalAmount = totals.totalNet`,
@@ -75,7 +75,7 @@ an average price for something nobody ended up buying (§7.2)»
 
 То есть заказ на 10 000, из которого клиент вернул девять десятых и получил корректировочные
 счета (`mockCreateInvoice(..., kind: 'correction')`,
-`frontend_vue/src/services/mocks/orders.ts:4152-4158`), даёт в `salesMtd` те же 10 000. Третье
+`frontend_vue/src/services/mocks/orders.ts:4177-4183`), даёт в `salesMtd` те же 10 000. Третье
 определение той же выручки — по выставленным и закрытым документам — живёт в
 `frontend_vue/src/domain/receivable.ts` (`invoiceBalances`), и с первыми двумя тоже не совпадает.
 

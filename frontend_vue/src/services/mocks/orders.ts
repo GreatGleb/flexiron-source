@@ -3137,25 +3137,50 @@ function claimedByLine(
  *
  * Never stored: the shelf moves under it, and a kept copy would be a promise the
  * warehouse never made (§1, rule 5).
+ *
+ * Выражена в единице СТРОКИ (Р4), как и всякий `OrderLineAllocation`: потребитель
+ * (`settleCostAfterQuantity` в `composables/useOrderCard.ts`) сравнивает ступеньку
+ * с нехваткой, посчитанной из `line.quantity`, и кладёт её прямо в раскладку. Склад
+ * же называет и количество, и цену в единице ПАРТИИ, поэтому переход делает пара
+ * границы — `claimsInBatchUnits` на входе и `fifoShareInLineUnit` на выходе.
  */
 function topUpLadder(order: StoreOrder, item: OrderItem): OrderLineAllocation[] {
+  // `free` — вопрос к СКЛАДУ: сколько металла лежит на полке. Он остаётся в
+  // единице ПАРТИИ и переводить его нельзя — FIFO обходит те же остатки в той же
+  // единице, и перевод здесь спросил бы у склада чужое число.
   const free = batchesForProduct(item.productId).reduce((sum, b) => sum + b.quantityRemaining, 0)
   if (free <= 0) return []
+  // Один вопрос о единицах на оба края границы — ровно как в `coverFromStock`.
+  const lineUomId = uomIdFromOrderLineUnit(item.unit)
   const fifo = mockFifoAllocation(item.productId, free, {
     exceptLine: { orderId: order.id, lineId: item.id },
-    claimed: claimedByLine(item.allocations, item.shippedQuantity),
+    // Вход границы (Р4): `claimedByLine` читает раскладку строки, то есть считает
+    // в единице СТРОКИ, а FIFO вычитает заявку из остатка партии в единице ПАРТИИ.
+    // Без перевода строка на 100 кг объявляла бы заявку в сто ТОНН, и партия, на
+    // которой она же и стоит, выпадала бы из лестницы целиком.
+    claimed: claimsInBatchUnits(
+      claimedByLine(item.allocations, item.shippedQuantity),
+      lineUomId,
+      item.measure,
+    ),
   })
-  return fifo.allocations.map((a) => ({
-    batchId: a.batchId,
-    offcutId: a.offcutId ?? null,
-    quantity: a.quantity,
-    unitCost: a.unitCost,
-    currency: a.currency,
-    source: a.source,
-    // Лестница добора — предложение очереди: выбором руками станет то, что
-    // клиент возьмёт с неё и запишет в `batchPicks` (Р9), а не сама лестница.
-    pinned: false,
-  }))
+  return fifo.allocations.map((a) => {
+    // Выход границы (Р4): ступенька — `OrderLineAllocation`, то есть единица
+    // СТРОКИ. Количество и цена переводятся ОДНИМ снимком меры: лестница, которая
+    // умножила количество и оставила цену, обещала бы килограммы по цене за тонну.
+    const inLine = fifoShareInLineUnit(a, lineUomId, item.measure)
+    return {
+      batchId: a.batchId,
+      offcutId: a.offcutId ?? null,
+      quantity: inLine.quantity,
+      unitCost: inLine.unitCost,
+      currency: a.currency,
+      source: a.source,
+      // Лестница добора — предложение очереди: выбором руками станет то, что
+      // клиент возьмёт с неё и запишет в `batchPicks` (Р9), а не сама лестница.
+      pinned: false,
+    }
+  })
 }
 
 function coverFromStock(

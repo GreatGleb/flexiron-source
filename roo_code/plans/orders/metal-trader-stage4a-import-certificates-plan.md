@@ -69,7 +69,7 @@
 | З15 | Новый модуль бэкенда подхватывается сам: роутеры — обходом `action.py` (`create-api-feature.md` «Регистрация автоматическая»), модели — строкой в `backend/alembic/_alembic_imports.py`. Сторож `backend/tests/test_error_catalogue.py` требует, чтобы каждый код отказа модуля `<м>` был назван в `roo_code/roo-context/api/<м>.md` | места |
 | З16 | **Домен контракта — первый сегмент пути** (`services/contractInventory.ts:132-135`), а домен считается сведённым, если есть файл `api/<домен>.md` (`:356-366`). Значит путь `/api/import-profiles` ушёл бы в несуществующий домен `import-profiles` — профили обязаны жить под `/api/imports/...` | места |
 | З17 | Настройки: роуты-дети `SettingsLayout` (`router/index.ts:369-420`), у макета страничная кнопка Save/Cancel (`views/admin/settings/SettingsLayout.vue:497-511`) — макет clean-slate. Вкладки — `SETTINGS_TABS` с полем `flag` (`:62-106`), образец вкладки под флагом — `settingsAuditLog` (флаг в `types/features.ts:23`, `config/featureFlags.ts:27`, `tests/e2e/helpers/flags.ts:34`, роут `router/index.ts:417`) | места |
-| З18 | Отгрузка: план `planShipment` отдаёт по строке `consume: OrderLineAllocation[]` — какие партии и обрезки уйдут (`services/mocks/orders.ts:3322-3347`, `:3114`); из него строятся и диалог отгрузки `mockPlanOrderShipment` (`:3252`), и план смены статуса `mockPlanStatusTransition` (`:1777`). Отгрузка пишет по движению `sale` на каждую потреблённую долю с `referenceType: 'order-shipment'`, у обрезка — на родительскую партию (`:3351-3366`); найти их — `mockGetMovementsFor` (`services/mocks/warehouse.ts:1467`) | места |
+| З18 | Отгрузка: план `planShipment` отдаёт по строке `consume: OrderLineAllocation[]` — какие партии и обрезки уйдут (`services/mocks/orders.ts:3347-3372`, `:3114`); из него строятся и диалог отгрузки `mockPlanOrderShipment` (`:3252`), и план смены статуса `mockPlanStatusTransition` (`:1777`). Отгрузка пишет по движению `sale` на каждую потреблённую долю с `referenceType: 'order-shipment'`, у обрезка — на родительскую партию (`:3351-3366`); найти их — `mockGetMovementsFor` (`services/mocks/warehouse.ts:1467`) | места |
 | З19 | Категории — дерево (`parentId`, `types/category.ts:25-35`); в моке стальной сортовой прокат — `cat-7` балки, `cat-8` швеллеры, `cat-9` уголки, `cat-10` арматура, все дети `cat-1` «Металл» (`services/mocks/categories.ts:516`, `:640`, `:750`, `:867`) | места |
 | З20 | В UI партии сертификат — одно текстовое поле `certificateRef` (`views/admin/warehouse/WarehouseBatchCreatePage.vue:713-735`, `views/admin/warehouse/WarehouseBatchCard.vue:987-1009`), файлы — `DropZone` + `FileItem` (`WarehouseBatchCard.vue:15-16`). Диалог отгрузки — `data-test="ship-modal"` (`views/admin/orders/OrderCardPage.vue:2436`), панель отгрузок — `order-shipments` под флагом `orderShipments` (`:185`, `:1876`) | места |
 | З21 | Права: сервер матрицу не применяет нигде, фронт спрашивает право только в заказах (`roo_code/roo-context/api/00-conventions.md` §6.9) | § 6.9 |
@@ -294,7 +294,7 @@ requiresMillCertificate: boolean` (по умолчанию `false`); дейст�
 (здесь), документ «сертификат по фактуре» и вложения письма (этап 3, Д10 его плана). Партии из
 движений выводит **одна** функция на оба этапа — `shipmentBatches(movements)` в
 `src/domain/shipmentBatches.ts` (Д20 плана этапа 3: `sale` минус обратные, по `(productId,
-batchId)`, обрезок уже несёт родительскую партию — `src/services/mocks/orders.ts:3594`); кто из
+batchId)`, обрезок уже несёт родительскую партию — `src/services/mocks/orders.ts:3619`); кто из
 этапов 3 и 4а первым, тот заводит, второй зовёт; на сервере — один порт в
 `backend/app/modules/orders/shared/`.
 
@@ -670,13 +670,13 @@ ImportJob\|HistoricalSale" src`), Л10.
 сертификатов), `services/ordersService.ts`.
 
 - `certificateGapsOf(plan: ShipmentPlan): CertificateGap[]` рядом с `planShipment`
-  (`services/mocks/orders.ts:3360`): по `consume` каждой строки, обрезок — через родительскую
+  (`services/mocks/orders.ts:3385`): по `consume` каждой строки, обрезок — через родительскую
   партию, только `missing`, без повторов партии в строке. Её зовут **и** `mockPlanOrderShipment`
   (`:3252`), **и** `mockPlanStatusTransition` (`:1777`) — вторая копия запрещена (Л5).
 - `mockGetShipmentCertificates(orderId, shipmentId)`: партии — `shipmentBatches(mockGetMovementsFor(
   'order-shipment', shipmentId))` (`services/mocks/warehouse.ts:1467`; `domain/shipmentBatches.ts` —
   Р4а-13: есть — взять, нет — завести со спекой, этап 3 потом зовёт её же), отказы
-  `ORDER_NOT_FOUND`, `SHIPMENT_NOT_FOUND` — оба уже есть (`services/mocks/orders.ts:3690`,
+  `ORDER_NOT_FOUND`, `SHIPMENT_NOT_FOUND` — оба уже есть (`services/mocks/orders.ts:3715`,
   каталог `api/orders.md:830`), новых кодов не заводить.
 - Маршрут в `index.ts`; `getShipmentCertificates` в `ordersService.ts`.
 
