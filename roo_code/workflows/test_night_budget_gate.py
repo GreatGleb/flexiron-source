@@ -32,6 +32,12 @@ class ChooseTest(unittest.TestCase):
         # Пятичасовое окно на исходе — ждать даже с запасом недели.
         self.assertIsNone(gate.choose(phase, 9, False, False, self.estimate))
 
+    def test_claude_only_phase_waits_instead_of_deepseek(self):
+        phase = {"prefer": "claude-only"}
+        self.assertEqual(gate.choose(phase, 5, True, False, self.estimate), "claude")
+        self.assertIsNone(gate.choose(phase, 2, True, False, self.estimate))
+        self.assertIsNone(gate.choose(phase, 9, False, False, self.estimate))
+
     def test_deepseek_first_phase(self):
         phase = {"prefer": "deepseek"}
         self.assertEqual(gate.choose(phase, 5, True, False, self.estimate), "deepseek")
