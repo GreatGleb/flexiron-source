@@ -77,6 +77,45 @@ LENS_AREAS = (
 )
 
 
+# Скилы, которые автор раньше читал целиком на каждой задаче. Замер ночи 2026-12-03-2002
+# (транскрипты сессий, запись кэша на ходе после чтения): тройка vue-rules + verify + план
+# этапа — 15–17% записи кэша Opus-автора, разброс по задачам 0–30%; у приёмщика verify.md —
+# ещё 7%. Лимит недели считает именно запись. Вместо файлов целиком — оглавление с номерами
+# строк, собранное из checkout в момент вызова: устареть ему не от чего, и ни один раздел
+# не выпадает из виду (план «ночь без Опуса», П6).
+RULES_DOCS = ("roo_code/skills/vue-rules.md", "roo_code/skills/verify.md")
+SECTION_HEADING = re.compile(r"^(#{2,3}) (.+?)\s*$")
+
+
+def skill_sections(root, doc):
+    """[(первая строка, последняя строка, заголовок)] разделов `##` и `###` документа.
+
+    Раздел кончается перед следующим заголовком того же или более высокого уровня, а `##`
+    со вложенными `###` — перед своим первым `###`: вложенные стоят в оглавлении сами.
+    """
+    path = root / doc
+    if not path.is_file():
+        return []
+    lines = path.read_text(errors="replace").splitlines()
+    heads, fence = [], False
+    for number, line in enumerate(lines, 1):
+        if line.startswith("```"):
+            fence = not fence
+        match = None if fence else SECTION_HEADING.match(line)
+        if match:
+            heads.append((number, match.group(2)))
+    return [(start, (heads[i + 1][0] - 1) if i + 1 < len(heads) else len(lines), title)
+            for i, (start, title) in enumerate(heads)]
+
+
+def rules_index(root):
+    """Оглавление правил для промпта автора: `файл:строки заголовок` по каждому разделу."""
+    out = []
+    for doc in RULES_DOCS:
+        out += [f"  {doc}:{start}-{end} {title}" for start, end, title in skill_sections(root, doc)]
+    return "\n".join(out)
+
+
 def review_lenses(root, paths):
     """Линзы для правки: [(номер, название, где описана)] в порядке областей."""
     catalog = {}
@@ -658,8 +697,10 @@ def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env
     prefix = run_dir / f'{task["id"]}{stage}-{role}{tag}{suffix}'
     result_path = prefix.with_suffix(".json")
     instruction = (
-        "Ты запущен скриптом в автономном режиме. Прочитай ROO.md, "
-        "roo_code/skills/vue-rules.md и roo_code/skills/verify.md, затем применимые навыки. "
+        "Ты запущен скриптом в автономном режиме. Прочитай ROO.md, если его ещё нет в твоём "
+        "контексте, затем применимые навыки — кроме vue-rules.md и verify.md: их целиком не читай, "
+        + ("нужные разделы verify.md названы с номерами строк в списке линз ниже. "
+           if role == "review" else "их оглавление с номерами строк — ниже. ") +
         "Задача и критерии ниже. Актуальные решения владельца из реестра (включая новые "
         "дополнения после опросника) и заполненные ответы имеют "
         "приоритет над старыми вопросами и рекомендациями. Не придумывай продуктовые решения. "
@@ -702,7 +743,17 @@ def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env
             instruction += ("\n=== Линзы этой правки (выбраны по затронутым файлам) ===\n"
                             "Пройди по диффу КАЖДУЮ; что ищет линза — в указанном файле под её "
                             "заголовком.\n")
-            instruction += "".join(f"  {lens} — {title} ({doc})\n" for lens, title, doc in lenses)
+            ranges = {(doc, title): (start, end) for doc in {d for *_, d in lenses}
+                      for start, end, title in skill_sections(root, doc)}
+
+            def where(lens, title, doc):
+                start, end = ranges.get((doc, f"{lens}. {title}"), (None, None))
+                return f"{doc}:{start}-{end}" if start else doc
+            instruction += "".join(f"  {lens} — {title} ({where(lens, title, doc)})\n" for lens, title, doc in lenses)
+            passed = [f"roo_code/skills/verify.md:{start}-{end}" for start, end, title
+                      in skill_sections(root, "roo_code/skills/verify.md") if title == "Что считается пройденной линзой"]
+            if passed:
+                instruction += f"Что считается пройденной линзой — {passed[0]}.\n"
         instruction += (
             "\nНаходки. Всё, из-за чего работу нельзя принять, — в findings, по одной на дефект: "
             "lens — номер линзы из списка выше, «критерий N» для невыполненного критерия задачи "
@@ -742,6 +793,15 @@ def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env
                 for item in refs["требуют_глаз"]:
                     instruction += f"  {item['документ']}:{item['строка']} — {item['было']}\n"
     else:
+        index = rules_index(root)
+        if index:
+            instruction += (
+                "\n=== Оглавление правил (vue-rules.md, verify.md) ===\n"
+                "Открой каждый раздел, который касается твоей правки, по номерам строк "
+                "(`sed -n 'N,Mp' файл`): пишешь e2e — разделы про e2e и ожидания, трогаешь мок — "
+                "про моки, правишь шаблон или стили — про компоненты и CSS, пишешь тест — про тесты, "
+                "которые ничего не утверждают, и инверсию. Заголовок, похожий на твой случай, — повод "
+                "открыть раздел, а не пропустить.\n" + index + "\n\n")
         instruction += (
             "Ты исполнитель. Подготовь результат и тесты в разрешённых файлах. "
             "Нужно править или создать файл, которого нет в outputs (спеку, мок, документ, "
