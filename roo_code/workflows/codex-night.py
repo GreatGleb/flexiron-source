@@ -1017,6 +1017,7 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
     shutil.copyfile(Path(__file__).resolve(), run_dir / "controller.py")
     shutil.copyfile(HERE / "headless_backends.py", run_dir / "headless_backends.py")
     shutil.copyfile(HERE / "refs_shift.py", run_dir / "refs_shift.py")
+    shutil.copyfile(HERE / "doc_claims.py", run_dir / "doc_claims.py")
     (run_dir / "backends.json").write_text(json.dumps(
         {role: {"backend": backends[role].name, **backends[role].options}
          for role in (*ROLES, SHADOW_ROLE) if role in backends},
