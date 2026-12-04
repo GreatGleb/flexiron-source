@@ -91,9 +91,9 @@ $ cd frontend_vue && grep -rn "costTopUp" src/ tests/ --include=*.ts --include=*
 src/services/mocks/order-topup-ladder-boundary.spec.ts:11: * ДОБОРА (`topUpLadder`, поле ответа `costTopUp`).
 src/services/mocks/order-topup-ladder-boundary.spec.ts:107:/** Лестница строки из ответа заказа — то самое поле `costTopUp`. */
 src/services/mocks/order-topup-ladder-boundary.spec.ts:109:  const ladder = mockGetOrder(orderId).costTopUp?.[lineId]
-src/services/mocks/orders.ts:1491:  copy.costTopUp = Object.fromEntries(order.items.map((i) => [i.id, topUpLadder(order, i)]))
-src/composables/useOrderCard.ts:1476:   * (`costTopUp`) and this takes units off the front of it: the rule stays on
-src/composables/useOrderCard.ts:1505:    const ladder = order.value?.costTopUp?.[line.id]
+src/services/mocks/orders.ts:1492:  copy.costTopUp = Object.fromEntries(order.items.map((i) => [i.id, topUpLadder(order, i)]))
+src/composables/useOrderCard.ts:1491:   * (`costTopUp`) and this takes units off the front of it: the rule stays on
+src/composables/useOrderCard.ts:1520:    const ladder = order.value?.costTopUp?.[line.id]
 ```
 
 Второго пересчёта не заведено ни здесь, ни там.

@@ -98,7 +98,7 @@ $ cd frontend_vue && grep -n "useFeatureFlag\|batchPickOn" src/views/admin/order
 ```
 $ cd frontend_vue && grep -rn "BATCH_PICK_EXCEEDS_FREE" src --include=*.ts | grep -v spec
 src/services/orderLines.ts:754:    if (pick.quantity > offer.free + 1e-9) throw new Error('BATCH_PICK_EXCEEDS_FREE')
-src/services/mocks/orders.ts:5428:  BATCH_PICK_EXCEEDS_FREE: 422,
+src/services/mocks/orders.ts:5429:  BATCH_PICK_EXCEEDS_FREE: 422,
 src/services/orderLineEdits.ts:735:  ['BATCH_PICK_EXCEEDS_FREE', 'orders.error_batch_pick_exceeds_free'],
 ```
 
@@ -190,11 +190,11 @@ src/composables/useOrderCard.spec.ts:659:        { field: 'batchPicks', picks: [
 
 ```
 $ cd frontend_vue && grep -rn "LineEditContext\|batchOffers:\|measureSource:" src/views src/composables
-src/composables/useOrderCard.ts:42:  type LineEditContext,
-src/composables/useOrderCard.ts:201:    Array<{ lineId: string; kind: LineKind; op: LineEditOp; ctx: LineEditContext }>
-src/composables/useOrderCard.ts:1563:    const ctx: LineEditContext = {
-src/composables/useOrderCard.ts:1567:            batchOffers: pickSource.offers,
-src/composables/useOrderCard.ts:1571:            measureSource: {
+src/composables/useOrderCard.ts:43:  type LineEditContext,
+src/composables/useOrderCard.ts:202:    Array<{ lineId: string; kind: LineKind; op: LineEditOp; ctx: LineEditContext }>
+src/composables/useOrderCard.ts:1578:    const ctx: LineEditContext = {
+src/composables/useOrderCard.ts:1582:            batchOffers: pickSource.offers,
+src/composables/useOrderCard.ts:1586:            measureSource: {
 ```
 
 `LineEditContext` собирается ровно в одном месте — внутри `editLine`. Карточка его не строит

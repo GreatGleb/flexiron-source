@@ -125,9 +125,9 @@ src/views/admin/settings/SettingsLayout.vue:372:  newUom.value = { code: '', nam
 
 ```
 cd frontend_vue && grep -rn "lineWeightIn(\|weightOfLines(" src --include=*.ts --include=*.vue | grep -v "\.spec\.ts" | sort
-src/composables/useOrderCard.ts:370:  const weight = computed(() => weightOfLines(order.value?.items ?? []))
-src/composables/useOrderCreate.ts:376:      totalWeight: weightOfLines(localOrder.value.items).kg,
-src/services/mocks/orders.ts:254:  order.totalWeight = weightOfLines(order.items).kg
+src/composables/useOrderCard.ts:371:  const weight = computed(() => weightOfLines(order.value?.items ?? []))
+src/composables/useOrderCreate.ts:399:      totalWeight: weightOfLines(localOrder.value.items).kg,
+src/services/mocks/orders.ts:255:  order.totalWeight = weightOfLines(order.items).kg
 src/services/orderLineCells.ts:318:  const kg = lineWeightIn(line, 'uom-kg')
 src/services/orderLineCells.ts:362:  const weight = lineWeightIn(line, marginWeightUom(line))
 src/services/orderLines.ts:426:export function lineWeightIn(line: WeighedLine, uomId: string): number | null {

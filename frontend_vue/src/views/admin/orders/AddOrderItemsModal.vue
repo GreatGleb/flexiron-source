@@ -19,6 +19,7 @@ import CustomSelect from '@/components/admin/ui/CustomSelect.vue'
 import SearchInput from '@/components/admin/ui/SearchInput.vue'
 import SvgIcon from '@/components/admin/SvgIcon.vue'
 import Pagination from '@/components/admin/ui/Pagination.vue'
+import UnitAmountInput from '@/components/admin/ui/UnitAmountInput.vue'
 import AddLineModeChooser from './AddLineModeChooser.vue'
 import {
   calcLine,
@@ -27,16 +28,24 @@ import {
   type AddLineMode,
   type LineTotals,
 } from '@/domain/orderPricing'
-import { pricingSeedFor, stockCostFor } from '@/services/orderLines'
-import { orderLineUnit, uomCode } from '@/domain/uom'
-import { useUnitLabel } from '@/composables/useUnitLabel'
+import {
+  catalogPriceInLineUnit,
+  fifoShareInLineUnit,
+  lineQuantityInBatchUnit,
+  measureForProduct,
+  pricingSeedFor,
+  stockCostFor,
+  stockInLineUnit,
+  type ProductMeasureSource,
+} from '@/services/orderLines'
+import { convertibleUnits, type LineMeasure } from '@/domain/measure'
+import { orderLineUnit, uomCode, uomIdFromOrderLineUnit } from '@/domain/uom'
 import { useFeatureFlag } from '@/composables/useFeatureFlag'
 
 const { t, locale } = useI18n()
 const toast = useToast()
 const { settings } = useSettings()
 const { tf } = useTranslatedField()
-const unitLabel = useUnitLabel()
 
 const props = withDefaults(
   defineProps<{
@@ -67,6 +76,17 @@ const emit = defineEmits<{
       warehouseQty?: number
       /** Куски, выбранные руками. FIFO их не найдёт — он строится только из партий. */
       offcutIds?: string[]
+      /**
+       * Снимок меры строки (Р3) — той же функцией `measureForProduct`, что и у
+       * сервера. `null` значит «мера не снята» (поля товара пусты), а не «нулевая
+       * мера»: строка тогда ведёт себя как раньше — без веса и без пересчёта.
+       */
+      measure?: LineMeasure | null
+      /**
+       * Единица цены товара (Р1). `null` — цена за единицу строки, то есть
+       * нынешнее поведение; иное — снимок `product.priceUomId`.
+       */
+      priceUomId?: string | null
     }>,
     mode: AddLineMode | null,
   ]
@@ -109,46 +129,51 @@ function resolveUomCode(uomId: string | null): string {
 }
 
 /**
- * Calculate available stock for a product in sale UoM.
- * If warehouseUoM !== saleUoM, applies warehouseToSaleFactor conversion.
+ * Поля товара, из которых собирается мера строки. Отдельной функцией, а не
+ * спредом `product`: у `ProductListItem` часть полей объявлена опциональной
+ * (в списке они появились позже, чем в карточке), а `ProductMeasureSource`
+ * требует ответа на каждое — приводим `?? null` здесь, а не в типе списка
+ * (задание 10d, п. 5).
  */
-function getAvailableInSaleUoM(product: ProductListItem): { qty: number; label: string } | null {
-  const stock = stockMap.value.get(product.id)
-  if (!stock) return null
-  const warehouseQty = stock.availableQuantity ?? stock.totalQuantity
-  if (
-    product.warehouseUomId &&
-    product.saleUomId &&
-    product.warehouseUomId !== product.saleUomId &&
-    product.warehouseToSaleFactor
-  ) {
-    const saleQty = warehouseQty * product.warehouseToSaleFactor
-    const warehouseUomCode = resolveUomCode(product.warehouseUomId)
-    const saleUomCode = resolveUomCode(product.saleUomId)
-    return {
-      qty: saleQty,
-      label: `${saleQty.toFixed(2)} ${saleUomCode} (${warehouseQty.toFixed(2)} ${warehouseUomCode} × ${product.warehouseToSaleFactor})`,
-    }
-  }
-  // Same UoM — no conversion needed
-  const saleUomCode = resolveUomCode(product.saleUomId)
+function measureSourceOf(p: ProductListItem): ProductMeasureSource {
   return {
-    qty: warehouseQty,
-    label: `${warehouseQty.toFixed(2)} ${saleUomCode}`,
+    warehouseUomId: p.warehouseUomId,
+    saleUomId: p.saleUomId,
+    warehouseToSaleFactor: p.warehouseToSaleFactor,
+    weightPerWarehouseUnitKg: p.weightPerWarehouseUnitKg ?? null,
+    pieceLengthM: p.pieceLengthM ?? null,
+    pieceAreaM2: p.pieceAreaM2 ?? null,
   }
 }
 
-/** Convert a sale qty back to warehouse qty for the given product */
-function saleQtyToWarehouseQty(product: ProductListItem, saleQty: number): number {
-  if (
-    product.warehouseUomId &&
-    product.saleUomId &&
-    product.warehouseUomId !== product.saleUomId &&
-    product.warehouseToSaleFactor
-  ) {
-    return saleQty / product.warehouseToSaleFactor
-  }
-  return saleQty
+/** Снимок меры товара — тот же `measureForProduct`, что у сервера (Р3). */
+function measureOf(p: ProductListItem): LineMeasure | null {
+  return measureForProduct(measureSourceOf(p), settings.conversions)
+}
+
+/**
+ * Остаток полки, выраженный в единице ПРОДАЖИ товара.
+ *
+ * Раньше тут стояла своя арифметика на `warehouseToSaleFactor`; после задачи
+ * 10d плана этап 1 её быть не должно (З7). Остаток полки умеет переводить
+ * `stockInLineUnit` — он и только он: множитель товара — ребро графа внутри
+ * `productMeasure`, и второе умножение на него рядом с графом было бы второй
+ * записью одного правила. Мера — снимок `measureForProduct` (Р3), тот же,
+ * что у сервера, а не отдельный расчёт.
+ */
+function availableStock(product: ProductListItem): { qty: number; label: string } | null {
+  const stock = stockMap.value.get(product.id)
+  if (!stock) return null
+  const warehouseQty = stock.availableQuantity ?? stock.totalQuantity
+  const orderUnit = orderLineUnit(product.saleUomId)
+  const qty = stockInLineUnit(
+    warehouseQty,
+    orderUnit,
+    measureSourceOf(product),
+    settings.conversions,
+  )
+  const uomId = uomIdFromOrderLineUnit(orderUnit)
+  return { qty, label: `${qty.toFixed(2)} ${resolveUomCode(uomId)}` }
 }
 
 const productSearch = ref('')
@@ -220,13 +245,17 @@ async function toggleProduct(id: string) {
   if (!product || pendingProducts.value.has(id)) return
 
   const saleQty = 1
+  // Единица строки — та, в которой товар продаётся. Может поменяться ниже,
+  // в самом диалоге: список единиц даёт `convertibleUnits` по мере товара.
+  const unit = orderLineUnit(product.saleUomId)
+  const measure = measureOf(product)
   // The row waits for the cost instead of appearing without it. The cost decides
   // the price for a product the catalogue prices at nothing, and it decides
   // whether the line takes the order's discount at all — a row shown first and
   // corrected a moment later quotes a number that was never going to be true.
   pendingProducts.value = new Set(pendingProducts.value).add(id)
   try {
-    await recalcFifoCost(id, saleQty)
+    await recalcFifoCost(id, saleQty, unit, measure)
   } finally {
     const rest = new Set(pendingProducts.value)
     rest.delete(id)
@@ -239,9 +268,9 @@ async function toggleProduct(id: string) {
       productId: product.id,
       productName: tf(product.name),
       quantity: saleQty,
-      unit: orderLineUnit(product.saleUomId),
-      unitPrice: priceFor(product, selectedItemsCosts.value.get(product.id)?.unitPrice),
-      warehouseQty: saleQtyToWarehouseQty(product, saleQty),
+      unit,
+      unitPrice: priceFor(product, selectedItemsCosts.value.get(product.id)?.unitPrice, unit),
+      warehouseQty: lineQuantityInBatchUnit(saleQty, { unit, measure }),
       offcutIds: [],
     },
   ]
@@ -462,16 +491,44 @@ watch(
 )
 
 // ─── Recalc FIFO cost for a product when quantity changes ──────────────
-async function recalcFifoCost(productId: string, quantity: number) {
+/**
+ * Спросить себестоимость у склада — и вернуть ответ в единицу строки.
+ *
+ * Вопрос уходит с количеством в единице СКЛАДА (Р4): остатки партий выражены в
+ * ней, и `mockFifoAllocation` идёт по остаткам, а не по строке. Ответ приходит
+ * за единицу ПАРТИИ — и в строку обязан попасть за единицу СТРОКИ, иначе
+ * строка 100 кг у товара, который хранится в тоннах, получила бы «цену за
+ * тонну» на вопрос о килограммах. Оба перевода — парой границы домена на
+ * одном снимке меры (Р3), а не две разные формулы.
+ */
+async function recalcFifoCost(
+  productId: string,
+  lineQty: number,
+  lineUnit: string,
+  measure: LineMeasure | null,
+) {
+  const lineUomId = uomIdFromOrderLineUnit(lineUnit)
+  // Вопрос — в единице склада (её задаёт снимок меры: `baseUomId`).
+  const warehouseQty = lineQuantityInBatchUnit(lineQty, { unit: lineUnit, measure })
   try {
-    const cost = await getBatchCostBreakdown(productId, quantity)
-    selectedItemsCosts.value.set(productId, cost)
+    const cost = await getBatchCostBreakdown(productId, warehouseQty)
+    // Ответ пришёл за единицу ПАРТИИ; в строку он обязан попасть за единицу
+    // СТРОКИ. Переводит его та же `fifoShareInLineUnit`, которой мок заказов
+    // переводит долю раскладки целиком: количество и цена переходят границу
+    // вместе, одной функцией. Второй её экземпляр здесь разошёлся бы с моком
+    // молча — обе цены выглядят правдоподобно, а видно расхождение на сумме.
+    const { unitCost: unitCostInLineUnit } = fifoShareInLineUnit(
+      { quantity: warehouseQty, unitCost: cost.unitPrice },
+      lineUomId,
+      measure,
+    )
+    selectedItemsCosts.value.set(productId, { ...cost, unitPrice: unitCostInLineUnit })
     // The cost never becomes the price. It only fills in for a product the
     // catalogue prices at nothing, and then as a markup, not at cost.
     const item = selectedItems.value.find((i) => i.productId === productId)
     const product = products.value.find((p) => p.id === productId)
     if (item && product && product.price == null) {
-      item.unitPrice = priceFor(product, cost.unitPrice)
+      item.unitPrice = priceFor(product, unitCostInLineUnit, item.unit)
     }
   } catch {
     selectedItemsCosts.value.delete(productId)
@@ -480,14 +537,31 @@ async function recalcFifoCost(productId: string, quantity: number) {
 
 // ─── Watch quantity changes → recalculate warehouseQty + FIFO cost ─────
 watch(
-  () => selectedItems.value.map((item) => ({ id: item.productId, qty: item.quantity })),
-  (newVals) => {
-    for (const { id, qty } of newVals) {
+  () =>
+    selectedItems.value.map((item) => ({
+      id: item.productId,
+      qty: item.quantity,
+      unit: item.unit,
+    })),
+  (newVals, oldVals) => {
+    const prev = oldVals ?? []
+    for (let i = 0; i < newVals.length; i++) {
+      const { id, qty, unit } = newVals[i]!
+      const before = prev[i]
       const item = selectedItems.value.find((i) => i.productId === id)
       const product = products.value.find((p) => p.id === id)
-      if (item && product) {
-        item.warehouseQty = saleQtyToWarehouseQty(product, qty)
-        recalcFifoCost(id, qty)
+      if (!item || !product) continue
+      const measure = measureOf(product)
+      item.warehouseQty = lineQuantityInBatchUnit(qty, { unit, measure })
+      // Единица строки поменялась — каталожная цена переезжает вместе с ней:
+      // 1 351,35 €/т в тоннах — это 1,20 €/м в метрах, а не те же 1 351,35.
+      if (before && before.unit !== unit) {
+        item.unitPrice = priceFor(product, selectedItemsCosts.value.get(id)?.unitPrice, unit)
+      }
+      // Склад спрашивают заново при любой смене количества или единицы: старая
+      // цена партии не отвечает на новый вопрос о металле.
+      if (!before || before.qty !== qty || before.unit !== unit) {
+        recalcFifoCost(id, qty, unit, measure)
       }
     }
   },
@@ -502,9 +576,30 @@ watch(
  * Selling at cost — which this dialog did by overwriting the price with the FIFO
  * figure — is not a default anybody chose.
  */
-function priceFor(product: ProductListItem | undefined, cost: number | undefined): number {
-  // A catalogue price of zero is missing data, not a decision to give it away.
-  if (product?.price != null && product.price > 0) return product.price
+function priceFor(
+  product: ProductListItem | undefined,
+  cost: number | undefined,
+  unit: string,
+): number {
+  if (!product) {
+    return cost !== undefined && cost > 0
+      ? round2(cost * (1 + props.defaultMarginPercent / 100))
+      : 0
+  }
+  // Каталожная цена названа за единицу ЦЕНЫ товара (`priceUomId`), а строка
+  // держит деньги за единицу СВОЮ (Р1). Перевод — одна функция проекта
+  // `catalogPriceInLineUnit`; у арматуры 1 351,35 €/т при 0,888 кг/м даёт
+  // 1,20 €/м, а повторение `priceIn` здесь разошлось бы с сидом на первой
+  // правке. Каталожная цена нуля — это отсутствие данных, а не «отдаём
+  // бесплатно»: тогда цена считается от себестоимости.
+  if (product.price != null && product.price > 0) {
+    return catalogPriceInLineUnit(
+      product.price,
+      product.priceUomId ?? null,
+      uomIdFromOrderLineUnit(unit),
+      measureOf(product),
+    )
+  }
   if (cost === undefined || cost <= 0) return 0
   return round2(cost * (1 + props.defaultMarginPercent / 100))
 }
@@ -517,11 +612,56 @@ function priceFor(product: ProductListItem | undefined, cost: number | undefined
  * one heading, in neighbouring rows. It shows the selling price now, arrived at
  * exactly the way selecting the product arrives at it, so the number does not
  * change when the row moves into the table below.
+ *
+ * Единица рядом с числом — не украшение: без неё «1 351,35» читается как
+ * цена за метр, а это цена за тонну. Подпись собирается из того же
+ * `resolveUomCode`, что и подпись единицы строки.
  */
 function catalogueQuote(product: ProductListItem): string {
-  const price = priceFor(product, stockMap.value.get(product.id)?.avgUnitPrice)
+  const unit = orderLineUnit(product.saleUomId)
+  const price = priceFor(product, stockMap.value.get(product.id)?.avgUnitPrice, unit)
   if (price <= 0) return '—'
-  return `${money(price)} ${settings.constants.defaultCurrency}`
+  const uomId = uomIdFromOrderLineUnit(unit)
+  return `${money(price)} ${settings.constants.defaultCurrency}/${resolveUomCode(uomId)}`
+}
+
+/**
+ * Список единиц, в которые эту строку можно перевести — источник `UnitAmountInput`.
+ *
+ * Правило, в какие единицы строка переводится, живёт в `convertibleUnits`
+ * домена (Р2): свой список здесь был бы вторым ответом на один вопрос и
+ * разошёлся бы с сервером на первой правке. `own` — единица, в которой товар
+ * продаётся (как у `mockAddOrderItem`).
+ */
+function convertibleUnitsOf(item: SelectedOrderItem): string[] {
+  const product = products.value.find((p) => p.id === item.productId)
+  if (!product) return [uomIdFromOrderLineUnit(item.unit)]
+  const own = product.saleUomId ?? product.warehouseUomId ?? 'uom-pcs'
+  return convertibleUnits(measureOf(product), own)
+}
+
+/** Подписи к тому же списку единиц — порядок совпадает с `convertibleUnitsOf`. */
+function unitLabelsOf(item: SelectedOrderItem): string[] {
+  return convertibleUnitsOf(item).map((uomId) => resolveUomCode(uomId))
+}
+
+/**
+ * Коммит числа в строке. `UnitAmountInput` отдаёт текст, а не число, — его
+ * разбор и проверку делает строка, потому что только она знает, что значат
+ * «0», «минус один» и пустое поле.
+ */
+function onQuantityInput(item: SelectedOrderItem, value: string) {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return
+  item.quantity = Math.max(0, n)
+}
+
+/**
+ * Смена единицы в строке. Короткий код строки — то, что уходит в `POST items`;
+ * сам пересчёт количества и цены делает вотчер выше.
+ */
+function onUnitInput(item: SelectedOrderItem, uomId: string) {
+  item.unit = orderLineUnit(uomId)
 }
 
 /** The cost this product would come into the order with — one rule for both sides. */
@@ -572,6 +712,7 @@ function onSave() {
     .filter((item) => item.quantity > 0)
     .map((item) => {
       const answer = selectedItemsCosts.value.get(item.productId)
+      const product = products.value.find((p) => p.id === item.productId)
       return {
         productId: item.productId,
         productName: item.productName,
@@ -584,6 +725,14 @@ function onSave() {
         hasShortage: (answer?.shortageQuantity ?? 0) > 0,
         warehouseQty: item.warehouseQty,
         offcutIds: item.offcutIds.length > 0 ? [...item.offcutIds] : undefined,
+        // Снимок меры и единица цены едут вместе со строкой: страница
+        // создания и карточка обязаны нести ту же `measure` и тот же
+        // `priceUomId`, что строка, созданная через `POST items` — иначе
+        // вес и обозначение денег на экране разойдутся с сохранёнными
+        // (Р3, Р1, задача 10d п. 5). Оба значения берутся из того же
+        // товара, что у модалки, второй запрос не нужен.
+        measure: product ? measureOf(product) : null,
+        priceUomId: product?.priceUomId ?? null,
       }
     })
   if (items.length > 0) {
@@ -674,12 +823,12 @@ function onCancel() {
                     </template>
                     <template v-else>
                       <span
-                        v-if="getAvailableInSaleUoM(p)"
-                        v-tooltip="getAvailableInSaleUoM(p)!.label"
+                        v-if="availableStock(p)"
+                        v-tooltip="availableStock(p)!.label"
                         class="stock-value"
-                        :class="{ 'stock-low': getAvailableInSaleUoM(p)!.qty < (p.minStock ?? 0) }"
+                        :class="{ 'stock-low': availableStock(p)!.qty < (p.minStock ?? 0) }"
                       >
-                        {{ Number(getAvailableInSaleUoM(p)!.qty.toFixed(2)).toLocaleString() }}
+                        {{ Number(availableStock(p)!.qty.toFixed(2)).toLocaleString() }}
                       </span>
                       <span v-else class="stock-na">—</span>
                     </template>
@@ -728,7 +877,6 @@ function onCancel() {
               <tr>
                 <th>{{ t('orders.col_product') }}</th>
                 <th class="col-qty-header">{{ t('orders.col_quantity') }}</th>
-                <th class="col-unit-header">{{ t('orders.col_unit') }}</th>
                 <th class="col-price-ro-header">{{ t('orders.col_unit_price') }}</th>
                 <th class="col-total-header">{{ t('orders.col_total_price') }}</th>
                 <th class="col-action-header"></th>
@@ -739,17 +887,18 @@ function onCancel() {
                 <tr class="selected-row" data-test="add-items-selected-row">
                   <td class="col-product-name">{{ item.productName }}</td>
                   <td class="col-qty-cell">
-                    <input
-                      v-model.number="item.quantity"
-                      type="number"
-                      min="0"
-                      step="1"
-                      class="glass-input qty-input"
-                      data-test="add-items-selected-qty"
+                    <UnitAmountInput
+                      :model-value="String(item.quantity)"
+                      :unit="uomIdFromOrderLineUnit(item.unit)"
+                      :units="convertibleUnitsOf(item)"
+                      :unit-labels="unitLabelsOf(item)"
+                      input-class="glass-input qty-input"
+                      input-test="add-items-selected-qty"
+                      trigger-test="add-items-selected-unit-trigger"
+                      option-test="add-items-selected-unit-option"
+                      @update:model-value="(v: string) => onQuantityInput(item, v)"
+                      @update:unit="(u: string) => onUnitInput(item, u)"
                     />
-                  </td>
-                  <td class="col-unit-cell">
-                    <span class="unit-label">{{ unitLabel(item.unit) }}</span>
                   </td>
                   <td class="col-price-ro-cell">
                     <span class="price-display" data-test="add-items-price"

@@ -170,6 +170,64 @@ describe('услуги: мок отдаёт копию, а не ссылку в 
 })
 
 /**
+ * Задача 10d, пункт 0: список товара несёт меру.
+ *
+ * Модалка добавления строки снимает меру из того же ответа, который показывает
+ * пикер. Пока `toListItem` перечислял восемь полей, мера в списке была пустой,
+ * и строка заводилась без пересчёта — молча, потому что `measureForProduct` на
+ * пустых полях честно возвращает `null`. Это ответ того же сервера о том же
+ * товаре, а не второй источник: значения совпадают с карточкой.
+ */
+describe('товары: список несёт меру товара', () => {
+  const PARAMS = {
+    page: 1,
+    pageSize: 500,
+    search: '',
+    categoryIds: [] as string[],
+    sortBy: null,
+    sortDir: 'asc' as const,
+  }
+
+  /** Четыре поля меры одной строкой — сравнение «список против карточки». */
+  function measureKey(p: {
+    priceUomId?: string | null
+    pieceLengthM?: number | null
+    pieceAreaM2?: number | null
+    weightPerWarehouseUnitKg?: number | null
+  }): string {
+    return [
+      p.priceUomId ?? null,
+      p.pieceLengthM ?? null,
+      p.pieceAreaM2 ?? null,
+      p.weightPerWarehouseUnitKg ?? null,
+    ].join('|')
+  }
+
+  it('все четыре поля есть хотя бы у одного товара', async () => {
+    const list = await mockGetProducts(PARAMS)
+    expect(list.items.length).toBeGreaterThan(0)
+    // По одному утверждению на поле: «мера в списке есть» не должно держаться
+    // на одном `priceUomId`, который к весу, длине и площади отношения не имеет.
+    expect(list.items.some((item) => item.priceUomId != null)).toBe(true)
+    expect(list.items.some((item) => item.pieceLengthM != null)).toBe(true)
+    expect(list.items.some((item) => item.pieceAreaM2 != null)).toBe(true)
+    expect(list.items.some((item) => item.weightPerWarehouseUnitKg != null)).toBe(true)
+  })
+
+  it('список и карточка говорят о мере одно и то же', async () => {
+    const list = await mockGetProducts(PARAMS)
+    const mismatched: string[] = []
+    for (const item of list.items) {
+      const card = await mockGetProduct(item.id)
+      if (measureKey(item) !== measureKey(card)) {
+        mismatched.push(`${item.id}: ${measureKey(item)} вместо ${measureKey(card)}`)
+      }
+    }
+    expect(mismatched, mismatched.join('\n')).toEqual([])
+  })
+})
+
+/**
  * Блокер, найденный приёмкой ночи 2026-09-23 и не пойманный ни юнит-, ни e2e-проверками:
  * копия в моке делается `structuredClone`, а карточка товара строит `delta.fieldValues`
  * прямо из `product.value` — глубоко реактивного `ref`, — так что в мок приезжают

@@ -133,9 +133,9 @@
   ([`CategoryCardPage.vue:189-197`](../../../frontend_vue/src/views/admin/products/CategoryCardPage.vue)).
 - **Значения при этом не трогаются ничем.** Мок товара кладёт присланный массив как есть:
   `existing.fieldValues`
-  ([`mocks/products.ts:14273`](../../../frontend_vue/src/services/mocks/products.ts)); сборка
+  ([`mocks/products.ts:14283`](../../../frontend_vue/src/services/mocks/products.ts)); сборка
   набора из категории — только при создании товара без явных значений
-  ([`mocks/products.ts:14073-14104`](../../../frontend_vue/src/services/mocks/products.ts)).
+  ([`mocks/products.ts:14083-14114`](../../../frontend_vue/src/services/mocks/products.ts)).
 - **Валидации нет никакой.** Клиент нормализует один случай — `fieldValuesChanged`
   ([`useProductCard.ts:243-249`](../../../frontend_vue/src/composables/useProductCard.ts)) с
   `Number.isNaN` ([`useProductCard.ts:247`](../../../frontend_vue/src/composables/useProductCard.ts));

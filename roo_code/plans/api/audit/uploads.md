@@ -134,8 +134,8 @@
   **Привязка к сущности — отдельная фаза и она уже clean-slate:** страница держит `fileId` в
   локальном состоянии и отправляет массив по Save. Два накопителя названы прямо:
   `fileIdsToAttach` (`useWarehouseBatch.ts:174`, наполняется `:186`) и
-  `useWarehouseOffcutCard.ts:149`; у заказа — `pendingFileAdds` (`useOrderCard.ts:184`, наполняется `:1617`).
-  Страница создания копит и того меньше: `useOrderCreate.ts:324-342` кладёт файл прямо в
+  `useWarehouseOffcutCard.ts:149`; у заказа — `pendingFileAdds` (`useOrderCard.ts:185`, наполняется `:1617`).
+  Страница создания копит и того меньше: `useOrderCreate.ts:347-365` кладёт файл прямо в
   `localOrder.files`, ничего не отправляя. Исключения из clean-slate два, оба quick-action:
   карта склада — `PUT /api/settings/warehouse-map` сразу после подтверждения замены
   (`useWarehouseMap.ts:51-58`, подтверждение — `WarehouseMapPage.vue:34-43`), и логотип компании,
@@ -189,7 +189,7 @@
   10. «Endpoints, принимающие `fileIds`: `PATCH /api/suppliers/:id`, `POST /api/bcc/send`,
       `POST /api/bcc/log`» (`:189-191`) — список **устарел по составу**: `fileIds` копят ещё
       склад (`useWarehouseBatch.ts:174`, `useWarehouseOffcutCard.ts:149`), заказы
-      (`useOrderCard.ts:184`, наполняется `:1617`), финансы (`OutgoingPaymentCardPage.vue:104-115`) и товары
+      (`useOrderCard.ts:185`, наполняется `:1617`), финансы (`OutgoingPaymentCardPage.vue:104-115`) и товары
       (`ProductCardPage.vue:333-336`). Это чужие домены — здесь только фиксируем, что перечень
       неполон.
   **Чего нет ни в контракте, ни в коде** (и потому уходит владельцу, а не в контракт):
@@ -328,10 +328,10 @@
 1. **Загрузка и привязка — две независимые фазы, и вторая может не наступить никогда.** Файл
    уходит на сервер по drop (`DropZone.vue:33-38`), а `fileId` копится в локальном массиве и
    уходит только по Save (`useWarehouseBatch.ts:170,182`, `useWarehouseOffcutCard.ts:149`,
-   `useOrderCard.ts:184`, наполняется `:1659`). Пользователь, закрывший вкладку до Save, оставляет на сервере файл,
+   `useOrderCard.ts:185`, наполняется `:1674`). Пользователь, закрывший вкладку до Save, оставляет на сервере файл,
    на который никто не сошлётся: `is_draft=False` (`core/uploads/action.py:136`) и `expires_at` пуст, значит
    для системы он неотличим от привязанного.
-2. **Отмена страницы не отменяет загрузку.** `useOrderCreate.ts:324-342` кладёт файл в
+2. **Отмена страницы не отменяет загрузку.** `useOrderCreate.ts:347-365` кладёт файл в
    `localOrder.files`, ничего не отправляя; сам файл при этом уже на сервере. Cancel формы
    откатывает только состояние (общее правило clean-slate, `03-api-contract.md:274-281`) —
    серверный файл остаётся.

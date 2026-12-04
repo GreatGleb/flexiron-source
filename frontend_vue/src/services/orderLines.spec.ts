@@ -4,6 +4,7 @@ import {
   batchQuantityInLineUnit,
   buildOrderItem,
   buildOrderService,
+  catalogPriceInLineUnit,
   lineQuantityInBatchUnit,
   lineWeightIn,
   marginFor,
@@ -419,6 +420,80 @@ describe('граница строка ↔ партия для голого ко�
     // ровно как у `toWarehouseQuantity` в домене.
     expect(batchQuantityInLineUnit(5, { unit: 'm', measure: tonnesAndKilos })).toBe(5)
     expect(lineQuantityInBatchUnit(5, { unit: 'm', measure: tonnesAndKilos })).toBe(5)
+  })
+})
+
+/**
+ * Каталожная цена → цена за единицу СТРОКИ (Р1).
+ *
+ * Одна функция на проект: модалка добавления и сид заказов зовут её, а не
+ * повторяют `priceIn` у себя. Мутационный критерий задачи 10d: убери из её
+ * тела `priceIn` (верни `catalogPrice` как есть) — этот блок краснеет
+ * минимум на арматуре: 1351,35 €/т при 0,888 кг/м это 1,20 €/м, а не 1351,35
+ * и не 14,40.
+ */
+describe('catalogPriceInLineUnit — цена строки из каталожной', () => {
+  /** Единственное статическое правило справочника, которое здесь нужно. */
+  const CONVERSIONS: UomConversion[] = [
+    { id: 'conv-ton-kg', fromUomId: 'uom-t', toUomId: 'uom-kg', type: 'static', factor: 1000 },
+  ]
+
+  /**
+   * Мера арматуры `prod-107` из сида: 0,888 кг/м, хлыст 12 м. Те же числа,
+   * что снимает `measureForProduct` на сервере; подпись — не второй снимок,
+   * а одно и то же правило `productMeasure`.
+   */
+  const rebar = productMeasure(
+    {
+      warehouseUomId: 'uom-m',
+      saleUomId: 'uom-m',
+      warehouseToSaleFactor: null,
+      weightPerWarehouseUnitKg: 0.888,
+      pieceLengthM: 12,
+      pieceAreaM2: null,
+    },
+    CONVERSIONS,
+  )
+
+  it('арматура: 1351,35 €/т при 0,888 кг/м — это 1,20 €/м, а не 14,40', () => {
+    // 1,20 — это цена МЕТРА: цена за тонну × вес МЕТРА (0,888 кг).
+    // Точность 4, а не 6: 1351,35 × 0,000888 = 1,1999988 — это 1,20 при
+    // показе, но не 1,200000 в двоичной арифметике, и шесть знаков требовали
+    // бы от произведения точности, которой у него нет.
+    expect(catalogPriceInLineUnit(1351.35, 'uom-t', 'uom-m', rebar)).toBeCloseTo(1.2, 4)
+    // 14,40 — цена ХЛЫСТА (1,20 × 12); ошибка ловится этим же тестом и
+    // означает, что в формуле вес хлыста вместо веса метра.
+    expect(catalogPriceInLineUnit(1351.35, 'uom-t', 'uom-m', rebar)).not.toBeCloseTo(14.4, 2)
+    // И это НЕ «просто каталожное число»: 1351,35 при 1,20 — та самая ошибка,
+    // которую лечит `priceIn`.
+    expect(catalogPriceInLineUnit(1351.35, 'uom-t', 'uom-m', rebar)).not.toBe(1351.35)
+  })
+
+  it('цена уже в единице строки — каталожное число возвращается как есть', () => {
+    expect(catalogPriceInLineUnit(42, 'uom-m', 'uom-m', rebar)).toBe(42)
+    // `priceUomId === null` значит «как единица строки» — тоже без перевода.
+    expect(catalogPriceInLineUnit(42, null, 'uom-m', rebar)).toBe(42)
+  })
+
+  it('без пути перевода — каталожная цена остаётся, а не обнуляется', () => {
+    // Мера штучная: пути штук → метры нет. `priceIn` вернёт null, и вернуть
+    // вместо него ноль значило бы сказать, что товар бесплатен.
+    const pieces = productMeasure(
+      {
+        warehouseUomId: 'uom-pcs',
+        saleUomId: 'uom-pcs',
+        warehouseToSaleFactor: null,
+        weightPerWarehouseUnitKg: null,
+        pieceLengthM: null,
+        pieceAreaM2: null,
+      },
+      CONVERSIONS,
+    )
+    expect(catalogPriceInLineUnit(42, 'uom-m', 'uom-pcs', pieces)).toBe(42)
+  })
+
+  it('без меры вообще — тоже каталожная цена как есть', () => {
+    expect(catalogPriceInLineUnit(7, 'uom-t', 'uom-m', null)).toBe(7)
   })
 })
 

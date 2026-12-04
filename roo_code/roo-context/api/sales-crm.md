@@ -23,14 +23,14 @@
 «есть, но без роутов», как у `warehouse` или `suppliers`, а нет каталога (`ls backend/app/modules/`
 → `auth bcc billing finance notifications products services settings suppliers warehouse`), нет
 модели и нет таблицы. Значит форма ответа и правила счёта сняты с мока
-(`mocks/orders.ts:1695-1713`), а не назначены здесь.
+(`mocks/orders.ts:1696-1714`), а не назначены здесь.
 
 **Своего слоя у домена тоже нет** — единственный случай среди семнадцати: ни своего сервиса, ни
 своего мока, ни своих типов. Ближе всех к нему `auth` — у него тоже нет ни `authService.ts`, ни
 `mocks/auth.ts`, но свои типы есть (`frontend_vue/src/types/auth.ts`), и модуль бэкенда тоже.
 Клиент живёт в [`services/ordersService.ts:53-55`](../../../frontend_vue/src/services/ordersService.ts),
 тип — в `types/order.ts:49-58`, «сервер» — в
-[`services/mocks/orders.ts:1695-1713`](../../../frontend_vue/src/services/mocks/orders.ts). Файлов
+[`services/mocks/orders.ts:1696-1714`](../../../frontend_vue/src/services/mocks/orders.ts). Файлов
 `salesCrmService.ts`, `mocks/salesCrm.ts`, `types/salesCrm.ts` не существует. Поэтому все ссылки
 `Реализация:` ниже указывают в файлы заказов, и это не ошибка оформления.
 
@@ -50,7 +50,7 @@
 отдельным эндпоинтом потому, что счёт по странице списка — не счёт (см. правило домена 1).
 
 Реализация: `services/ordersService.ts:53-55` → `getSalesCrmStats` · мок
-`services/mocks/orders.ts:1695` → `mockGetSalesCrmStats`, ветка `services/mocks/index.ts:541`
+`services/mocks/orders.ts:1696` → `mockGetSalesCrmStats`, ветка `services/mocks/index.ts:541`
 
 Бэкенд: **модуля нет** — ни каталога `backend/app/modules/sales*`, ни модели, ни роута; ближайшее
 попадание слова во всём `backend/app` не про этот домен
@@ -85,7 +85,7 @@ GET /api/sales-crm/stats
 («из токена, и только из него») плюс строка владельца 4 ниже.
 
 **Периода в запросе нет.** «Этот месяц» вычисляется на стороне сервера из его собственных часов
-(`mocks/orders.ts:1696-1698`), поэтому другое окно спросить нечем — строка владельца 1.
+(`mocks/orders.ts:1697-1699`), поэтому другое окно спросить нечем — строка владельца 1.
 
 Ответ — `ApiResponse<SalesCrmStats>` (конверт — §1 соглашений, снимает `unwrap`,
 `services/api.ts:127-141`):
@@ -101,17 +101,17 @@ interface SalesCrmStats {
 
 Все четыре поля **обязательны**, все `number`, порядок в объекте значения не имеет. Полей рядом с
 ними нет: ни `currency`, ни `asOf`/`generatedAt`, ни границ периода, ни разбивки по валютам и
-статусам. Мок отдаёт объектный литерал ровно из этих четырёх ключей (`mocks/orders.ts:1707-1712`).
+статусам. Мок отдаёт объектный литерал ровно из этих четырёх ключей (`mocks/orders.ts:1708-1713`).
 
 **Правило счёта каждого числа — часть контракта, а не деталь реализации.** Сервер обязан считать
 по правилу, а не по перечню статусов (правило домена 2):
 
 | поле | правило | где сегодня записано |
 |---|---|---|
-| `activeOrders` | заказ **не** `delivered` и **не** терминален; терминальны `completed`, `returned` и любая отмена | предикат `isActive` — [`domain/orderStatus.ts:103-105`](../../../frontend_vue/src/domain/orderStatus.ts), `isTerminal` — `:92-94`; счёт — `mocks/orders.ts:1708` |
-| `pendingOrders` | заказ ждёт чьего-то действия | **перечислением двух статусов**: `o.status === 'new' \|\| o.status === 'confirmed'` (`mocks/orders.ts:1709`) — единственное из четырёх, посчитанное списком: БАГ-03, строка владельца 3 |
-| `salesMtd` | сумма `totalAmount` (нетто, до НДС) заказов, у которых `countsAsSale(status)` и `createdAt >= начало месяца`; НДС выручкой не является | предикат `countsAsSale` — `domain/orderStatus.ts:121-123`; счёт — `mocks/orders.ts:1703-1705` |
-| `newClientsThisMonth` | клиенты, чей `createdAt >= начало месяца`, **без** оглядки на `status` клиента | `mocks/orders.ts:1711`; статус клиента — `types/client.ts:31` |
+| `activeOrders` | заказ **не** `delivered` и **не** терминален; терминальны `completed`, `returned` и любая отмена | предикат `isActive` — [`domain/orderStatus.ts:103-105`](../../../frontend_vue/src/domain/orderStatus.ts), `isTerminal` — `:92-94`; счёт — `mocks/orders.ts:1709` |
+| `pendingOrders` | заказ ждёт чьего-то действия | **перечислением двух статусов**: `o.status === 'new' \|\| o.status === 'confirmed'` (`mocks/orders.ts:1710`) — единственное из четырёх, посчитанное списком: БАГ-03, строка владельца 3 |
+| `salesMtd` | сумма `totalAmount` (нетто, до НДС) заказов, у которых `countsAsSale(status)` и `createdAt >= начало месяца`; НДС выручкой не является | предикат `countsAsSale` — `domain/orderStatus.ts:121-123`; счёт — `mocks/orders.ts:1704-1706` |
+| `newClientsThisMonth` | клиенты, чей `createdAt >= начало месяца`, **без** оглядки на `status` клиента | `mocks/orders.ts:1712`; статус клиента — `types/client.ts:31` |
 
 Три уточнения, каждое из которых меняет число:
 
@@ -119,7 +119,7 @@ interface SalesCrmStats {
 - **`salesMtd` считает заказанное, включая возвращённое**, тогда как то же слово «выручка» в том же
   файле мока считается иначе — БАГ-01, строка владельца 7. Контракт фиксирует наблюдаемое
   поведение и **не** выбирает между тремя определениями: это решение владельца;
-- **граница месяца режется местной полуночью процесса** (`mocks/orders.ts:1696-1698`), а даты
+- **граница месяца режется местной полуночью процесса** (`mocks/orders.ts:1697-1699`), а даты
   заказа и клиента приходят разной точности — правило домена 7, БАГ-04, строка владельца 3.
 
 Ошибки: **каталог домена пуст.** Путь чтения не бросает ничего
@@ -145,7 +145,7 @@ interface SalesCrmStats {
    Таблица перевода кодов в фразы в проекте есть и рядом используется
    (`ERROR_KEYS` — [`services/orderLineEdits.ts:624`](../../../frontend_vue/src/services/orderLineEdits.ts),
    читает её `lineEditErrorKey` — `:415-421`; вызов на чтении карточки заказа —
-   [`composables/useOrderCard.ts:421`](../../../frontend_vue/src/composables/useOrderCard.ts) с
+   [`composables/useOrderCard.ts:422`](../../../frontend_vue/src/composables/useOrderCard.ts) с
    причиной рядом: «A key, not the exception's own words», `:409-411`) — этот домен её не зовёт:
    БАГ-07.
 2. **В это поле попадёт и чужой код.** Дашборд читает три домена одним `Promise.all`
@@ -153,7 +153,7 @@ interface SalesCrmStats {
    любого из трёх обнуляет страницу целиком (`SalesCrmPage.vue:106`, ветка `v-else-if="error"`
    вместо всего содержимого). Список заказов умеет отказать четырьмя кодами
    (`UNKNOWN_SORT_KEY`, `UNKNOWN_SORT_DIRECTION`, `INVALID_DATE_FILTER`, `INVALID_PAGE` —
-   `mocks/orders.ts:1562`, `:1562`, `:1568`, `:1580`), и в поле ошибки сводки читатель увидит
+   `mocks/orders.ts:1563`, `:1563`, `:1569`, `:1581`), и в поле ошибки сводки читатель увидит
    именно их. Каталог этих кодов принадлежит домену `orders`, а не этому.
 
 ---
@@ -173,11 +173,11 @@ interface SalesCrmStats {
   (`constants.defaultCurrency`, [`types/settings.ts:15-18`](../../../frontend_vue/src/types/settings.ts),
   справочник [`services/mocks/settings.ts:72-89`](../../../frontend_vue/src/services/mocks/settings.ts)),
   и заказ её у настроек уже спрашивает
-  ([`composables/useOrderCreate.ts:44`](../../../frontend_vue/src/composables/useOrderCreate.ts),
-  применение `mocks/orders.ts:1756`). Общее правило — §14 соглашений («справочник принадлежит
+  ([`composables/useOrderCreate.ts:45`](../../../frontend_vue/src/composables/useOrderCreate.ts),
+  применение `mocks/orders.ts:1757`). Общее правило — §14 соглашений («справочник принадлежит
   серверу, во фронте его копии быть не должно»); здесь это БАГ-02;
 - **окно периода** — «этот месяц» жёстко: `setDate(1)` плюс `setHours(0,0,0,0)` от текущей даты
-  сервера (`mocks/orders.ts:1696-1698`);
+  сервера (`mocks/orders.ts:1697-1699`);
 - **глубина двух виджетов** — `pageSize: 5` дважды константой в потребителе
   (`useSalesCrmDashboard.ts:42`, `:50`) против 25 у обоих списков (§13 соглашений). Справочника под
   неё нет;
@@ -193,8 +193,8 @@ interface SalesCrmStats {
 (`grep -cin "sales\|crm" frontend_vue/src/services/mocks/notifications.ts` → `0`).
 
 Обратная сторона важнее: **домен показывает результат чужих событий, не подписываясь ни на одно.**
-Три события заказов — смена статуса, готовность склада, поступление оплаты (`mocks/orders.ts:1963`,
-`:3929`, `:4001`) — двигают ровно те статусы, из которых считаются `activeOrders`, `pendingOrders`
+Три события заказов — смена статуса, готовность склада, поступление оплаты (`mocks/orders.ts:1964`,
+`:3930`, `:4002`) — двигают ровно те статусы, из которых считаются `activeOrders`, `pendingOrders`
 и `salesMtd`, а дашборд узнаёт об этом только при следующем `onMounted`
 (`useSalesCrmDashboard.ts:70`). Обновления после чужой записи у домена нет: кеша нет, состояние
 создаётся заново на каждый вызов композабла (`useSalesCrmDashboard.ts:8-16`). Пробела здесь нет —
@@ -204,11 +204,11 @@ interface SalesCrmStats {
 `sed -n '1577,1595p' … | grep -c "appendHistory\|auditLog"` → `0`; замкнутый перечень девяти
 сущностей ленты (§9 соглашений, [`types/audit.ts:16-26`](../../../frontend_vue/src/types/audit.ts))
 сводки не содержит — все девять чужие. Путей записи в файле-хозяине **два**, и сводку не
-задевает ни один: помощник `appendHistory` (`mocks/orders.ts:2000-2019`) с двумя вызывающими
+задевает ни один: помощник `appendHistory` (`mocks/orders.ts:2001-2020`) с двумя вызывающими
 (`grep -n "appendHistory(" frontend_vue/src/services/mocks/orders.ts` → `1827`, `1874`
-определение, `1905`) и прямой `auditLog.push` в сиде (`mocks/orders.ts:637`), который пишет мимо
+определение, `1905`) и прямой `auditLog.push` в сиде (`mocks/orders.ts:638`), который пишет мимо
 помощника. Сид — тоже путь записи, а не оформление: комментарий над ним
-(`mocks/orders.ts:621-623`) прямо обязывает его к правилам эндпоинтов («the demo store is held to
+(`mocks/orders.ts:622-624`) прямо обязывает его к правилам эндпоинтов («the demo store is held to
 the rules the API is held to»).
 
 Нужно ли писать след о самом просмотре месячного оборота — **нигде**: строка владельца 2.
@@ -230,7 +230,7 @@ the rules the API is held to»).
   (`services/mocks/settings.ts:660`), которого в перечислении нет. Прямое следствие для сводки:
   **новый статус попадает в `activeOrders` автоматически** (он «не терминальный»), **в `salesMtd`
   тоже** (он «не new, не отмена, не returned»), **а в `pendingOrders` — никогда**, потому что там
-  список (`mocks/orders.ts:1709`);
+  список (`mocks/orders.ts:1710`);
 - **ставка НДС.** `salesMtd` объявлен нетто («VAT is not revenue», `types/order.ts:54-55`) и берёт
   `totalAmount`, то есть сумму до налога; ставка лежит на самом заказе (`vatPercent`,
   `types/order.ts:520`) и после создания за настройками не следует;
@@ -238,9 +238,9 @@ the rules the API is held to»).
   (`grep -ci "timezone" frontend_vue/src/types/settings.ts` → `0`; на бэкенде единственное
   попадание — свойство типа колонки `DateTime(timezone=True)`,
   `backend/app/modules/settings/shared/models.py:56`), а граница месяца режется местной полуночью
-  процесса (`mocks/orders.ts:1696-1698`) — БАГ-04;
+  процесса (`mocks/orders.ts:1697-1699`) — БАГ-04;
 - **статус клиента.** `newClientsThisMonth` считает всех, чей `createdAt` в этом месяце
-  (`mocks/orders.ts:1711`), не глядя на `status: 'active' | 'inactive'`
+  (`mocks/orders.ts:1712`), не глядя на `status: 'active' | 'inactive'`
   ([`types/client.ts:31`](../../../frontend_vue/src/types/client.ts)). Комментарий типа говорит
   «registered», то есть считать всех — намерение, а не промах (`types/order.ts:56`), но записано
   это только комментарием.
@@ -255,8 +255,8 @@ the rules the API is held to»).
   `SalesCrmPage.vue` → `0` у обоих, вызов идёт без `¬options` (`services/ordersService.ts:54` против
   `services/api.ts:157-159`);
 =======>
-- **сводка читает два хранилища сразу** — заказы напрямую (`mocks/orders.ts:1708`, `:1706`,
-  `:1585`) и клиентов через `mockGetClients()` (`:1593`, определение
+- **сводка читает два хранилища сразу** — заказы напрямую (`mocks/orders.ts:1709`, `:1707`,
+  `:1586`) и клиентов через `mockGetClients()` (`:1594`, определение
   [`services/mocks/clients.ts:1046-1048`](../../../frontend_vue/src/services/mocks/clients.ts)),
   оба плоские на процесс. **Фильтр арендатора обязан стоять на обеих выборках**, и пропущенный на
   любой из них течёт именно в это число — то есть туда, где заметен меньше всего;
@@ -290,7 +290,7 @@ the rules the API is held to»).
 три права заказов существуют ровно про видимость денег (`seeCost`, `manualCost`, `correction` —
 `services/mocks/settings.ts:66-70`, потребитель
 [`composables/useOrderPermissions.ts:28-30`](../../../frontend_vue/src/composables/useOrderPermissions.ts)),
-и `seeCost` применяется только к истории заказа (`mocks/orders.ts:1508-1511`, применение
+и `seeCost` применяется только к истории заказа (`mocks/orders.ts:1509-1512`, применение
 `:1384-1386`). Себестоимость и выручка — разные вещи, и права на вторую нет нигде: строка
 владельца 5.
 
@@ -311,13 +311,13 @@ the rules the API is held to»).
 **весь ответ целиком производный, своих таблиц у него нет** (модуля в `backend/app/modules/` нет,
 миграции нет). Все четыре считаются при каждом чтении, ни одно не хранится:
 
-- `activeOrders` — `STORE.filter((o) => isActive(o.status)).length` (`mocks/orders.ts:1708`);
-- `pendingOrders` — `o.status === 'new' || o.status === 'confirmed'` (`mocks/orders.ts:1709`);
+- `activeOrders` — `STORE.filter((o) => isActive(o.status)).length` (`mocks/orders.ts:1709`);
+- `pendingOrders` — `o.status === 'new' || o.status === 'confirmed'` (`mocks/orders.ts:1710`);
 - `salesMtd` — `filter(countsAsSale && createdAt >= monthStart).reduce(round2(sum + totalAmount))`
-  (`mocks/orders.ts:1703-1705`); нетто по построению, потому что `totalAmount` сам производный —
-  его пишет `recalcOrder` (`mocks/orders.ts:200`, сама запись — `:237`);
+  (`mocks/orders.ts:1704-1706`); нетто по построению, потому что `totalAmount` сам производный —
+  его пишет `recalcOrder` (`mocks/orders.ts:201`, сама запись — `:238`);
 - `newClientsThisMonth` — счёт по **чужому** домену:
-  `mockGetClients().filter(createdAt >= monthStart).length` (`mocks/orders.ts:1711`), причём
+  `mockGetClients().filter(createdAt >= monthStart).length` (`mocks/orders.ts:1712`), причём
   `mockGetClients()` копирует всё хранилище клиентов целиком (`structuredClone(STORE)`,
   `services/mocks/clients.ts:1046-1048`) — вместе с журналом и историей контактов, — чтобы
   получить одно число. На сервере это `count(*)` с фильтром арендатора, а не выборка сущностей.
@@ -353,11 +353,11 @@ the rules the API is held to»).
    (`:117-119`). **Сервер обязан хранить правило, а не перечень:** пятнадцать статусов (`:15-31`)
    будут расти. Третье число, `pendingOrders`, этому правилу не следует — БАГ-03.
 3. **`salesMtd` привязан к дате создания заказа, а не к дате продажи.** Фильтр —
-   `new Date(o.createdAt) >= monthStart` (`mocks/orders.ts:1704`), где `createdAt` ставится при
-   создании и не двигается никогда (`:1668`). Заказ, созданный 30-го и оплаченный 2-го, попадает в
+   `new Date(o.createdAt) >= monthStart` (`mocks/orders.ts:1705`), где `createdAt` ставится при
+   создании и не двигается никогда (`:1669`). Заказ, созданный 30-го и оплаченный 2-го, попадает в
    оборот прошлого месяца; заказ, созданный в этом месяце и оплаченный через полгода, — в оборот
    этого. Даты отгрузки, счёта и платежа фильтр не касается ни одной, хотя все три у заказа есть
-   (`shippedAt`, `issuedAt`, `paidAt` — `mocks/orders.ts:1042`, `:851`, `:927`).
+   (`shippedAt`, `issuedAt`, `paidAt` — `mocks/orders.ts:1043`, `:852`, `:928`).
 4. **Единственная «сортировка» домена — не его: две панели просят у сервера пять новейших, а не
    выбирают пять из полученного.** `sortBy: 'createdAt'`, `sortDir: 'desc'`, `pageSize: 5` уходят в
    оба запроса (`useSalesCrmDashboard.ts:39-51`). Общее правило — §13 соглашений.
@@ -379,9 +379,9 @@ the rules the API is held to»).
    часов — свойство мока; серверу его делать не нужно** (§18 соглашений).
 7. **Дата у клиента и дата у заказа — разной точности, и сводка сравнивает их с одним порогом.**
    Клиент несёт день без времени (`YYYY-MM-DD`: создание `services/mocks/clients.ts:1085`, сдвиг
-   `demoClock.ts:55-61`), заказ — полный ISO-инстант (`mocks/orders.ts:604`, `:1668`). `demoClock`
+   `demoClock.ts:55-61`), заказ — полный ISO-инстант (`mocks/orders.ts:605`, `:1668`). `demoClock`
    разбирает день **как местный**, дописывая `'T00:00:00'` (`:56`), а сводка разбирает ту же строку
-   голым `new Date(...)` (`mocks/orders.ts:1711`), то есть как UTC. **Для схемы бэкенда это два
+   голым `new Date(...)` (`mocks/orders.ts:1712`), то есть как UTC. **Для схемы бэкенда это два
    разных типа колонки — `date` против `timestamptz`, и контракт обязан их различать.** БАГ-04.
 8. **Ответ не несёт ни валюты, ни периода, ни отметки среза — только четыре числа**, поэтому всё,
    что о них известно, живёт в комментариях типа (`types/order.ts:50-57`). Для сервера это значит:
@@ -446,7 +446,7 @@ the rules the API is held to»).
    число, и интерфейс показывает их списком (П24) — приём в проекте уже есть, итоги по клиенту
    устроены так же (`types/client.ts:90-96`). Форма из-за этого меняется: сегодня
    `SalesCrmStats` — четыре голых числа без поля валюты (`types/order.ts:49-58`), а мок складывает
-   `totalAmount` без группировки (`mocks/orders.ts:1705`). Окно: текущий месяц с 1-го числа по сейчас, считает
+   `totalAmount` без группировки (`mocks/orders.ts:1706`). Окно: текущий месяц с 1-го числа по сейчас, считает
    сервер (П27). Глубина виджетов принадлежит коду (П20).
 2. Нужно ли оставлять след в аудит-логе о просмотре месячного оборота, который сейчас виден любой
    роли, открывшей страницу. **осталось**
@@ -472,8 +472,8 @@ the rules the API is held to»).
    так считает мок. **Решено 2026-09-11 (П69): выручка — отгруженное минус возвращённое**, по
    факту движения товара; заказанное и выставленное в счетах выручкой не считаются. Описание
    контракта меняется вслед за решением: `salesMtd` перестаёт брать `o.totalAmount` целиком
-   (`mocks/orders.ts:1703-1705`) и считается тем же нетто, что и средняя цена продажи товара
-   (`:1318`) — предикат `countsAsSale` у обоих уже общий. Три экрана обязаны сходиться.
+   (`mocks/orders.ts:1704-1706`) и считается тем же нетто, что и средняя цена продажи товара
+   (`:1319`) — предикат `countsAsSale` у обоих уже общий. Три экрана обязаны сходиться.
 8. Как сервер обязан отвечать на статус, которого фронт не знает — **снято 2026-09-10 (следует из
    П19 и П63)**: сервер отдаёт статус как есть, с его id и подписью из настроек арендатора.
    Замкнутого перечня у клиента быть не может, потому что статусы заводятся в настройках; пилюля,

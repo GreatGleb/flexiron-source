@@ -395,10 +395,10 @@ src/services/contractRefs.spec.ts`.
 
 ```
 $ diff refs_before.txt refs_after.txt   → различий нет
-  roo_code/roo-context/api/orders.md:276 → composables/useOrderCard.ts:583-583 — нет токена…
-  roo_code/roo-context/api/orders.md:309 → composables/useOrderCard.ts:670-670 — нет токена…
-  roo_code/plans/api/audit/orders.md:48  → …/useOrderCard.ts:226-228 — нет токена…
-  roo_code/plans/api/audit/orders.md:357 → …/useOrderCard.ts:1585-1585 — нет токена…
+  roo_code/roo-context/api/orders.md:276 → composables/useOrderCard.ts:584-584 — нет токена…
+  roo_code/roo-context/api/orders.md:309 → composables/useOrderCard.ts:671-671 — нет токена…
+  roo_code/plans/api/audit/orders.md:48  → …/useOrderCard.ts:227-229 — нет токена…
+  roo_code/plans/api/audit/orders.md:357 → …/useOrderCard.ts:1600-1600 — нет токена…
 ```
 
 Все четыре были битыми уже в `HEAD`: ни одна рабочая ссылка не сломана, ни одна битая не
@@ -415,9 +415,9 @@ $ diff refs_before.txt refs_after.txt   → различий нет
 уехавшую ДОСЛОВНО. Проверено диффом двух прогонов резолвера (через `git stash` и обратно):
 
 ```
-< roo_code/roo-context/api/orders.md:1021 → mocks/orders.ts:4572 … «mockGetInvoices»
-> roo_code/roo-context/api/orders.md:1025 → mocks/orders.ts:4572 … «mockGetInvoices»
-> roo_code/roo-context/api/orders.md:1098 → mocks/orders.ts:4566 … «mockDeleteOrderPayment»
+< roo_code/roo-context/api/orders.md:1021 → mocks/orders.ts:4573 … «mockGetInvoices»
+> roo_code/roo-context/api/orders.md:1025 → mocks/orders.ts:4573 … «mockGetInvoices»
+> roo_code/roo-context/api/orders.md:1098 → mocks/orders.ts:4567 … «mockDeleteOrderPayment»
 ```
 
 Ни одна из новых битых ссылок не указывает на строку, чей ТЕКСТ изменён этой задачей: изменены

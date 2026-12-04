@@ -113,11 +113,11 @@ roo_code/roo-context/api/services.md: ссылок 219, битых 22, глаз�
   roo_code/roo-context/api/services.md:301 → mocks/services.ts:155-163 — нет токена в диапазоне: в 155-163 нет ни одного из: «If-Match», «version»
   roo_code/roo-context/api/services.md:320 → mocks/index.ts:559-559 — нет токена в диапазоне: в 558-558 нет ни одного из: «/^\/api\/services\/([^/]+)$/»
   roo_code/roo-context/api/services.md:327 → mocks/services.ts:170-170 — нет токена в диапазоне: в 170-170 нет ни одного из: «mockDeleteService», «false», «throw»
-  roo_code/roo-context/api/services.md:338 → frontend_vue/src/services/mocks/orders.ts:2806-2813 — нет токена в диапазоне: в 2418-2425 нет ни одного из: «serviceId»
+  roo_code/roo-context/api/services.md:338 → frontend_vue/src/services/mocks/orders.ts:2807-2814 — нет токена в диапазоне: в 2418-2425 нет ни одного из: «serviceId»
   roo_code/roo-context/api/services.md:377 → mocks/services.ts:90-90 — нет токена в диапазоне: в 90-90 нет ни одного из: «SERVICE_CURRENCY_NOT_FOUND», «currencyId», «settings»
   roo_code/roo-context/api/services.md:378 → mocks/services.ts:93-93 — нет токена в диапазоне: в 93-93 нет ни одного из: «SERVICE_UOM_NOT_FOUND», «uomId», «settings»
   roo_code/roo-context/api/services.md:409 → mocks/services.ts:80-87 — нет токена в диапазоне: в 80-87 нет ни одного из: «'EUR/kg'»
-  roo_code/roo-context/api/services.md:476 → mocks/orders.ts:2028-2029 — нет токена в диапазоне: в 1905-1906 нет ни одного из: «sensitive», «seeCost»
+  roo_code/roo-context/api/services.md:476 → mocks/orders.ts:2029-2030 — нет токена в диапазоне: в 1905-1906 нет ни одного из: «sensitive», «seeCost»
   roo_code/roo-context/api/services.md:484 → mocks/services.ts:8-8 — нет токена в диапазоне: в 8-8 нет ни одного из: «tenant_id»
   roo_code/roo-context/api/services.md:491 → backend/app/modules/services/shared/models.py:15-20 — нет токена в диапазоне: в 15-20 нет ни одного из: «nullable=False», «index=True»
   roo_code/roo-context/api/services.md:559 → mocks/services.ts:127-128 — нет токена в диапазоне: в 127-128 нет ни одного из: «updatedAt»
@@ -174,11 +174,11 @@ roo_code/roo-context/api/services.md: ссылок 219, битых 22, глаз�
   roo_code/roo-context/api/services.md:301 → mocks/services.ts:155-163 — нет токена в диапазоне: в 155-163 нет ни одного из: «If-Match», «version»
   roo_code/roo-context/api/services.md:320 → mocks/index.ts:559-559 — нет токена в диапазоне: в 558-558 нет ни одного из: «/^\/api\/services\/([^/]+)$/»
   roo_code/roo-context/api/services.md:327 → mocks/services.ts:170-170 — нет токена в диапазоне: в 170-170 нет ни одного из: «mockDeleteService», «false», «throw»
-  roo_code/roo-context/api/services.md:338 → frontend_vue/src/services/mocks/orders.ts:2806-2813 — нет токена в диапазоне: в 2418-2425 нет ни одного из: «serviceId»
+  roo_code/roo-context/api/services.md:338 → frontend_vue/src/services/mocks/orders.ts:2807-2814 — нет токена в диапазоне: в 2418-2425 нет ни одного из: «serviceId»
   roo_code/roo-context/api/services.md:377 → mocks/services.ts:90-90 — нет токена в диапазоне: в 90-90 нет ни одного из: «SERVICE_CURRENCY_NOT_FOUND», «currencyId», «settings»
   roo_code/roo-context/api/services.md:378 → mocks/services.ts:93-93 — нет токена в диапазоне: в 93-93 нет ни одного из: «SERVICE_UOM_NOT_FOUND», «uomId», «settings»
   roo_code/roo-context/api/services.md:409 → mocks/services.ts:80-87 — нет токена в диапазоне: в 80-87 нет ни одного из: «'EUR/kg'»
-  roo_code/roo-context/api/services.md:476 → mocks/orders.ts:2028-2029 — нет токена в диапазоне: в 1905-1906 нет ни одного из: «sensitive», «seeCost»
+  roo_code/roo-context/api/services.md:476 → mocks/orders.ts:2029-2030 — нет токена в диапазоне: в 1905-1906 нет ни одного из: «sensitive», «seeCost»
   roo_code/roo-context/api/services.md:484 → mocks/services.ts:8-8 — нет токена в диапазоне: в 8-8 нет ни одного из: «tenant_id»
   roo_code/roo-context/api/services.md:491 → backend/app/modules/services/shared/models.py:15-20 — нет токена в диапазоне: в 15-20 нет ни одного из: «nullable=False», «index=True»
   roo_code/roo-context/api/services.md:559 → mocks/services.ts:127-128 — нет токена в диапазоне: в 127-128 нет ни одного из: «updatedAt»

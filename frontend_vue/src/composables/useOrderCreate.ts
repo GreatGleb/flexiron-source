@@ -26,6 +26,7 @@ import {
 } from '@/services/orderLines'
 import { rollupOrder, type VatMode } from '@/domain/orderPricing'
 import { suggestedDocumentType } from '@/domain/countries'
+import type { LineMeasure } from '@/domain/measure'
 
 export function useOrderCreate() {
   const { t } = useI18n()
@@ -216,6 +217,20 @@ export function useOrderCreate() {
           /** The warehouse could not cover the whole line — the cost is an estimate. */
           hasShortage?: boolean
           offcutIds?: string[]
+          /**
+           * Снимок меры строки (Р3) — той же функцией `measureForProduct`, что и
+           * у сервера. Модалка его передаёт из тех же полей товара, что видит
+           * `mockAddOrderItem`, поэтому вес строки на экране совпадает с весом
+           * сохранённой; без снимка строка ведёт себя как раньше (веса нет,
+           * пересчёта нет).
+           */
+          measure?: LineMeasure | null
+          /**
+           * Единица цены товара (Р1). `null` — цена за единицу строки, то есть
+           * нынешнее поведение; иное — снимок `product.priceUomId`, по тому же
+           * правилу, что у `mockAddOrderItem`.
+           */
+          priceUomId?: string | null
         }>
       | {
           productId: string
@@ -227,6 +242,8 @@ export function useOrderCreate() {
           /** The warehouse could not cover the whole line — the cost is an estimate. */
           hasShortage?: boolean
           offcutIds?: string[]
+          measure?: LineMeasure | null
+          priceUomId?: string | null
         },
   ) {
     const items = Array.isArray(data) ? data : [data]
@@ -250,6 +267,12 @@ export function useOrderCreate() {
         ...pricingSeedFor(unitCost, item.unitPrice),
         // The caption on a warehouse cost — see `baseCurrencyOf`.
         receivedCurrency: baseCurrencyOf(settings),
+        // Снимок меры и единица цены едут с локальной строкой — из тех же
+        // полей товара, что и у сервера (`measureForProduct`, `priceUomId`).
+        // Так вес на странице создания совпадает с весом сохранённого заказа,
+        // а не считается нулём до сохранения (задача 10d п. 5).
+        measure: item.measure ?? null,
+        priceUomId: item.priceUomId ?? null,
       })
     })
 

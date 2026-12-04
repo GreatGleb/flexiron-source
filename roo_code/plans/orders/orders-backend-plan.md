@@ -102,7 +102,7 @@ Alembic в `backend/alembic/_alembic_imports.py`, роутер — в `backend/a
 кода на следующей строке не видит. Из них 31 несут код, итого **137**. Правило «каждое число — с
 командой» само по себе от этого не спасло: команда была, ошибка была в том, что она видит.
 
-**Три эндпоинта, которых прежняя редакция не называла нигде.** Раздел 1 объявлял объёмом 33, раздел 2 повторял «все 33», а таблица слайсов перечисляла 30: `POST /api/orders/:id/items/:id/split`, `POST /api/orders/:id/items/:id/correct` и `POST /api/orders/:id/allocate-total` не были названы ни одной строкой файла. Счёт при этом сходился — потому что он **считал, а не перечислял**. Поэтому покрытие теперь и таблица (раздел 5.1, по строке на эндпоинт), и гейт (Г-П-1), а не число. Все три живые: клиент зовёт их (`frontend_vue/src/services/ordersService.ts:246`, `:243`, `:260`), мок их реализует (`frontend_vue/src/services/mocks/orders.ts:2948`, `:2623`, `:2777`), контракт держит по разделу на каждый (`roo_code/roo-context/api/orders.md:524`, `:491`, `:526`).
+**Три эндпоинта, которых прежняя редакция не называла нигде.** Раздел 1 объявлял объёмом 33, раздел 2 повторял «все 33», а таблица слайсов перечисляла 30: `POST /api/orders/:id/items/:id/split`, `POST /api/orders/:id/items/:id/correct` и `POST /api/orders/:id/allocate-total` не были названы ни одной строкой файла. Счёт при этом сходился — потому что он **считал, а не перечислял**. Поэтому покрытие теперь и таблица (раздел 5.1, по строке на эндпоинт), и гейт (Г-П-1), а не число. Все три живые: клиент зовёт их (`frontend_vue/src/services/ordersService.ts:246`, `:243`, `:260`), мок их реализует (`frontend_vue/src/services/mocks/orders.ts:2949`, `:2623`, `:2777`), контракт держит по разделу на каждый (`roo_code/roo-context/api/orders.md:524`, `:491`, `:526`).
 
 **Тридцать шесть решений, которых файл контракта не называет.** Это не пробел брифа — это причина,
 по которой он существует. Список: П1, П2, П8, П10, П11, П15, П17, П21, П23, П24, П25, П26, П29,
@@ -137,8 +137,8 @@ Alembic в `backend/alembic/_alembic_imports.py`, роутер — в `backend/a
 | `POST /api/orders/:id/items` | ссылки на товар разложены по трём политикам: `RESTRICT`, `SET NULL`, `CASCADE` | **П44**: всё, что ссылается на справочник, — `RESTRICT` | **П44** | политика выбирается один раз, при рождении таблиц заказа, и назад не переигрывается |
 | валюта заказа | `exchange_rate` есть у валют настроек и у складской партии | **П23**: удаляется; §7.1 — валюта это подпись, курса нет нигде | **П23** | смена валюты заказа чисел не пересчитывает; колонки курса у заказа не заводить |
 | `GET /api/orders` (`dateFrom`/`dateTo`) | часового пояса арендатора на схеме нет (`CompanyInfo` — шесть полей) | **П62**: сервер режет сутки и месяцы по часовому поясу компании | **П62** | мок сравнивает срезом `createdAt.slice(0, 10)`, то есть по Гринвичу; заказ первого числа в час ночи уезжает в прошлый месяц |
-| `POST /api/orders`, `POST /:id/shipments`, `POST /:id/invoices` | своей таблицы нет; у всех десяти модулей ключ — UUID (`backend/app/core/base.py:15`), отдельной колонки под человеческий номер нет ни у одной модели | **правило 6 «Правил домена»** (`roo_code/roo-context/api/orders.md:1414`): id выдаётся **отдельным счётчиком**, а не по длине массива — `let nextSeq = TOTAL_ORDERS + 1` (`frontend_vue/src/services/mocks/orders.ts:1471`), `nextId()` (`:1356`) поверх плоского `STORE` (`:968`) | **контракт** | из id заказа собираются номера отгрузки (`frontend_vue/src/services/mocks/orders.ts:3799`) и счёта (`:4396`, номер — `:4398`), поэтому повтор id после удаления заказа подменяет документ, а не только строку списка. Значит у заказа **две** величины, а не одна: технический ключ (UUID, как у соседей) и человеческий номер, выдаваемый **последовательностью базы** — не `max(id)+1` и не счётом строк, оба повторяются после удаления. Номер уникален **парой с арендатором** (правило 2 раздела 4), значит последовательность либо на арендатора, либо номер дополняется его префиксом — выбор делает С1 и фиксирует миграцией. (Ссылка контракта на счётчик — `:1355-1357` — на два больше настоящей; поправка внесена здесь, а не в контракт: контракт этот план не правит, кроме трёх мест, названных в дырах 18–20.) |
-| `POST /api/orders/:id/items/:id/split` | ключ строки — UUID, как у всех десяти модулей (`backend/app/core/base.py:15`) | остаток получает id `oi-N` из счётчика заказа, а `lineNumber` всех строк пересобирается по позициям (`frontend_vue/src/services/mocks/orders.ts:3168`, перенумерация — `:2811`) | **обе половины, но каждая о своём** | id остатка — технический ключ, и он UUID: `oi-N` приём мока, тот же случай, что и с номером заказа строкой выше. А вот **перенумерация — поведение, а не форма**, и её контракт задаёт: после разделения `lineNumber` перестаёт быть неизменным, поэтому документы обязаны ссылаться на строку **идентификатором**, а не номером. Отгрузка и счёт так и делают (`lineId` в строках отгрузки), и С1 обязан заложить это в схему: `lineNumber` — колонка порядка, а не ключ |
+| `POST /api/orders`, `POST /:id/shipments`, `POST /:id/invoices` | своей таблицы нет; у всех десяти модулей ключ — UUID (`backend/app/core/base.py:15`), отдельной колонки под человеческий номер нет ни у одной модели | **правило 6 «Правил домена»** (`roo_code/roo-context/api/orders.md:1414`): id выдаётся **отдельным счётчиком**, а не по длине массива — `let nextSeq = TOTAL_ORDERS + 1` (`frontend_vue/src/services/mocks/orders.ts:1472`), `nextId()` (`:1356`) поверх плоского `STORE` (`:968`) | **контракт** | из id заказа собираются номера отгрузки (`frontend_vue/src/services/mocks/orders.ts:3800`) и счёта (`:4396`, номер — `:4398`), поэтому повтор id после удаления заказа подменяет документ, а не только строку списка. Значит у заказа **две** величины, а не одна: технический ключ (UUID, как у соседей) и человеческий номер, выдаваемый **последовательностью базы** — не `max(id)+1` и не счётом строк, оба повторяются после удаления. Номер уникален **парой с арендатором** (правило 2 раздела 4), значит последовательность либо на арендатора, либо номер дополняется его префиксом — выбор делает С1 и фиксирует миграцией. (Ссылка контракта на счётчик — `:1355-1357` — на два больше настоящей; поправка внесена здесь, а не в контракт: контракт этот план не правит, кроме трёх мест, названных в дырах 18–20.) |
+| `POST /api/orders/:id/items/:id/split` | ключ строки — UUID, как у всех десяти модулей (`backend/app/core/base.py:15`) | остаток получает id `oi-N` из счётчика заказа, а `lineNumber` всех строк пересобирается по позициям (`frontend_vue/src/services/mocks/orders.ts:3169`, перенумерация — `:2811`) | **обе половины, но каждая о своём** | id остатка — технический ключ, и он UUID: `oi-N` приём мока, тот же случай, что и с номером заказа строкой выше. А вот **перенумерация — поведение, а не форма**, и её контракт задаёт: после разделения `lineNumber` перестаёт быть неизменным, поэтому документы обязаны ссылаться на строку **идентификатором**, а не номером. Отгрузка и счёт так и делают (`lineId` в строках отгрузки), и С1 обязан заложить это в схему: `lineNumber` — колонка порядка, а не ключ |
 | все таблицы домена | `tenant_id` объявлен у моделей десяти модулей, у заказа таблиц нет | §4 соглашений: арендатор только из токена | **контракт и §4** | таблицы заказа рождаются с `tenant_id` и уникальностями парой с ним — переделывать потом дороже |
 
 Ещё три расхождения — внутри самого контракта, между его половинами; они названы в разделе
@@ -155,7 +155,7 @@ Alembic в `backend/alembic/_alembic_imports.py`, роутер — в `backend/a
 Сортов два, но объём у них разный: первый — одна строка контракта, второй — почти весь файл, и
 предыдущая редакция этого плана скрывала это словом «места».
 
-1. §6 контракта домена: «Два кода фронтенд разбирает **подстрокой** в превью итога» — `BELOW_FROZEN_MINIMUM` и `NO_EDITABLE_LINES` (`roo_code/plans/orders/orders-backend-contract.md:467`). С 2026-09-12 сопоставление **равенством**: карточка спрашивает код через `errorCode()` и сравнивает `===` (`frontend_vue/src/composables/useOrderCard.ts:1744`), таблица сообщений — тоже равенством, и её комментарий это прямо называет (`frontend_vue/src/services/orderLineEdits.ts:697`), как и сам шим (`frontend_vue/src/services/apiErrorCode.ts:53`). Требование к серверу от этого не ослабло, а ужесточилось: вернуть надо **ровно** эти строки, приблизиться к ним подстрокой больше нельзя. Правку текста делает С0 вместе с тремя правками из дыр 18–20.
+1. §6 контракта домена: «Два кода фронтенд разбирает **подстрокой** в превью итога» — `BELOW_FROZEN_MINIMUM` и `NO_EDITABLE_LINES` (`roo_code/plans/orders/orders-backend-contract.md:467`). С 2026-09-12 сопоставление **равенством**: карточка спрашивает код через `errorCode()` и сравнивает `===` (`frontend_vue/src/composables/useOrderCard.ts:1759`), таблица сообщений — тоже равенством, и её комментарий это прямо называет (`frontend_vue/src/services/orderLineEdits.ts:697`), как и сам шим (`frontend_vue/src/services/apiErrorCode.ts:53`). Требование к серверу от этого не ослабло, а ужесточилось: вернуть надо **ровно** эти строки, приблизиться к ним подстрокой больше нельзя. Правку текста делает С0 вместе с тремя правками из дыр 18–20.
 2. **Номера строк в ссылках `файл:строка` протухли по всему файлу, а не в трёх разделах.** Замер
    резолвером, который эти ссылки и проверяет:
 
@@ -243,7 +243,7 @@ awk 'NR>=1360 && NR<1380' roo_code/roo-context/api/orders.md | grep -cE "^\| [^-
 
 Замер: `throw new Error(` в моке домена — **105**; все 105 несут код
 (`ЗАГЛАВНЫЕ_С_ПОДЧЁРКИВАНИЯМИ`), сторожей сида с человеческим текстом в этом файле **ноль**
-(103 простых плюс два тернарных — `frontend_vue/src/services/mocks/orders.ts:2788` и `:4301`,
+(103 простых плюс два тернарных — `frontend_vue/src/services/mocks/orders.ts:2789` и `:4302`,
 оба возвращают код в обеих ветках). Это половина всего мок-долга проекта: во всех двенадцати
 мок-файлах вместе (спеки не в счёт) `throw new Error(` — 204, и 105 из них здесь.
 
@@ -264,7 +264,7 @@ awk 'NR>=1360 && NR<1380' roo_code/roo-context/api/orders.md | grep -cE "^\| [^-
    3.2. Литерал кода остаётся на месте броска — иначе спека §6 перестанет его видеть;
 2. **общие слои не трогаются**: `frontend_vue/src/domain/orderPricing.ts` (30 бросков) и
    `frontend_vue/src/services/orderLineEdits.ts` (5) зовёт не только «сервер», но и карточка —
-   `applyLineEdit` применяет ту же правку локально (`frontend_vue/src/composables/useOrderCard.ts:1581`).
+   `applyLineEdit` применяет ту же правку локально (`frontend_vue/src/composables/useOrderCard.ts:1596`).
    Клиент, бросающий у себя HTTP-ошибку, — ложь о происхождении отказа. Их `Error(КОД)` остаётся,
    а ветка мока на границе оборачивает его тем же `refuse`;
 3. **137 утверждений `toThrow('КОД')` в семи спеках домена** — из них **76** про коды, которые
@@ -383,7 +383,7 @@ awk 'NR>=1360 && NR<1380' roo_code/roo-context/api/orders.md | grep -cE "^\| [^-
 | `POST /api/orders/:id/items` | `unit` приходит строкой и не проверяется по справочнику единиц | **новый** `UNKNOWN_UNIT` | С4 | `ERROR_KEYS`, новая строка i18n |
 | `POST /api/orders/:id/items` | архивный товар (П44) ничем не отличается от живого | **новый** `PRODUCT_ARCHIVED` | С4 | `ERROR_KEYS` |
 | `POST /api/orders/:id/services` | то же для услуги | **новый** `SERVICE_ARCHIVED` | С4 | `ERROR_KEYS` |
-| `POST /api/orders/:id/items/:id/split` | неделимость обрезка не спрашивается вовсе: `splitAllocations` режет разбивку по количеству (`frontend_vue/src/services/mocks/orders.ts:3168`), в отличие от правки количества, где стоит `QUANTITY_SPLITS_OFFCUT` (`frontend_vue/src/services/orderLineEdits.ts:448`) — БАГ-08 | **новый** `SPLIT_SPLITS_OFFCUT` | С4 | `ERROR_KEYS`, новая строка i18n |
+| `POST /api/orders/:id/items/:id/split` | неделимость обрезка не спрашивается вовсе: `splitAllocations` режет разбивку по количеству (`frontend_vue/src/services/mocks/orders.ts:3169`), в отличие от правки количества, где стоит `QUANTITY_SPLITS_OFFCUT` (`frontend_vue/src/services/orderLineEdits.ts:448`) — БАГ-08 | **новый** `SPLIT_SPLITS_OFFCUT` | С4 | `ERROR_KEYS`, новая строка i18n |
 | `POST /api/orders/:id/payments` | `paidAt` принимается без проверки формата, при том что §3 требует однородного ISO-8601 | **новый** `PAYMENT_DATE_INVALID` | С9 | `ERROR_KEYS` |
 | `POST /api/orders/:id/files` | несуществующий `fileId` не отвергается: имя становится `undefined` и подменяется заглушкой | **новый** `UPLOAD_NOT_FOUND` | С10 | `ERROR_KEYS` |
 | `POST` отгрузки, платежа, возврата, отмены отгрузки | `Idempotency-Key` не потребован; повтор до завершения не различается | `VALIDATION_ERROR` 422 без ключа, `CONFLICT` 409 на незавершённый повтор (§11) | С7–С9 | общий разбор ошибки |
@@ -398,7 +398,7 @@ awk 'NR>=1360 && NR<1380' roo_code/roo-context/api/orders.md | grep -cE "^\| [^-
 которое §6 уже один раз ловило переименованием `CATALOG_SERVICE_NOT_FOUND`.
 
 **И тут же — известное нарушение этого правила, которое домен унаследовал, а не завёл.**
-`ORDER_AUDIT_ENTRY_NOT_FOUND` (`frontend_vue/src/services/mocks/orders.ts:2882`) содержит
+`ORDER_AUDIT_ENTRY_NOT_FOUND` (`frontend_vue/src/services/mocks/orders.ts:2883`) содержит
 непрерывной подстрокой общий `AUDIT_ENTRY_NOT_FOUND`, которого требует сводка
 (`roo_code/plans/general/сквозное-сводка.md:44`). Спека этого не ловит и поймать не может: она
 читает только пять источников заказа, а голого `AUDIT_ENTRY_NOT_FOUND` ни один из них не бросает и
@@ -433,12 +433,12 @@ awk 'NR>=1360 && NR<1380' roo_code/roo-context/api/orders.md | grep -cE "^\| [^-
 `RESTRICT` на справочники), П47 (ответ обязан быть достаточным для разморозки кнопки), П52 (срок
 брони), П55 (тревога — нехватка под подтверждённый заказ), П62 (сутки и месяцы по часовому поясу
 арендатора), П63 (перечень «ожидающих» остаётся в коде, фронт обязан его объяснить), П64 (снять
-`CATALOGUE_LANGUAGE`, `frontend_vue/src/services/mocks/orders.ts:443`), П68 и П69 (производные
+`CATALOGUE_LANGUAGE`, `frontend_vue/src/services/mocks/orders.ts:444`), П68 и П69 (производные
 считаются при чтении; выручка — отгруженное минус возвращённое), П72 (средние цены товара —
 колонка-копия, и **домен обязан назвать все события, которые её двигают**: отгрузка, отмена
 отгрузки, возврат, смена статуса на «считается продажей» и обратно, правка количества и цены
 строки — сегодня это живой вызов `registerProductSalesLookup`,
-`frontend_vue/src/services/mocks/orders.ts:1429`).
+`frontend_vue/src/services/mocks/orders.ts:1430`).
 
 ---
 
@@ -486,7 +486,7 @@ awk 'NR>=1360 && NR<1380' roo_code/roo-context/api/orders.md | grep -cE "^\| [^-
 
 Два слайса **не берутся** в этот план и названы, чтобы никто не искал их здесь: `GET /api/sales-crm/stats`
 принадлежит домену `sales-crm`, хотя считается сегодня в моке заказов
-(`frontend_vue/src/services/mocks/orders.ts:1703`) — П24, П69, П62 и П63 меняют его форму, и это
+(`frontend_vue/src/services/mocks/orders.ts:1704`) — П24, П69, П62 и П63 меняют его форму, и это
 работа того плана; четыре кода обрезка (`OFFCUT_NOT_FOUND` и три соседних) бросает мок склада, и
 переводить их на `refuse` — задача мок-долга `warehouse`, не эта, иначе две задачи перепишут один
 файл.
@@ -545,7 +545,7 @@ awk 'NR>=1360 && NR<1380' roo_code/roo-context/api/orders.md | grep -cE "^\| [^-
 она просится в слайс строк. Три зависимости говорят иначе, и все три — из кода, а не из вкуса.
 
 1. **Она выпускает документы.** Каждая корректировка — отдельный вызов создания счёта
-   (`frontend_vue/src/services/mocks/orders.ts:3014`), и у неё свой отказ «этот документ уже
+   (`frontend_vue/src/services/mocks/orders.ts:3015`), и у неё свой отказ «этот документ уже
    корректировали», `INVOICE_ALREADY_CORRECTED`. Счетов до С9 не существует, корректировать нечего.
 2. **Она работает только по замороженной строке** — `LINE_NOT_FROZEN`. Строку замораживает выпуск
    документа и отгрузка, то есть С7 и С9. В С4 этого состояния ещё не бывает: любая строка правится
@@ -561,7 +561,7 @@ awk 'NR>=1360 && NR<1380' roo_code/roo-context/api/orders.md | grep -cE "^\| [^-
 
 Два свойства корректировки, которые С9 обязан перенести дословно, иначе перенесены будут только
 подписи. Первое: **`reason` проверяется до права** — пользователь без права `correction` всё равно
-узнаёт, что причина не заполнена (`frontend_vue/src/services/mocks/orders.ts:3014`; контракт объясняет
+узнаёт, что причина не заполнена (`frontend_vue/src/services/mocks/orders.ts:3015`; контракт объясняет
 зачем — `roo_code/roo-context/api/orders.md:553`). Это исключение из обычного порядка «право первым»,
 и оно намеренное. Второе: **вся операция планируется до первой записи** — цена, себестоимость,
 перечень затронутых документов, проверка «уже корректировали», и только потом запись
@@ -715,13 +715,13 @@ print(sum(len(p.findall(open(f,encoding='utf8').read())) for f in sys.argv[1:]))
 
 | Баг | Состояние | Где закрывается |
 |---|---|---|
-| БАГ-01 `GET /:id` отвечает `undefined` | **закрыт в коде** — теперь `ORDER_NOT_FOUND` (`frontend_vue/src/services/mocks/orders.ts:1725`) | — |
+| БАГ-01 `GET /:id` отвечает `undefined` | **закрыт в коде** — теперь `ORDER_NOT_FOUND` (`frontend_vue/src/services/mocks/orders.ts:1726`) | — |
 | БАГ-02 `DELETE /:id` на неизвестный id отвечает успехом | открыт | С3 |
 | БАГ-03 удаление из списка не шлёт версию | открыт (`frontend_vue/src/composables/useOrders.ts:50`) | С3 |
 | БАГ-04 `null` уезжает в query литералом | открыт | С2 |
 | БАГ-05 ни один статус не резервирует и не списывает | открыт | С6 |
 | БАГ-06 пять мутаций поднимают версию больше одного раза | открыт | С11 |
-| БАГ-07 три умолчания из четырёх — литералы (`frontend_vue/src/services/mocks/orders.ts:1759`, `:1759`, `:1760`) | открыт | С3 |
+| БАГ-07 три умолчания из четырёх — литералы (`frontend_vue/src/services/mocks/orders.ts:1760`, `:1760`, `:1761`) | открыт | С3 |
 | БАГ-08 разделение строки не спрашивает про неделимый кусок | открыт | С4 |
 | БАГ-09 отмена отгрузки не шлёт ключ | открыт | С7 |
 | БАГ-10 `POST /files` объявлен `void` и не проверяет `fileId` | открыт | С10 |
@@ -799,7 +799,7 @@ print(sum(len(p.findall(open(f,encoding='utf8').read())) for f in sys.argv[1:]))
 
 **В-8. Остаётся ли `ORDER_AUDIT_ENTRY_NOT_FOUND` со своим именем.** Сводка требует общего
 `AUDIT_ENTRY_NOT_FOUND` (`roo_code/plans/general/сквозное-сводка.md:44`); код с приставкой живёт в
-моке (`frontend_vue/src/services/mocks/orders.ts:2882`), и пара нарушает правило «код не подстрока
+моке (`frontend_vue/src/services/mocks/orders.ts:2883`), и пара нарушает правило «код не подстрока
 другого», которое §6 объявляет сам. План ленты ведёт это как В6 и прямо говорит, что
 переименование — правка домена `orders`
 (`roo_code/plans/audit-feed/audit-feed-backend-plan.md:683`). Вопрос: переименовать заказный код
@@ -883,13 +883,13 @@ print(sum(len(p.findall(open(f,encoding='utf8').read())) for f in sys.argv[1:]))
 | З17 | Поля этапа 1 на сервере отсутствуют: у товара нет `price_uom_id`, `piece_length_m`, `piece_area_m2`, `weight_per_warehouse_unit_kg`; у партии — `actual_weight_per_unit_kg`, `piece_length_m`; у констант — `low_margin_percent`, `weight_basis` | `grep -n "weight\|price_uom\|piece_" backend/app/modules/products/shared/models.py` → пусто (rc 1); единицы товара — только `purchase_uom_id`, `warehouse_uom_id`, `sale_uom_id` (`:131`, `:138`, `:145`) и два `*_factor` (`:159`, `:166`); `grep -n "actual_weight\|piece_length" backend/app/modules/warehouse/shared/models.py` → пусто; `backend/app/modules/settings/shared/models.py:39` (`GlobalConstants`) |
 | З18 | П44, П62, П68, П38, П10, П46 — на схеме сделаны: `archived_at` у товара и услуги, `company_info.time_zone`, `document_count` удалён, `audit_entries`, `notification_reads`, `idempotency_keys` | `backend/app/modules/products/shared/models.py:172`; `backend/app/modules/services/shared/models.py:53`; `backend/app/modules/settings/shared/models.py:31`; `grep -n document_count backend/app/modules/finance/shared/models.py` → пусто; `backend/app/modules/audit/shared/models.py:58`; `backend/app/modules/idempotency/shared/models.py:28` |
 | З19 | Мок заказов бросает только `refuse(...)`: `throw new Error(` — 0, `refuse(` — 109 (из них 97 с литералом в одинарных кавычках) | `grep -c` по `frontend_vue/src/services/mocks/orders.ts` |
-| З20 | Каталог «код → статус» живёт **в моке**, 64 кода; неизвестный каталогу код молча становится 500 | `frontend_vue/src/services/mocks/orders.ts:5380` (`ORDERS_REFUSAL_STATUS`), `:5467` (`?? 500`) |
+| З20 | Каталог «код → статус» живёт **в моке**, 64 кода; неизвестный каталогу код молча становится 500 | `frontend_vue/src/services/mocks/orders.ts:5381` (`ORDERS_REFUSAL_STATUS`), `:5468` (`?? 500`) |
 | З21 | **Сторож §6 ослеп:** `thrownCodes()` ищет только `throw new Error\(` и видит 25 кодов вместо 87; зелёный (7 из 7) | `frontend_vue/src/services/mocks/order-audit-contract-conformance.spec.ts:27-41` (регулярка — `:32`); 87 — это Г2-1 ниже (отдельный скрипт, `refuse(` он уже видит); 25 — тот же скрипт с одной формой `throw new Error\(`; `npx vitest run --config vitest.audit.config.ts src/services/mocks/order-audit-contract-conformance.spec.ts` → `7 passed` |
-| З22 | Отказы общих слоёв (`orderPricing.ts` 30 бросков, `orderLineEdits.ts` 5) выходят из мока **голым `Error` без статуса** — обёртки на границе нет | `frontend_vue/src/services/mocks/orders.ts:2645` (`applyLineEdit` без `try`); `grep -c "throw new Error(" frontend_vue/src/domain/orderPricing.ts` → 30 |
+| З22 | Отказы общих слоёв (`orderPricing.ts` 30 бросков, `orderLineEdits.ts` 5) выходят из мока **голым `Error` без статуса** — обёртки на границе нет | `frontend_vue/src/services/mocks/orders.ts:2646` (`applyLineEdit` без `try`); `grep -c "throw new Error(" frontend_vue/src/domain/orderPricing.ts` → 30 |
 | З23 | `order-audit-*.spec.ts` исключены из `vitest run`: команда `npx vitest run src/services/mocks/order-audit-….spec.ts` отвечает `No test files found` и выходит **1** | `frontend_vue/vitest.config.ts:26`; запускаются только `--config vitest.audit.config.ts` (`frontend_vue/vitest.audit.config.ts:21`) или `npm run test:audit` (`frontend_vue/package.json:19`) |
-| З24 | Создание заказа — всё ещё цепочка `1 + N + M + K` запросов, а не одно тело (П104 в коде не исполнено) | `frontend_vue/src/composables/useOrderCreate.ts:423` (`createOrder`), `:440`, `:458`, `:470`; тело — `{ clientId: string, documentType, currency? }`, `frontend_vue/src/services/ordersService.ts:75-81` |
-| З25 | Без клиента заказ не создаётся нигде: мок — `CLIENT_NOT_FOUND`, страница — `orders.error_no_client`; `PATCH /orders/:id` клиента не принимает вовсе | `frontend_vue/src/services/mocks/orders.ts:1738`; `frontend_vue/src/composables/useOrderCreate.ts:192`; `mockPatchOrder` — `frontend_vue/src/services/mocks/orders.ts:1816` |
-| З26 | Мост к статусам в моке — склейка `st-<status>` | `frontend_vue/src/services/mocks/orders.ts:1856`; 15 статусов — `frontend_vue/src/domain/orderStatus.ts:15-31` |
+| З24 | Создание заказа — всё ещё цепочка `1 + N + M + K` запросов, а не одно тело (П104 в коде не исполнено) | `frontend_vue/src/composables/useOrderCreate.ts:446` (`createOrder`), `:440`, `:458`, `:470`; тело — `{ clientId: string, documentType, currency? }`, `frontend_vue/src/services/ordersService.ts:75-81` |
+| З25 | Без клиента заказ не создаётся нигде: мок — `CLIENT_NOT_FOUND`, страница — `orders.error_no_client`; `PATCH /orders/:id` клиента не принимает вовсе | `frontend_vue/src/services/mocks/orders.ts:1739`; `frontend_vue/src/composables/useOrderCreate.ts:193`; `mockPatchOrder` — `frontend_vue/src/services/mocks/orders.ts:1817` |
+| З26 | Мост к статусам в моке — склейка `st-<status>` | `frontend_vue/src/services/mocks/orders.ts:1857`; 15 статусов — `frontend_vue/src/domain/orderStatus.ts:15-31` |
 | З27 | Пропил — списание склада, а не количество строки: «клиент купил 2500 мм — со склада ушло 2503 мм» | `frontend_vue/src/domain/cutting.ts:6`, `:131` (`kerfInBatchUnit`) |
 | З28 | Бэкенд-набор сейчас зелёный: `Ran 829 tests … OK` | `cd backend && python3 -m unittest discover -s tests -t .` |
 | З29 | Резолвер ссылок этого файла до правки: `ссылок 99, битых 2` — обе в старых разделах: строка про `finance_payments.document_count` (колонка удалена, З18) и строка БАГ-12 (`idempotencyCache` теперь на `frontend_vue/src/services/mocks/index.ts:320`) | `CONTRACT_REFS=roo_code/plans/orders/orders-backend-plan.md npx vitest run src/services/contractRefs.spec.ts` |
@@ -899,7 +899,7 @@ print(sum(len(p.findall(open(f,encoding='utf8').read())) for f in sys.argv[1:]))
 | Место | Было | Стало |
 |---|---|---|
 | §0, §1, §2 «модуля нет, таблиц нет», «модулей 10» | — | З1, З2: модуль есть, две таблицы, ноль роутов |
-| §1, §6 гейты Г-С0-3, Г-С0-5, Г-С0-6 | читают `/tmp/night-queue-briefs/карта-кода.json` | файла нет (`ls /tmp/night-queue-briefs` → нет такого каталога). Гейты **сняты**: их цель — перевод мока на `refuse` — достигнута (З19). Счёт утверждений спек по тексту переписывать этот этап не берётся — коды на месте, а сообщения `refuse` сохраняют прежний текст (комментарий над `refuse` — `frontend_vue/src/services/mocks/orders.ts:5458-5464`), так что `toThrow('КОД')` по-прежнему доказывает код |
+| §1, §6 гейты Г-С0-3, Г-С0-5, Г-С0-6 | читают `/tmp/night-queue-briefs/карта-кода.json` | файла нет (`ls /tmp/night-queue-briefs` → нет такого каталога). Гейты **сняты**: их цель — перевод мока на `refuse` — достигнута (З19). Счёт утверждений спек по тексту переписывать этот этап не берётся — коды на месте, а сообщения `refuse` сохраняют прежний текст (комментарий над `refuse` — `frontend_vue/src/services/mocks/orders.ts:5459-5465`), так что `toThrow('КОД')` по-прежнему доказывает код |
 | §3.1 «мок-долг — первый шаг» | план | **выполнено** (З19) |
 | §3.2 «класс исключения `NotFoundError`/`ValidationError`» | брать класс ядра | ядро код не принимает (З11) — механизм задаёт Р2-2 ниже |
 | §3.3 `UNKNOWN_UNIT` | новый код | это `UNIT_NOT_IN_CATALOG` этапа 1 (П139); второго кода не заводить |
@@ -1114,11 +1114,11 @@ backend/app/modules/warehouse/features/` находит только списк�
 **Р2-20. Фронт П151 (страница «Новый заказ» без клиента) — задача 5 этапа 6, не этого этапа;
 стык — задача 23.** П151 называет затронутыми «orders (страница создания, `useOrderCreate`)»
 (`roo_code/plans/api/audit/00-решения-владельца.md:2978`). Сегодня требование клиента живёт в трёх
-местах: проверка `clientId` (`frontend_vue/src/composables/useOrderCreate.ts:191-192`), тост в
+местах: проверка `clientId` (`frontend_vue/src/composables/useOrderCreate.ts:192-193`), тост в
 `handleSave` (`:408-409`), звёздочка `required-star` (`frontend_vue/src/views/admin/orders/OrderCreatePage.vue:248`);
-не-null утверждается `clientId: form.value.clientId!` (`useOrderCreate.ts:424`); тип `Order.clientId`
+не-null утверждается `clientId: form.value.clientId!` (`useOrderCreate.ts:447`); тип `Order.clientId`
 — `string` (`frontend_vue/src/types/order.ts:21`), мок отказывает без клиента
-(`frontend_vue/src/services/mocks/orders.ts:1737-1738`). План этапа 6, сверенный 2026-12-02, всё
+(`frontend_vue/src/services/mocks/orders.ts:1738-1739`). План этапа 6, сверенный 2026-12-02, всё
 это берёт на себя: Р6-17 и его задача 5 («Задача 5 — «Новый заказ» без клиента (П151)») —
 страница без клиента, удаление `orders.error_no_client`, юнит «сохранение без клиента создаёт заказ
 с `clientId: null`»; задача 2 этапа 6 — тип `clientId: string | null` в `createOrder`; задача 3
@@ -1428,7 +1428,7 @@ OK; линзы Б1–Б5, Л9 (инверсия на каждое утвержд
 | 16 | С7 `order_shipments` | 15 | списание — количество строки через меру (П141), пропил не добавляется (П150); ключ идемпотентности и у отмены; создание отгрузки у заказа без клиента — `ORDER_CLIENT_REQUIRED` (Р2-21) | `npx vitest run --config vitest.audit.config.ts src/services/mocks/order-audit-ledger-reconcile.spec.ts src/services/mocks/order-audit-ledger-orphans.spec.ts` + тест: отгрузка черновика без клиента → 409 `ORDER_CLIENT_REQUIRED`, ни строки `order_shipments`, ни движения склада |
 | 17 | С8 `order_returns` | 16 | ссылка на исходную отгрузку (П130) | тест: возврат несёт `shipment_id`, месяц выручки — месяц отгрузки |
 | 18 | С9 `order_billing` | 17 | `order_payments` (Р2-6); `PAYMENT_PAYS_CORRECTION` (П103); статуса `cancelled` нет (П134); номер счёта — по контракту, серию документов вводит этап 3; счёт любого вида и платёж у заказа без клиента — `ORDER_CLIENT_REQUIRED` (Р2-21) | `npx vitest run --config vitest.audit.config.ts src/services/mocks/order-audit-service-invoicing.spec.ts src/services/mocks/order-audit-avg-prices.spec.ts` + тест: счёт и платёж черновика без клиента → 409 `ORDER_CLIENT_REQUIRED`, строк не прибавилось |
-| 19 | С10 `order_files_audit` | 18, план uploads | `ORDER_AUDIT_ENTRY_NOT_FOUND` → общий `AUDIT_ENTRY_NOT_FOUND` (В-8 закрыт) — в моке (`frontend_vue/src/services/mocks/orders.ts:2882`, `:4785`), §6, `ERROR_KEYS`; документы — в общий архив (П128); `test_audit_log_is_out_of_scope` (`backend/tests/modules/orders/test_orders_schema.py:69`) переписывается | `npx vitest run src/services/mocks/audit-entry-identity.spec.ts` + бэкенд-тест журнала заказа |
+| 19 | С10 `order_files_audit` | 18, план uploads | `ORDER_AUDIT_ENTRY_NOT_FOUND` → общий `AUDIT_ENTRY_NOT_FOUND` (В-8 закрыт) — в моке (`frontend_vue/src/services/mocks/orders.ts:2883`, `:4785`), §6, `ERROR_KEYS`; документы — в общий архив (П128); `test_audit_log_is_out_of_scope` (`backend/tests/modules/orders/test_orders_schema.py:69`) переписывается | `npx vitest run src/services/mocks/audit-entry-identity.spec.ts` + бэкенд-тест журнала заказа |
 | 20 | С11 `order_save` | 19 | одна транзакция и один шаг версии на Save (П43) | `npx vitest run --config vitest.audit.config.ts src/composables/order-audit-concurrency.spec.ts` |
 | 21 | С12 `order_events` | 20 | П51, П55, П56, П118/П119; средние цены по валютам (П94) | `npx vitest run src/services/mocks/notification-triggers.spec.ts` + бэкенд-тест эмиттеров |
 
@@ -1463,9 +1463,9 @@ OK; линзы Б1–Б5, Л9 (инверсия на каждое утвержд
 Зависит от: 3, 12. Последовательно (никогда параллельно) с задачами 5 (`ordersService.ts`,
 `mocks/orders.ts`, `mocks/index.ts`) и 10 (`useOrderCreate.ts`) этапа 1 и с задачами 2–5 этапа 6
 (`createOrder`, `mockCreateOrder`, `useOrderCreate.ts` — Р2-20); порядок между ними любой. Скил `vue-rules.md`. Файлы: `frontend_vue/src/services/ordersService.ts`
-(`createOrder`, `:75-81`), `frontend_vue/src/services/mocks/orders.ts` (`mockCreateOrder`, `:1731`),
+(`createOrder`, `:75-81`), `frontend_vue/src/services/mocks/orders.ts` (`mockCreateOrder`, `:1732`),
 `frontend_vue/src/services/mocks/index.ts` (ветка роута `POST /api/orders`, `:1117`),
-`frontend_vue/src/composables/useOrderCreate.ts` (`handleSave`, `:411-474`),
+`frontend_vue/src/composables/useOrderCreate.ts` (`handleSave`, `:434-497`),
 `frontend_vue/src/composables/useOrderCreate.spec.ts`, новая спека
 `frontend_vue/src/services/mocks/order-audit-create-atomic.spec.ts` (имя `order-audit-*` — её гоняет
 `test:audit`, З23).
@@ -1473,10 +1473,10 @@ OK; линзы Б1–Б5, Л9 (инверсия на каждое утвержд
    подписи `createOrder` **не меняется** этой задачей: он такой, каким его оставила задача 2 этапа 6
    (`string | null`) или текущий код (`string`), — Р2-20.
 2. Мок создаёт заказ и части атомарно (так делает `mockUpdateOrderItem`: копия и подмена в конце —
-   `frontend_vue/src/services/mocks/orders.ts:2631-2645`, `draft`): упала любая часть — в `STORE`
+   `frontend_vue/src/services/mocks/orders.ts:2632-2646`, `draft`): упала любая часть — в `STORE`
    нет ни заказа, ни частей, номер не израсходован.
 3. `handleSave` шлёт одно тело вместо цепочки `1 + N + M + K` (З24); ветка «возобновления»
-   (`createdOrderId`, `useOrderCreate.ts:395`, `:422-428`) остаётся только для случая, когда заказ уже есть.
+   (`createdOrderId`, `useOrderCreate.ts:418`, `:445-451`) остаётся только для случая, когда заказ уже есть.
 4. Требование клиента, звёздочку и `orders.error_no_client` эта задача не трогает (Р2-20).
 
 Приёмка: `cd frontend_vue && npx vitest run --config vitest.audit.config.ts src/services/mocks/order-audit-create-atomic.spec.ts`

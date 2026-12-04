@@ -66,6 +66,10 @@ vi.mock('@/services/clientsService', () => ({
 
 import { useOrderCreate } from './useOrderCreate'
 import type { Client } from '@/types/client'
+import { measureForProduct } from '@/services/orderLines'
+import { STORE as PRODUCTS_STORE } from '@/services/mocks/products'
+import { mockGetSettings } from '@/services/mocks/settings'
+import { mockAddOrderItem } from '@/services/mocks/orders'
 
 const PIPE = {
   productId: 'prod-alu',
@@ -189,39 +193,114 @@ describe('useOrderCreate — what is saved is what is on screen', () => {
 describe('useOrderCreate — вес местного заказа (Р10)', () => {
   /**
    * Итоги страницы создания считаются тем же, чем считает сервер: деньги —
-   * `rollupOrder`, вес — `weightOfLines`. Раньше на месте веса стояло его же
-   * прежнее значение с подписью «вычислить не из чего», то есть ноль навсегда.
+   * `rollupOrder`, вес — `weightOfLines`.
    *
-   * Снимок меры строке даёт сервер при её создании (задача 5в), а модалка
-   * подбора его пока не передаёт — поэтому до сохранения строки приходят без
-   * меры. Это и проверяется: строка с мерой вес даёт, строка без неё — нет, и
-   * ноль у второй не выдаётся за взвешенный ноль.
+   * Снимок меры строке даёт либо сервер при её создании, либо модалка
+   * подбора — после задачи 10d она его передаёт из тех же полей товара.
+   * Проверяются ОБА конца: строка с мерой вес даёт, строка без неё — нет,
+   * и ноль у второй не выдаётся за взвешенный ноль.
    */
   it('складывает вес строк с мерой и не выдумывает его у строк без меры', () => {
     const page = useOrderCreate()
     page.form.value.clientId = 'cli-1'
 
-    page.addItem(PIPE)
-    page.addItem(COPPER)
-    // Обе строки пришли без меры — взвешивать нечем.
+    // Обе строки пришли без снимка меры — взвешивать нечем. Это не «нулевой
+    // вес», а «вес неизвестен»: `weightOfLines` возвращает 0 кг и счётчик
+    // «без веса».
+    page.addItem({ ...PIPE, measure: null })
+    page.addItem({ ...COPPER, measure: null })
     expect(page.totalWeight.value).toBe(0)
 
-    // Мера появляется у одной: 0,888 кг на метр, а в строке один метр.
-    page.localOrder.value.items[0]!.measure = {
-      baseUomId: 'uom-m',
-      perBase: { 'uom-m': 1, 'uom-kg': 0.888 },
-      source: 'product',
-    }
-
-    // Добавление строки — обычный путь пересчёта. Новая строка меры не несёт,
-    // поэтому в сумму идёт только первая.
-    page.addItem(PIPE)
+    // Товар с мерой 0,888 кг/м, один метр — 0,888 кг.
+    page.addItem({
+      ...PIPE,
+      measure: { baseUomId: 'uom-m', perBase: { 'uom-m': 1, 'uom-kg': 0.888 }, source: 'product' },
+    })
     expect(page.totalWeight.value).toBe(0.888)
 
     // И пересчёт не «запоминает» вес: строку с мерой убрали — вес ушёл с ней,
     // а не остался последним показанным числом.
-    page.removeItem(page.localOrder.value.items[0]!.id)
+    page.removeItem(page.localOrder.value.items[2]!.id)
     expect(page.totalWeight.value).toBe(0)
+  })
+})
+
+/**
+ * Снимок меры и единица цены в локальной строке — те же, что у сервера.
+ *
+ * Задача 10d п. 5: строка, добавленная на странице создания, должна нести ту
+ * же `measure` и тот же `priceUomId`, что строка того же товара, созданная
+ * через `POST items`. Сравниваем ЗНАЧЕНИЯ обоих полей — глубоко меру и
+ * строкой единицу цены, — а не их наличие (питфолл #68: «поле не null» верно
+ * и когда в нём не то, что ждёт сервер).
+ */
+describe('useOrderCreate — снимок меры и единица цены совпадают с серверными', () => {
+  it('addItem переносит measure и priceUomId из полезной нагрузки в готовую строку', () => {
+    const MEASURE = {
+      baseUomId: 'uom-m',
+      perBase: { 'uom-m': 1, 'uom-kg': 0.888 },
+      source: 'product' as const,
+    }
+    const page = useOrderCreate()
+    page.form.value.clientId = 'cli-1'
+
+    page.addItem({ ...PIPE, measure: MEASURE, priceUomId: 'uom-t' })
+
+    const line = page.localOrder.value.items[0]!
+    expect(line.measure).toEqual(MEASURE)
+    expect(line.priceUomId).toBe('uom-t')
+  })
+
+  it('measure и priceUomId строки совпадают с теми, что построит POST items того же товара', () => {
+    // Настоящий товар каталога: `prod-004` — труба, продаётся в метрах,
+    // названа за тонну, несёт вес метра и длину хлыста.
+    const product = PRODUCTS_STORE.find((p) => p.id === 'prod-004')!
+    const conversions = mockGetSettings().conversions
+    const expectedMeasure = measureForProduct(
+      {
+        warehouseUomId: product.warehouseUomId,
+        saleUomId: product.saleUomId,
+        warehouseToSaleFactor: product.warehouseToSaleFactor,
+        weightPerWarehouseUnitKg: product.weightPerWarehouseUnitKg,
+        pieceLengthM: product.pieceLengthM ?? null,
+        pieceAreaM2: product.pieceAreaM2 ?? null,
+      },
+      conversions,
+    )
+    const expectedPriceUomId = product.priceUomId ?? null
+
+    // 1) Что построит СЕРВЕР через тот же путь, каким идёт `POST items`.
+    const server = mockAddOrderItem('ORD-001', {
+      productId: product.id,
+      quantity: 6,
+      unit: 'm',
+      unitPrice: 1.2,
+    })
+
+    // 2) Что построит страница создания с теми же исходными данными.
+    const page = useOrderCreate()
+    page.form.value.clientId = 'cli-1'
+    page.addItem({
+      productId: product.id,
+      productName: product.name.en,
+      quantity: 6,
+      unit: 'm',
+      unitPrice: 1.2,
+      unitCost: server.unitCost,
+      measure: expectedMeasure,
+      priceUomId: expectedPriceUomId,
+    })
+    const local = page.localOrder.value.items[0]!
+
+    // Сверяем ЗНАЧЕНИЯ обоих полей — глубоко меру и строкой единицу цены.
+    expect(local.measure).toEqual(expectedMeasure)
+    expect(local.measure).toEqual(server.measure)
+    expect(local.priceUomId).toBe(expectedPriceUomId)
+    expect(local.priceUomId).toBe(server.priceUomId)
+    // Утверждение не устраивает бездействие: строке реально есть что нести.
+    expect(local.measure).not.toBeNull()
+    expect(local.measure!.perBase['uom-kg']).toBeGreaterThan(0)
+    expect(local.priceUomId).not.toBeNull()
   })
 })
 

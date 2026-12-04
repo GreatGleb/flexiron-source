@@ -13973,6 +13973,16 @@ function toListItem(p: Product): ProductListItem {
     saleUomId: p.saleUomId,
     warehouseUomId: p.warehouseUomId,
     warehouseToSaleFactor: p.warehouseToSaleFactor,
+    // Мера товара едет в списке, чтобы модалка добавления строки могла её
+    // снять. Без этих четырёх полей любая мера, снятая в модалке, была бы
+    // пустой, и перевод единиц молча не делался бы вовсе — форма ответа
+    // давно обещала их (`types/product.ts`, `ProductListItem`). Это тот же
+    // ответ о том же товаре, а не второй источник: значения берутся из
+    // записи как есть.
+    priceUomId: p.priceUomId ?? null,
+    pieceLengthM: p.pieceLengthM ?? null,
+    pieceAreaM2: p.pieceAreaM2 ?? null,
+    weightPerWarehouseUnitKg: p.weightPerWarehouseUnitKg ?? null,
   })
 }
 

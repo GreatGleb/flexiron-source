@@ -270,7 +270,7 @@ resolvable: 0 of 15
 
 Рядом то же с заказами: `orderId: 'ord-001'` у партии и у трёх обрезков
 (`frontend_vue/src/mocks/warehouse-offcuts.ts`), тогда как мок заказов выдаёт `ORD-001`
-(`frontend_vue/src/services/mocks/orders.ts:753`).
+(`frontend_vue/src/services/mocks/orders.ts:754`).
 
 ### Expected
 
@@ -433,7 +433,7 @@ N+1 на каждое открытие карточки.
 
 ## БАГ-13 — возврат, записанный заказами, не уменьшает агрегат продажи и не гасит активную продажу
 
-**File:** `frontend_vue/src/services/mocks/orders.ts:3964`
+**File:** `frontend_vue/src/services/mocks/orders.ts:3965`
 **Severity:** High — после отмены отгрузки или возврата клиента партия продолжает показывать проданным то, что вернулось; остаток при этом увеличивается, то есть два экрана об одной партии говорят разное.
 **Источник:** К2 (кросс-доменное), К6
 
@@ -456,7 +456,7 @@ if (m.type === 'return') {
 Домен заказов пишет туда другое:
 
 ```
-frontend_vue/src/services/mocks/orders.ts:3848   referenceType: 'order-shipment'
+frontend_vue/src/services/mocks/orders.ts:3849   referenceType: 'order-shipment'
 :3435   referenceType: 'order-shipment-cancelled'
 :3780   referenceType: 'order-return'
 :3792   referenceType: 'order-return-writeoff'
@@ -466,8 +466,8 @@ frontend_vue/src/services/mocks/orders.ts:3848   referenceType: 'order-shipment'
 
 Второе следствие — активные продажи. `mockGetBatchActiveSales` сопоставляет возвраты продажам по
 `referenceId` (`frontend_vue/src/services/mocks/warehouse.ts:1572-1583`). У отмены отгрузки
-`referenceId = shipment.id` совпадает с продажей (`frontend_vue/src/services/mocks/orders.ts:3849`, `:3962`) — здесь совпадение
-случайно верное. У возврата клиента `referenceId = orderReturn.id` (`frontend_vue/src/services/mocks/orders.ts:4356`), и он не
+`referenceId = shipment.id` совпадает с продажей (`frontend_vue/src/services/mocks/orders.ts:3850`, `:3963`) — здесь совпадение
+случайно верное. У возврата клиента `referenceId = orderReturn.id` (`frontend_vue/src/services/mocks/orders.ts:4357`), и он не
 совпадает ни с одной продажей: возвращённое остаётся «активной продажей» навсегда.
 
 Старый контракт называет ещё третий словарь: `"sale" | "purchase_order" | "work_order" |
@@ -1031,7 +1031,7 @@ product_id: Mapped[uuid.UUID] = mapped_column(
 
 ## БАГ-29 — `minStock` живёт в двух разных сторах, и его правка не меняет ни дефицит, ни уведомление
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:536`, `frontend_vue/src/services/mocks/products.ts:14247`, `frontend_vue/src/types/warehouse.ts:627-628`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:536`, `frontend_vue/src/services/mocks/products.ts:14257`, `frontend_vue/src/types/warehouse.ts:627-628`
 **Severity:** Medium — порог, поставленный на карточке товара, не влияет на склад; переход через порог не является событием ни для кого
 **Источник:** К5 (производные значения), К6 (события)
 
@@ -1040,7 +1040,7 @@ product_id: Mapped[uuid.UUID] = mapped_column(
 **Порог хранится дважды.** На карточке товара его правит поле формы
 (`views/admin/products/ProductCardPage.vue:443` → `composables/useProductCard.ts:24`), уходит
 дельтой в единственный PATCH товара (`useProductCard.ts:233-256`) и ложится в стор товаров
-(`mocks/products.ts:14247`, запись — `:14286`). У склада порог — собственное поле строки остатка, засеянное отдельно
+(`mocks/products.ts:14257`, запись — `:14296`). У склада порог — собственное поле строки остатка, засеянное отдельно
 (`frontend_vue/src/mocks/warehouse-stock.ts`, `grep -c minStock` → 72) и правимое собственным
 маршрутом `PATCH` остатка (`mocks/index.ts:1452` → `mocks/warehouse.ts:553-561`, `Object.assign(item, delta)`).
 Комментарий типа обещает вывод из товара — «Minimum stock threshold (**from product**)»

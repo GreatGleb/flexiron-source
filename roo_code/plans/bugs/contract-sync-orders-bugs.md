@@ -20,7 +20,7 @@
 
 ## БАГ-01 — `GET /api/orders/:id` на неизвестный заказ отвечает `undefined`, и карточка падает
 
-**File:** `frontend_vue/src/services/mocks/orders.ts:1717-1720`
+**File:** `frontend_vue/src/services/mocks/orders.ts:1718-1721`
 **Severity:** High — открытие заказа по устаревшей ссылке даёт не «заказ не найден», а необъяснимую ошибку загрузки.
 **Источник:** К3 (коды ошибок), К5 (источник истины)
 
@@ -35,19 +35,19 @@ export function mockGetOrder(id: string): Order | undefined {
 }
 ```
 
-Семь остальных чтений бросают `ORDER_NOT_FOUND`: `mocks/orders.ts:1898` (status-plan), `:3201`
-(shipments), `:3239` (ship-plan), `:3628` (returns), `:3637` (return-plan), `:3941` (payments),
-`:4025` (invoices). Клиент при этом объявляет `Promise<Order>` без `undefined`
+Семь остальных чтений бросают `ORDER_NOT_FOUND`: `mocks/orders.ts:1899` (status-plan), `:3202`
+(shipments), `:3240` (ship-plan), `:3629` (returns), `:3638` (return-plan), `:3942` (payments),
+`:4026` (invoices). Клиент при этом объявляет `Promise<Order>` без `undefined`
 (`frontend_vue/src/services/ordersService.ts:68`), и карточка сразу разыменовывает ответ:
 
 ```ts
-order.value = await getOrder(id)                       // useOrderCard.ts:391
+order.value = await getOrder(id)                       // useOrderCard.ts:392
 orderVersion.value = order.value.version ?? null       // :384
 ```
 
 То есть вместо кода домена приходит `TypeError`, а он попадает в `lineEditErrorKey`,
 не совпадает ни с одним кодом каталога и превращается в общий `orders.toast_error_load`
-(`frontend_vue/src/composables/useOrderCard.ts:421`).
+(`frontend_vue/src/composables/useOrderCard.ts:422`).
 
 ### Expected
 
@@ -57,7 +57,7 @@ orderVersion.value = order.value.version ?? null       // :384
 
 ## БАГ-02 — `DELETE /api/orders/:id` на неизвестный id отвечает успехом
 
-**File:** `frontend_vue/src/services/mocks/orders.ts:2182-2183`
+**File:** `frontend_vue/src/services/mocks/orders.ts:2183-2184`
 **Severity:** Medium — удаление, ничего не удалившее, неотличимо от удаления состоявшегося.
 **Источник:** К3, К5
 
@@ -69,10 +69,10 @@ if (idx === -1) return
 ```
 
 Четыре соседних удаления того же домена этот путь закрыли и объяснили, почему: строка
-(`mocks/orders.ts:2747`), услуга (`:2834`), запись истории (`:2867`) и файл (`:2918`) бросают
+(`mocks/orders.ts:2748`), услуга (`:2835`), запись истории (`:2868`) и файл (`:2919`) бросают
 `*_NOT_FOUND`, а у файла причина расписана прямо — молчаливый успех выводил карточку из фазы
-версии (`:2522-2529`). Здесь тот же путь остался открытым, причём **до** проверки версии
-(`:2060`): устаревший запрос по уже удалённому заказу получит «готово» вместо конфликта.
+версии (`:2523-2530`). Здесь тот же путь остался открытым, причём **до** проверки версии
+(`:2061`): устаревший запрос по уже удалённому заказу получит «готово» вместо конфликта.
 
 ### Expected
 
@@ -94,7 +94,7 @@ await deleteOrder(id)
 
 Клиент умеет принять версию и положить её в `If-Match`
 (`frontend_vue/src/services/ordersService.ts:112-113`), и карточка так и делает
-(`frontend_vue/src/composables/useOrderCard.ts:584` — `atVersion()`). Список версии не читает
+(`frontend_vue/src/composables/useOrderCard.ts:585` — `atVersion()`). Список версии не читает
 вовсе: `useOrders.ts` берёт из `getOrders` только `OrderListItem`
 (`frontend_vue/src/composables/useOrders.ts:33-35`), а в `OrderListItem` поля `version` нет
 (`frontend_vue/src/types/order.ts:18-39`). §3 контракта домена требует версию на каждой мутации
@@ -157,12 +157,12 @@ grep -c "writeOffOnTransition: true" frontend_vue/src/services/mocks/settings.ts
 grep -c "reserveOnTransition: false" frontend_vue/src/services/mocks/settings.ts  → 15
 ```
 
-`statusRules` читает их по имени `st-<status>` (`frontend_vue/src/services/mocks/orders.ts:1849-1853`),
+`statusRules` читает их по имени `st-<status>` (`frontend_vue/src/services/mocks/orders.ts:1850-1854`),
 поэтому `mockPatchOrderStatus` никогда не заходит ни в ветку списания
-(`:1813-1822`), ни в ветку резерва (`:1823`), а `mockPlanStatusTransition` всегда отвечает
-`reserves: false, writesOff: false` (`:1780`, `:1782`). Между тем §4.5 контракта домена называет
+(`:1814-1823`), ни в ветку резерва (`:1824`), а `mockPlanStatusTransition` всегда отвечает
+`reserves: false, writesOff: false` (`:1781`, `:1783`). Между тем §4.5 контракта домена называет
 этот путь основным для обычного заказа (`roo_code/plans/orders/orders-backend-contract.md:263`),
-а `STATUS_BLOCKED_BY_STOCK` (`mocks/orders.ts:1945`) недостижим.
+а `STATUS_BLOCKED_BY_STOCK` (`mocks/orders.ts:1946`) недостижим.
 
 Рядом — вторая половина того же: статус, заведённый через настройки, получает id `st-<N>`
 (`frontend_vue/src/services/mocks/settings.ts:660`), которого нет в перечислении
@@ -177,7 +177,7 @@ grep -c "reserveOnTransition: false" frontend_vue/src/services/mocks/settings.ts
 
 ## БАГ-06 — пять мутаций поднимают версию заказа больше одного раза
 
-**File:** `frontend_vue/src/services/mocks/orders.ts:1946-1952`
+**File:** `frontend_vue/src/services/mocks/orders.ts:1947-1953`
 **Severity:** Medium — клиент, считающий шаги версии сам, получает конфликт, которого не было.
 **Источник:** К5, К6 (транзакционность)
 
@@ -186,21 +186,21 @@ grep -c "reserveOnTransition: false" frontend_vue/src/services/mocks/settings.ts
 §3 контракта домена формулирует правило дословно: «Одна принятая запись — один шаг, и ни шага на
 отказ» (`roo_code/plans/orders/orders-backend-contract.md:109`), и `bumpVersion` снабжён
 комментарием «called exactly once at the end of each endpoint»
-(`frontend_vue/src/services/mocks/orders.ts:2071-2081`). Фактически пять операций шагают
+(`frontend_vue/src/services/mocks/orders.ts:2072-2082`). Фактически пять операций шагают
 многократно, потому что зовут другие эндпоинты внутри себя:
 
 | операция | вложенные шаги | свой шаг |
 |---|---|---|
-| `PATCH /status` | `mockCreateShipment` (`mocks/orders.ts:1946` → `:3882`), `mockReserveOrder` (`:1946` → `:4527`) | `:1949` |
+| `PATCH /status` | `mockCreateShipment` (`mocks/orders.ts:1947` → `:3883`), `mockReserveOrder` (`:1947` → `:4528`) | `:1950` |
 | `POST /items/:id/correct` | `mockCreateInvoice` на каждый документ (`:2723` → `:4444`) | `:2733` |
 | `POST /returns` | `mockCreateInvoice` на каждую корректировку (`:3807` → `:4444`) | `:3836` |
 | `POST /shipments/:id/cancel` | `mockCreateInvoice` на каждый живой счёт (`:3413` → `:4444`) | `:3504` |
 | `POST /invoices` (отзыв счёта с услугами) | рекурсивный `mockCreateInvoice` (`:4424`) | `:4444` |
 
 Карточку это не ломает только потому, что после каждой такой quick-action она перечитывает заказ
-целиком (`frontend_vue/src/composables/useOrderCard.ts:676`, `:741`, `:768`, `:824`, `:1641`) и
-берёт версию из ответа (`:384`). Но `serverWrote()` шагает ровно на единицу (`:242-244`), и любой
-клиент, который вместо перечитывания считает шаги — как это делает `save()` (`:437-533`), — после
+целиком (`frontend_vue/src/composables/useOrderCard.ts:677`, `:742`, `:769`, `:825`, `:1656`) и
+берёт версию из ответа (`:385`). Но `serverWrote()` шагает ровно на единицу (`:243-245`), и любой
+клиент, который вместо перечитывания считает шаги — как это делает `save()` (`:438-534`), — после
 такой операции окажется на несколько версий позади.
 
 ### Expected
@@ -211,7 +211,7 @@ grep -c "reserveOnTransition: false" frontend_vue/src/services/mocks/settings.ts
 
 ## БАГ-07 — три из четырёх умолчаний нового заказа стоят литералами, хотя настройки ими владеют
 
-**File:** `frontend_vue/src/services/mocks/orders.ts:1752-1756`
+**File:** `frontend_vue/src/services/mocks/orders.ts:1753-1757`
 **Severity:** High — превью итога на странице создания считается по настройкам арендатора, а сохраняется заказ с НДС 21 и валютой EUR.
 **Источник:** К6 (значения по умолчанию)
 
@@ -229,12 +229,12 @@ currency: data.currency ?? 'EUR',                                  // :1638 — 
 `defaultDiscountPercent` (`frontend_vue/src/types/settings.ts:15-18`, сид
 `frontend_vue/src/services/mocks/settings.ts:55-58`). Расхождение измеримо на месте: страница
 создания считает превью итога по `settings.constants.vatRate`
-(`frontend_vue/src/composables/useOrderCreate.ts:365`), а сервер запишет 21 — при ставке
+(`frontend_vue/src/composables/useOrderCreate.ts:388`), а сервер запишет 21 — при ставке
 арендатора, отличной от 21, показанный и сохранённый итог разойдутся. И валюта: форма
 подставляет `settings.constants.defaultCurrency` (`:43`), но если поле уедет пустым, сервер
 подставит `'EUR'`, тогда как функция «взять базовую валюту арендатора» в проекте уже есть и
 здесь не вызывается (`baseCurrencyOf`, `frontend_vue/src/services/orderLines.ts:168-176`; в этом
-же файле она используется для подписи себестоимости — `mocks/orders.ts:2543`).
+же файле она используется для подписи себестоимости — `mocks/orders.ts:2544`).
 
 ### Expected
 
@@ -244,7 +244,7 @@ currency: data.currency ?? 'EUR',                                  // :1638 — 
 
 ## БАГ-08 — разделение строки не спрашивает про неделимый кусок
 
-**File:** `frontend_vue/src/services/mocks/orders.ts:3173`
+**File:** `frontend_vue/src/services/mocks/orders.ts:3174`
 **Severity:** Medium — разделение может оставить в заказе половину обрезка, которой на полке нет.
 **Источник:** К6, К3
 
@@ -288,10 +288,10 @@ apiPost(`/api/orders/${orderId}/shipments/${shipmentId}/cancel`, data)          
 ```
 
 Отмена делает ровно то же, чем обоснован ключ у первых двух: пишет обратные движения по складу
-(`frontend_vue/src/services/mocks/orders.ts:3958-3968`) и выпускает корректирующий счёт по каждому
-живому документу (`:3413`). Единственная защита сегодня — флаг занятости в карточке
-(`frontend_vue/src/composables/useOrderCard.ts:759`), то есть ровно то, что тот же §3 называет
-«не защита». Повтор от второго `SHIPMENT_ALREADY_CANCELLED` (`mocks/orders.ts:3908`) спасает
+(`frontend_vue/src/services/mocks/orders.ts:3959-3969`) и выпускает корректирующий счёт по каждому
+живому документу (`:3414`). Единственная защита сегодня — флаг занятости в карточке
+(`frontend_vue/src/composables/useOrderCard.ts:760`), то есть ровно то, что тот же §3 называет
+«не защита». Повтор от второго `SHIPMENT_ALREADY_CANCELLED` (`mocks/orders.ts:3909`) спасает
 только при том условии, что первый запрос дошёл; при таймауте после записи клиент получит отказ
 на операцию, которая удалась.
 
@@ -321,15 +321,15 @@ apiPost(`/api/orders/${orderId}/shipments/${shipmentId}/cancel`, data)          
 
 ## БАГ-10 — `POST /api/orders/:id/files` объявлен `void`, возвращает запись, и не проверяет `fileId`
 
-**File:** `frontend_vue/src/services/ordersService.ts:215-221`, `frontend_vue/src/services/mocks/orders.ts:2879-2901`
+**File:** `frontend_vue/src/services/ordersService.ts:215-221`, `frontend_vue/src/services/mocks/orders.ts:2880-2902`
 **Severity:** Low — форма ответа в клиенте не совпадает с реализацией, а неизвестная загрузка становится файлом с именем-заглушкой.
 **Источник:** К4, К3
 
 ### Problem
 
 Клиент объявляет `Promise<void>` (`frontend_vue/src/services/ordersService.ts:219`), мок
-возвращает `OrderFile` целиком (`frontend_vue/src/services/mocks/orders.ts:2900`). Карточка
-ответ выбрасывает (`frontend_vue/src/composables/useOrderCard.ts:529`) и рисует строку из
+возвращает `OrderFile` целиком (`frontend_vue/src/services/mocks/orders.ts:2901`). Карточка
+ответ выбрасывает (`frontend_vue/src/composables/useOrderCard.ts:530`) и рисует строку из
 своих данных (`:1621-1631`), поэтому расхождение не видно — до первого потребителя, которому
 запись понадобится.
 
@@ -341,9 +341,9 @@ apiPost(`/api/orders/${orderId}/shipments/${shipmentId}/cancel`, data)          
 name: originalName ?? `File ${fileSeq - 1}`,   // :2500
 ```
 
-Плюс `url`, `size` и `mime` заполняются заглушками (`frontend_vue/src/services/mocks/orders.ts:2893-2895`), то есть заказ получает
+Плюс `url`, `size` и `mime` заполняются заглушками (`frontend_vue/src/services/mocks/orders.ts:2894-2896`), то есть заказ получает
 файл, за которым ничего не стоит. Парный `DELETE` при этом на неизвестный id отказывает
-(`frontend_vue/src/services/mocks/orders.ts:2921`) — две половины одной операции ведут себя по-разному.
+(`frontend_vue/src/services/mocks/orders.ts:2922`) — две половины одной операции ведут себя по-разному.
 
 ### Expected
 
@@ -375,10 +375,10 @@ name: originalName ?? `File ${fileSeq - 1}`,   // :2500
 используется — удаление зовёт `lineEditErrorKey` (`frontend_vue/src/composables/useOrders.ts:53`,
 таблица — `frontend_vue/src/services/orderLineEdits.ts`, `ERROR_KEYS`). Карточка тоже её зовёт
 и объясняет почему: «a key, not the exception's own words»
-(`frontend_vue/src/composables/useOrderCard.ts:418-421`). Список — единственное место домена,
+(`frontend_vue/src/composables/useOrderCard.ts:419-422`). Список — единственное место домена,
 где этого не сделали, и именно он умеет получить четыре отказа разбора параметров
 (`UNKNOWN_SORT_KEY`, `UNKNOWN_SORT_DIRECTION`, `INVALID_DATE_FILTER`, `INVALID_PAGE` —
-`frontend_vue/src/services/mocks/orders.ts:1562`, `:1562`, `:1568`, `:1580`).
+`frontend_vue/src/services/mocks/orders.ts:1563`, `:1563`, `:1569`, `:1581`).
 
 ### Expected
 

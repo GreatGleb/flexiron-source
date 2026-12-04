@@ -335,9 +335,9 @@ header/query/form tenant_id игнорируются; загрузка акти�
    коде, потому что накопитель у каждой страницы свой: `fileIdsToAttach`
    (`useWarehouseBatch.ts:174`, наполняется `useWarehouseBatch.ts:187`;
    `useWarehouseOffcutCard.ts:136`, наполняется `useWarehouseOffcutCard.ts:150`) и
-   `pendingFileAdds` у заказа (`useOrderCard.ts:184`, наполняется `useOrderCard.ts:1659`).
+   `pendingFileAdds` у заказа (`useOrderCard.ts:185`, наполняется `useOrderCard.ts:1674`).
    Страница создания заказа не копит и того — кладёт файл прямо в `localOrder.files`
-   (`useOrderCreate.ts:324-342`), то есть привязки не будет даже после Save. Следствие для
+   (`useOrderCreate.ts:347-365`), то есть привязки не будет даже после Save. Следствие для
    сервера: закрывший вкладку до Save оставляет файл, который от привязанного не отличить —
    `is_draft=False` (`core/uploads/action.py:83`), `expires_at` пуст.
 2. **Ни один серверный эндпоинт привязку не принимает.** `grep -rn "fileIds\|file_ids" backend/app

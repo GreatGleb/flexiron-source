@@ -63,6 +63,7 @@ import {
   batchQuantityInLineUnit,
   buildOrderItem as buildItem,
   buildOrderService as buildService,
+  catalogPriceInLineUnit,
   claimsInBatchUnits,
   fifoShareInLineUnit,
   lineQuantityInBatchUnit,
@@ -388,20 +389,17 @@ function catalogueProducts(): ProductSpec[] {
     const catalogue = p.price as number
     // Каталожная цена названа за ЕДИНИЦУ ЦЕНЫ товара (`priceUomId`) — у арматуры
     // за тонну, у листа за килограмм, — а строка заказа держит деньги за ОДНУ
-    // свою единицу (Р1). Перевод делается здесь, один раз на весь сид: и бюджет
-    // количества, и запасная себестоимость, и засев цены читают уже переведённое
-    // число, поэтому второго места, где та же величина считалась бы иначе, нет.
+    // свою единицу (Р1). Перевод делает `catalogPriceInLineUnit` из
+    // `services/orderLines` — та же функция, что зовёт модалка добавления:
+    // она и есть одно место на проект.
     //
-    // Считает `priceIn` домена на том же снимке меры, что снимает строке
+    // Считает она `priceIn` домена на том же снимке меры, что снимает строке
     // `measureForProduct`: своё деление на `weightPerWarehouseUnitKg` отвечало бы
     // на вопрос про вес ЦЕЛОГО хлыста, а не одной единицы продажи, и у арматуры
     // с хлыстом 12 м разошлось бы с мерой ровно в двенадцать раз.
-    //
-    // `null` — пути от единицы цены до единицы строки в мере нет, и прежнее
-    // число остаётся: подменить его нулём значило бы сказать, что товар бесплатен.
-    const inLineUnit = priceIn(
+    const inLineUnit = catalogPriceInLineUnit(
       catalogue,
-      p.priceUomId ?? lineUomId,
+      p.priceUomId ?? null,
       lineUomId,
       measureForProduct(p, conversions),
     )
@@ -409,7 +407,10 @@ function catalogueProducts(): ProductSpec[] {
       id: p.id,
       name: p.name.en,
       unit,
-      price: inLineUnit ?? catalogue,
+      // `catalogPriceInLineUnit` возвращает число всегда (пути перевода нет —
+      // отдаёт каталожное), поэтому второго `?? catalogue` здесь не нужно:
+      // это была бы вторая проверка того же ответа.
+      price: inLineUnit,
     }
   })
 }

@@ -158,11 +158,11 @@
   удалений заказа — `:116`, `:168`, `:190`, `:198`, `:214`, `:398`.
 - Мок читает заголовок в `ifMatchVersion` (`frontend_vue/src/services/mocks/index.ts:1555-1560`) и
   подставляет его в разбор `DELETE` (`:1548`); **нет заголовка — проверки нет**.
-- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2073`),
+- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2074`),
   переводит `frontend_vue/src/services/orderLineEdits.ts:690`, обрабатывает карточка
-  (`frontend_vue/src/composables/useOrderCard.ts:551`): тост, сброс очереди, перезагрузка.
+  (`frontend_vue/src/composables/useOrderCard.ts:552`): тост, сброс очереди, перезагрузка.
 - **У одного из шести удалений версия не шлётся, и это не дефект.** Удаление записи истории
-  вызывают двое: карточка заказа — с версией (`frontend_vue/src/composables/useOrderCard.ts:341`,
+  вызывают двое: карточка заказа — с версией (`frontend_vue/src/composables/useOrderCard.ts:342`,
   `deleteOrderAuditEntry(id, entryId, atVersion())`), общая лента — без неё
   (`frontend_vue/src/services/auditFeedService.ts:52`, та же функция двумя аргументами против
   трёх у объявления `frontend_vue/src/services/ordersService.ts:210-216`). §11 соглашений называет
@@ -176,7 +176,7 @@
 
 | домен | Save сегодня | где |
 |---|---|---|
-| orders | `1 + N + M + K + L` последовательных запросов, начиная с `saveFormFields` | `frontend_vue/src/composables/useOrderCard.ts:428-541` |
+| orders | `1 + N + M + K + L` последовательных запросов, начиная с `saveFormFields` | `frontend_vue/src/composables/useOrderCard.ts:429-542` |
 | warehouse | два запроса без общей границы: `patchBatch` (`frontend_vue/src/composables/useWarehouseBatch.ts:262`), следом `createMovement` (`:269`) | там же |
 | clients | `1 + N + M`, начиная с `clientDelta` | `frontend_vue/src/composables/useClientCard.ts:273-304` |
 | settings | до десятка параллельных — `Promise.all` | `frontend_vue/src/composables/useSettings.ts:525` |
@@ -634,7 +634,7 @@ cd frontend_vue && npm run test:unit
 П43 требует, чтобы Save у `orders` и `warehouse` приходил **одним запросом**. Что в этом запросе
 лежит — какие поля, позиции, услуги, файлы, движения и в каком виде — описывается в контракте этих
 двух доменов, а не здесь: сегодня Save размазан на `1 + N + M + K + L` вызовов
-(`frontend_vue/src/composables/useOrderCard.ts:428-541`) и на два вызова склада
+(`frontend_vue/src/composables/useOrderCard.ts:429-542`) и на два вызова склада
 (`frontend_vue/src/composables/useWarehouseBatch.ts:262`, `:269`), и свести их в одно тело —
 работа доменного плана.
 
@@ -741,7 +741,7 @@ BCC (у отправки цена названа словами — «второ
 | отправка | чего не хватает | чем клиент добирает сегодня |
 |---|---|---|
 | `POST /api/products` | `201` несёт четыре поля против пятнадцати принимаемых (`backend/app/modules/products/features/create_product/schemas.py:33-38`) | переходом в карточку и полным `GET /api/products/:id` (`frontend_vue/src/views/admin/products/ProductsPage.vue:216`) |
-| `PATCH /api/products/:id` | журнал в ответе прежний: записи, которые породил сам `PATCH` (П36), в него не попадают (`frontend_vue/src/services/mocks/products.ts:14280`) | полным перезапросом карточки (`frontend_vue/src/composables/useProductCard.ts:256-258`) |
+| `PATCH /api/products/:id` | журнал в ответе прежний: записи, которые породил сам `PATCH` (П36), в него не попадают (`frontend_vue/src/services/mocks/products.ts:14290`) | полным перезапросом карточки (`frontend_vue/src/composables/useProductCard.ts:256-258`) |
 | `DELETE /api/products/:id` | ответ пуст (`frontend_vue/src/services/productsService.ts:123-125`) | перезапросом всего списка (`frontend_vue/src/composables/useProducts.ts:48-50`) |
 
 Четыре домена объявили свои ответы **достаточными** — это тоже результат Д5, и записывать в

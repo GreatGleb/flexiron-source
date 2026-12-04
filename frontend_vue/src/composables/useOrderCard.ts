@@ -19,6 +19,7 @@ import {
 } from '@/services/ordersService'
 import { getBatchCostBreakdown } from '@/services/warehouseService'
 import type { BatchOffer } from '@/types/warehouse'
+import type { LineMeasure } from '@/domain/measure'
 import {
   baseCurrencyOf,
   buildOrderItem,
@@ -1165,6 +1166,10 @@ export function useOrderCard(id: string) {
           unitPrice: number
           unitCost?: number
           offcutIds?: string[]
+          /** Снимок меры строки (Р3), снятый модалкой из того же товара, что у сервера. */
+          measure?: LineMeasure | null
+          /** Единица цены товара (Р1): `null` — цена за единицу строки. */
+          priceUomId?: string | null
         }>
       | {
           productId: string
@@ -1174,6 +1179,8 @@ export function useOrderCard(id: string) {
           unitPrice: number
           unitCost?: number
           offcutIds?: string[]
+          measure?: LineMeasure | null
+          priceUomId?: string | null
         },
     mode: AddLineMode | null = null,
   ) {
@@ -1223,6 +1230,14 @@ export function useOrderCard(id: string) {
         discountPercent: item.discountPercent,
         // The caption on a warehouse cost — see `baseCurrencyOf`.
         receivedCurrency: baseCurrencyOf(settings),
+        // Снимок меры и единица цены пришли из модалки — из тех же полей
+        // товара, из которых их берёт сервер. Вторая реализация снимка в
+        // проекте запрещена (Р3): у карточки и у модалки одна и та же
+        // `measureForProduct`, и колонка веса на экране обязана совпадать с
+        // колонкой веса после перезагрузки. Единица цены — по тому же
+        // правилу, что у `mockAddOrderItem`: `product.priceUomId ?? null`.
+        measure: item.measure ?? null,
+        priceUomId: item.priceUomId ?? null,
       })
     })
 

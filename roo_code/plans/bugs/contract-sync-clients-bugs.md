@@ -202,7 +202,7 @@ Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v))
 Начальное состояние фильтров именно такое: `{ search: '', status: null, sortBy: null, sortDir:
 'asc' }` (`frontend_vue/src/composables/useClients.ts:17`), и оно уходит в запрос как есть
 (`:27-31`). Так же поступают ещё два вызывающих: выбор клиента в создании заказа шлёт
-`status: null` намеренно (`frontend_vue/src/composables/useOrderCreate.ts:128-137`) и дашборд
+`status: null` намеренно (`frontend_vue/src/composables/useOrderCreate.ts:129-138`) и дашборд
 CRM (`frontend_vue/src/composables/useSalesCrmDashboard.ts:44-51`).
 
 Мок это полностью скрывает, потому что получает объект, а не строку, и коалесцирует:
@@ -249,7 +249,7 @@ export function mockGetClients(): Client[] {
 
 Читателей у этих полей в списке нет ни одного: страница списка берёт только поля карточки-строки
 (`frontend_vue/src/composables/useClients.ts:32`), выбор клиента в заказе — тоже
-(`frontend_vue/src/composables/useOrderCreate.ts:138`), дашборд CRM просит пять строк
+(`frontend_vue/src/composables/useOrderCreate.ts:139`), дашборд CRM просит пять строк
 (`frontend_vue/src/composables/useSalesCrmDashboard.ts:44-51`). Сама карточка читает лог
 отдельным запросом `GET /api/clients/:id/audit` (`frontend_vue/src/composables/useClientCard.ts:217-226`),
 а не из объекта клиента.

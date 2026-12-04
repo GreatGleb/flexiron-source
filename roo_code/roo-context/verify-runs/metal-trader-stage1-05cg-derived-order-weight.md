@@ -232,9 +232,9 @@ when a box is emptied». Падают они на утверждении о кл
 `SAVABLE_FIELDS`, `saveFormFields`, `patchOrder`, `buildOrderItem`).
 
 Три ссылки, которые мои же предложения сделали неверными, я убрал, а не оставил и не
-перенумеровал: `mocks/orders.ts:1845-1847` и `mocks/orders.ts:199-254` в `api/orders.md`,
-`mocks/orders.ts:1845-1847` и `src/services/ordersService.ts:80` в `audit/orders.md`,
-`mocks/orders.ts:235-245` и `types/order.ts:536-540` там же, где они стояли при старом
+перенумеровал: `mocks/orders.ts:1846-1848` и `mocks/orders.ts:200-255` в `api/orders.md`,
+`mocks/orders.ts:1846-1848` и `src/services/ordersService.ts:80` в `audit/orders.md`,
+`mocks/orders.ts:236-246` и `types/order.ts:536-540` там же, где они стояли при старом
 утверждении. Замер после этого показал, что ни одна новая битая ссылка в трёх моих документах не
 принадлежит переписанному мной предложению: построчный дифф отчёта по `api/orders.md` и
 `audit/orders.md` даёт только мишени в чужих абзацах, и все они — сдвиг на 1–4 строки.

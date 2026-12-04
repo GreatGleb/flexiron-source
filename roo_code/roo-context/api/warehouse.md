@@ -279,7 +279,7 @@ Save и только при непустой дельте (`:147-149`), Discard 
 Оценка строки заказа по FIFO: сколько будет стоить взять со склада `quantity` этого товара.
 Экранов склада среди вызывающих нет — оба в домене заказов: предпросмотр строки в диалоге
 добавления позиций (`frontend_vue/src/views/admin/orders/AddOrderItemsModal.vue:467`) и пересчёт
-строк карточки заказа (`frontend_vue/src/composables/useOrderCard.ts:1186`).
+строк карточки заказа (`frontend_vue/src/composables/useOrderCard.ts:1193`).
 Save-режим: чтение, вспомогательное.
 
 Запрос: путь плюс один обязательный query — `quantity`, сериализованный `String()`
@@ -960,7 +960,7 @@ locationNotes }` (`useWarehouseOffcutCreate.ts:32-54`), то есть на пр�
 (`frontend_vue/src/types/warehouse.ts:319-321`,
 `frontend_vue/src/services/mocks/warehouse.ts:1136-1150`).
 Save-режим: чтение. Один вызывающий — диалог добавления позиций заказа, после выбора товара
-(`views/admin/orders/AddOrderItemsModal.vue:281`).
+(`views/admin/orders/AddOrderItemsModal.vue:310`).
 
 Запрос: один query — `productId` (`frontend_vue/src/services/warehouseService.ts:149-151`).
 
@@ -1255,7 +1255,7 @@ Save-режим: quick-action, пятеро вызывающих: модал с�
 Отдельно про `referenceType`: прежний контракт перечисляет пять значений
 (`roo_code/roo-context/03-api-contract.md:1531`), а домен заказов пишет туда четыре других —
 `order-shipment`, `order-shipment-cancelled`, `order-return`, `order-return-writeoff`
-(`frontend_vue/src/services/mocks/orders.ts:3848`, `:3961`, `:4352`, `:4369`), и ни одно из четырёх
+(`frontend_vue/src/services/mocks/orders.ts:3849`, `:3962`, `:4353`, `:4370`), и ни одно из четырёх
 не уменьшает агрегат продажи (БАГ-13). Перечень **открыт** и на схеме (`reference_type` —
 `String(50)` без ограничения, `backend/app/modules/warehouse/shared/models.py:130`); кто им владеет
 — **решение владельца**.
