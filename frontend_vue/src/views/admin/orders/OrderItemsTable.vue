@@ -21,6 +21,7 @@ import {
   isFrozenLine,
   lineMargin,
   lineStateLabel,
+  lineWeightText,
   visibleLineCells,
   type CellField,
   type CellRights,
@@ -30,10 +31,19 @@ import {
 import '@styles/admin/orders_card.css'
 
 /**
- * The goods table of an order. Lifted out of the card, and since then one column
- * has moved: the unit is no longer a column of its own but part of the quantity
+ * The goods table of an order. Lifted out of the card, and since then two columns
+ * have changed. The unit is no longer a column of its own but part of the quantity
  * cell (`UnitAmountInput`), together with the same quantity expressed in the
- * other units the line can take and a hint that it will need cutting.
+ * other units the line can take and a hint that it will need cutting. And the
+ * line's weight is a column of its own (`line-weight`), standing between the
+ * numeric cells and the margin.
+ *
+ * The weight column is shown to everyone, `canSeeCost` or not: how much metal the
+ * line is, is what the client is buying — it is not a cost, and the reader who
+ * may not see the money may still have to load the lorry. `lineWeightText` is the
+ * only thing asked for it, and behind it stands the same `lineWeightIn` that sums
+ * into `Order.totalWeight` (Р10) — a second weight formula beside that one would
+ * let the row and the total disagree.
  *
  * Everything else is unchanged markup, classes and data-test, because the create
  * page renders this table too and the e2e suite reaches into it by `data-test`.
@@ -227,6 +237,7 @@ function requiresCut(item: OrderItem): boolean {
             <th v-for="cell in LINE_CELLS" :key="cell.field" class="num">
               {{ t(cell.label) }}
             </th>
+            <th class="num">{{ t('orders.col_weight_kg') }}</th>
             <th v-if="canSeeCost" class="num">{{ t('orders.col_margin_amount') }}</th>
             <th>{{ t('orders.col_state') }}</th>
             <th></th>
@@ -351,6 +362,7 @@ function requiresCut(item: OrderItem): boolean {
                 >{{ t('orders.line_requires_cut') }}</span
               >
             </td>
+            <td class="num" data-test="line-weight">{{ lineWeightText(item) }}</td>
             <td
               v-if="canSeeCost"
               class="num"

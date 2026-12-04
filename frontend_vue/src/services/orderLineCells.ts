@@ -16,7 +16,7 @@
  * edit — both passed in.
  */
 import { canDeleteLine, canEditLineField, type LineEditOp, type LineKind } from './orderLineEdits'
-import { toPricingLine } from './orderLines'
+import { lineWeightIn, toPricingLine } from './orderLines'
 import { calcLine, formatCents as money } from '@/domain/orderPricing'
 import type { OrderItem, OrderService } from '@/types/order'
 
@@ -178,6 +178,22 @@ export function commitCellEdit(
   // holds. An input still displaying a refused value is what makes an admin
   // believe the edit landed.
   el.value = cellValue(line, field)
+}
+
+/**
+ * Что показывает ячейка веса строки: число килограммов или прочерк.
+ *
+ * Своей формулы веса здесь нет — только вызов `lineWeightIn`, той же функции,
+ * которой считает сумму `weightOfLines` (Л5). Килограмм назван здесь потому же,
+ * почему он назван в заголовке колонки (`orders.col_weight_kg`): колонка о
+ * килограммах и есть, и это не вторая копия справочника единиц.
+ *
+ * `null` — у строки нет меры или в мере нет пути до килограммов. Показывается
+ * прочерк, а не `0`: ноль сказал бы «невесомо» там, где правда — «неизвестно».
+ */
+export function lineWeightText(line: OrderItem): string {
+  const kg = lineWeightIn(line, 'uom-kg')
+  return kg === null ? '—' : String(kg)
 }
 
 /** Actual margin — the money left after the discount, not the planned markup. */

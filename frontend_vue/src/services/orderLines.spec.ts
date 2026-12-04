@@ -5,14 +5,17 @@ import {
   buildOrderItem,
   buildOrderService,
   lineQuantityInBatchUnit,
+  lineWeightIn,
   marginFor,
   pricingSeedFor,
   splitAllocations,
   stockCostFor,
   toPricingLine,
+  weightOfLines,
 } from './orderLines'
 import type { OrderLineAllocation } from '@/types/order'
-import type { LineMeasure } from '@/domain/measure'
+import { productMeasure, type LineMeasure } from '@/domain/measure'
+import type { UomConversion } from '@/types/settings'
 import { calcLine, isPriceLocked, validateLine, round2 } from '@/domain/orderPricing'
 
 describe('marginFor', () => {
@@ -387,5 +390,73 @@ describe('граница строка ↔ партия для голого ко�
     // ровно как у `toWarehouseQuantity` в домене.
     expect(batchQuantityInLineUnit(5, { unit: 'm', measure: tonnesAndKilos })).toBe(5)
     expect(lineQuantityInBatchUnit(5, { unit: 'm', measure: tonnesAndKilos })).toBe(5)
+  })
+})
+
+describe('вес строки (Р10)', () => {
+  /** Единственное статическое правило справочника, которое здесь нужно. */
+  const CONVERSIONS: UomConversion[] = [
+    { id: 'conv-ton-kg', fromUomId: 'uom-t', toUomId: 'uom-kg', type: 'static', factor: 1000 },
+  ]
+
+  /**
+   * Мера арматуры `prod-107` из сида, собранная тем же `productMeasure`, которым
+   * её собирает мок: склад и продажа в метрах, 0,888 кг/м, хлыст 12 м. Числа
+   * руками не выписаны нарочно — выписанный `perBase` был бы второй записью того
+   * же правила, и путаница «вес метра / вес хлыста» в нём уже не читалась бы.
+   */
+  const rebar = productMeasure(
+    {
+      warehouseUomId: 'uom-m',
+      saleUomId: 'uom-m',
+      warehouseToSaleFactor: null,
+      weightPerWarehouseUnitKg: 0.888,
+      pieceLengthM: 12,
+      pieceAreaM2: null,
+    },
+    CONVERSIONS,
+  )
+
+  /** Штуки, у которых мера есть, а пути до килограммов в ней нет. */
+  const pieces: LineMeasure = {
+    baseUomId: 'uom-pcs',
+    perBase: { 'uom-pcs': 1 },
+    source: 'product',
+  }
+
+  it('десять метров весят вес десяти МЕТРОВ, а не десяти хлыстов', () => {
+    const line = { quantity: 10, unit: 'm', measure: rebar }
+
+    // 10 м × 0,888 кг/м. Хлыст — 12 м, то есть 10,656 кг; счёт по хлысту дал бы
+    // 106,56 кг, и число это выглядит столь же правдоподобно.
+    expect(lineWeightIn(line, 'uom-kg')).toBe(8.88)
+    expect(lineWeightIn(line, 'uom-kg')).not.toBe(106.56)
+
+    // И ровно то же число приходит через сумму: одна функция на обе стороны.
+    expect(weightOfLines([line])).toEqual({ kg: 8.88, withoutWeight: 0 })
+  })
+
+  it('единица строки — та, которой строка себя называет, а не та, в которой весят', () => {
+    // Десять ХЛЫСТОВ — это 120 м, и весят они в двенадцать раз больше, чем
+    // десять метров. Ответ «10» здесь означал бы, что вернули количество.
+    expect(lineWeightIn({ quantity: 10, unit: 'pcs', measure: rebar }, 'uom-kg')).toBe(106.56)
+    expect(lineWeightIn({ quantity: 10, unit: 'm', measure: rebar }, 'uom-kg')).not.toBe(10)
+  })
+
+  it('весовая единица — аргумент: те же десять метров в тоннах', () => {
+    expect(lineWeightIn({ quantity: 10, unit: 'm', measure: rebar }, 'uom-t')).toBe(0.00888)
+  })
+
+  it('без меры — null, а не ноль: «неизвестно» и «невесомо» не одно и то же', () => {
+    expect(lineWeightIn({ quantity: 10, unit: 'm', measure: null }, 'uom-kg')).toBeNull()
+    expect(lineWeightIn({ quantity: 10, unit: 'm', measure: null }, 'uom-kg')).not.toBe(0)
+  })
+
+  it('мера без пути до килограммов — тоже null, и строка идёт в счётчик', () => {
+    const line = { quantity: 5, unit: 'pcs', measure: pieces }
+    expect(lineWeightIn(line, 'uom-kg')).toBeNull()
+
+    // Та же строка в сумме: не слагаемое-ноль, а единица счётчика «без веса».
+    expect(weightOfLines([line])).toEqual({ kg: 0, withoutWeight: 1 })
   })
 })

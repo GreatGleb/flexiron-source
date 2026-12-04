@@ -183,7 +183,7 @@ $ npx vite build    → ✓ built in 8.14s, exit 0   (питфолл #67: шаб
 | **Л2** i18n | скрипт-счётчик по `src/i18n/admin/orders.ts` | все 15 ключей ровно по 3 вхождения (ru/en/lt), `@` в новых значениях нет | чисто |
 | **Л3** контракт и HTTP | новая спека `offcut-offers-route.spec.ts` через сервисный слой + `test:audit` | 2 passed; conformance-спека сверяет §6 с тем, что бросает мок | чисто после правки контракта |
 | **Л4** мок = правда | чтение `mockGetOffcutOffers` / `mockOffcutAllocations` | возвращают новые объекты, а не ссылку на `offcutStore`; русских строк в данные не добавлено | чисто |
-| **Л5** один источник | `grep -rn "offcutId:" src/ \| grep -v null` и `grep -rn resolveOffcutMaterial src/` | аллокацию из обрезка строит ровно одно место — `orderLines.ts:546`; обе функции мока зовут его | чисто |
+| **Л5** один источник | `grep -rn "offcutId:" src/ \| grep -v null` и `grep -rn resolveOffcutMaterial src/` | аллокацию из обрезка строит ровно одно место — `orderLines.ts:564`; обе функции мока зовут его | чисто |
 | **Л6** UI и CSS | чтение шаблона + `npx vite build` | `name-link` определён локально (#63), пустое состояние внутри карточки и не мигает при загрузке (#30, #52), брейкпоинт 600px (#29), `@click` однооператорный (#67), HTML-комментариев в шаблоне нет (#9) | чисто |
 | **Л7** права, флаги, роутинг | `grep -n "admin-warehouse-cutting\|admin-warehouse-batch" src/router/index.ts` | обе строки есть; ссылка на резку под флагом `warehouseCutting`; новых флагов не заведено | чисто |
 | **Л8** сохранение | чтение `save()` в `useOrderCard` | ошибка добавления строки идёт через `lineEditErrorKey`, невыведенная строка остаётся в `pendingItems`; clean-slate не нарушен — выбор кусков живёт локально до Save | чисто |
@@ -307,7 +307,7 @@ cannot leave one» — и записывает её в `shortage`. Ни одно
 **2. Хуже: СМЕШАННАЯ строка (кусок 2 + партия 5 из FIFO, `quantity` 7) не отгружает
 ВООБЩЕ НИЧЕГО**, хотя партийная половина на полке лежит. `mockPlanOrderShipment` обещает
 `shippable = 5`, а `mockCreateShipment` на этих же 5 бросает `SHIPMENT_EXCEEDS_STOCK`
-(`orders.ts:3114`): `splitAllocations` (`orderLines.ts:486`) отдаёт первыми 2 куска — их
+(`orders.ts:3114`): `splitAllocations` (`orderLines.ts:504`) отдаёт первыми 2 куска — их
 пропускают — плюс 3 партии, `missing = 2`. Сломан заявленный в докблоке `planShipment`
 (`orders.ts:3073-3074`) инвариант «Same planner as the shipment itself, so the dialog cannot
 offer a quantity the write-off would then refuse». Путь пользовательский:
