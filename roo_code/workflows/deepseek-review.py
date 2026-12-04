@@ -219,15 +219,32 @@ def post(body, key, timeout, api=API):
         time.sleep(5 * 2 ** attempt)
 
 
+def post_verdict(body, key, timeout, api=API):
+    """Принудительный вердикт: `tool_choice: "none"` при описанных инструментах.
+
+    Не всякий совместимый с OpenAI адрес (`--api`) знает `tool_choice`. Отказ разбором
+    запроса — единственный случай, когда возвращаемся к старому поведению без инструментов:
+    хуже, чем сейчас, не будет, а ночь не встанет на чужом прокси.
+    """
+    try:
+        return post(body, key, timeout=timeout, api=api)
+    except RuntimeError as error:
+        if "HTTP 400" not in str(error):
+            raise
+        log(f"адрес не принял tool_choice, повтор без инструментов: {error}")
+        plain = {k: v for k, v in body.items() if k not in ("tools", "tool_choice")}
+        return post(plain, key, timeout=timeout, api=api)
+
+
 def review(prompt, reader, model, key, effort, deadline, max_turns, max_tokens, api=API,
            max_cost=None, max_tools=None):
     """max_cost — потолок денег приёмки в $: перед каждым вызовом прикидывается, что он
     обойдётся как самый дорогой из уже сделанных; не влезает — OverBudget. Прикидка по
     прошлому вызову не держала потолок: повтор 2026-12-04 — $0.33–0.44 при потолке $0.3,
     потому что принудительный вердикт с рассуждением дороже дешёвого хода с грепом.
-    max_tools — потолок вызовов инструментов: исчерпан — инструменты убираются, нужен вердикт."""
+    max_tools — потолок вызовов инструментов: исчерпан — вызывать нечего, нужен вердикт."""
     messages = [{"role": "user", "content": prompt + GUIDE}]
-    nudged = False
+    nudged = forced = False
     spent_calls, spent, dearest, tools_used = [], 0.0, 0.0, 0
     for turn in range(max_turns + 2):
         left = deadline - time.monotonic()
@@ -239,13 +256,24 @@ def review(prompt, reader, model, key, effort, deadline, max_turns, max_tokens, 
         if effort:
             body["reasoning_effort"] = effort
         last = turn >= max_turns or (max_tools is not None and tools_used >= max_tools)
+        body["tools"] = TOOLS
         if last:
-            # Потолок ходов: инструменты убраны, остаётся только вердикт.
-            messages.append({"role": "user", "content": "Ходы кончились. Дай вердикт сейчас: только "
-                                                        "JSON-объект результата, без инструментов."})
-        else:
-            body["tools"] = TOOLS
-        answer = post(body, key, timeout=min(left, 900), api=api)
+            # Потолок ходов: вызовы запрещены ВЫБОРОМ, а описания инструментов остаются в
+            # запросе. Убрать сам `tools`, когда в истории уже есть вызовы, нельзя: ночь
+            # 2026-12-04-1529 встала на этом дважды подряд. Модель продолжала звать
+            # инструменты, но без грамматики вызов вываливался в текст сырой разметкой
+            # `<｜｜DSML｜｜tool_calls>` (а один раз текст пришёл пустым вовсе) — JSON в таком
+            # ответе не находился, приёмка кончалась `no_verdict`, и задача браковалась
+            # ни за что.
+            body["tool_choice"] = "none"
+            if not forced:
+                # Подталкивание, потраченное на обычном ходу, не должно лишать его
+                # принудительный ход: счёт попыток начинается здесь заново.
+                forced, nudged = True, False
+                messages.append({"role": "user", "content": "Ходы кончились. Дай вердикт сейчас: только "
+                                                            "JSON-объект результата, без инструментов."})
+        answer = post_verdict(body, key, timeout=min(left, 900), api=api) if last \
+            else post(body, key, timeout=min(left, 900), api=api)
         usage = answer.get("usage") or {}
         message = answer["choices"][0]["message"]
         calls = message.get("tool_calls") or []
@@ -261,6 +289,10 @@ def review(prompt, reader, model, key, effort, deadline, max_turns, max_tokens, 
         # ждёт его в истории хода, иначе рассуждение начинается заново.
         kept = {k: message[k] for k in ("role", "content", "reasoning_content", "tool_calls") if message.get(k)}
         kept.setdefault("content", "")
+        if last:
+            # Отвечать на эти вызовы нечем — ходов нет. Оставить их в истории значит послать
+            # следующим запросом вызов без ответа, то есть сломанную переписку.
+            kept.pop("tool_calls", None)
         messages.append(kept)
         if calls and not last:
             for call in calls:
@@ -271,10 +303,13 @@ def review(prompt, reader, model, key, effort, deadline, max_turns, max_tokens, 
         try:
             return extract_json_object(message.get("content") or "")
         except RuntimeError:
-            if nudged or last:
+            if nudged:
                 raise
             nudged = True
-            messages.append({"role": "user", "content": "Ответ без JSON. Дай только JSON-объект результата."})
+            # Подталкивание работает и на принудительном ходу: именно он самый хрупкий —
+            # там модель либо молчит, либо пишет разметку вызова текстом.
+            messages.append({"role": "user", "content": "Ответ без JSON. Инструменты закрыты, звать их "
+                                                        "нечем. Дай только JSON-объект результата."})
     raise RuntimeError("нет вердикта")
 
 

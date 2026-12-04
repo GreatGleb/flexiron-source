@@ -130,12 +130,80 @@ class LoopTest(RepoCase):
                               review_mod.time.monotonic() + 600, 10, 1000, max_cost=0.4)
         self.assertEqual(len(sent), 2)
 
-    def test_tool_cap_takes_tools_away(self):
+    def test_tool_cap_forbids_calls_by_choice_and_keeps_the_tools_described(self):
+        """Описания инструментов остаются, звать их запрещено выбором.
+
+        Ночь 2026-12-04-1529 встала дважды подряд именно на том, что `tools` убирали из
+        запроса: без грамматики модель всё равно звала инструменты, но вызов выпадал в
+        текст сырой разметкой, JSON в ответе не находился — `no_verdict`.
+        """
         grep = answer(calls=[("grep", {"pattern": "x"}), ("grep", {"pattern": "y"})])
         result, sent = self.run_loop([grep, answer(json.dumps(VERDICT))], max_tools=2)
         self.assertEqual(json.loads(result), VERDICT)
         self.assertIn("tools", sent[0])
-        self.assertNotIn("tools", sent[1])
+        self.assertNotIn("tool_choice", sent[0])
+        self.assertIn("tools", sent[1])
+        self.assertEqual(sent[1]["tool_choice"], "none")
+
+    def test_forced_verdict_without_json_gets_a_second_try(self):
+        """Принудительный ход — самый хрупкий: там модель молчит или пишет разметку текстом.
+
+        Раньше он был одноразовым (`if nudged or last: raise`), и один такой ответ
+        браковал задачу, к коду которой претензий не было.
+        """
+        grep = answer(calls=[("grep", {"pattern": "x"})])
+        leak = answer("<｜｜DSML｜｜tool_calls><｜｜DSML｜｜invoke name=\"read_file\">")
+        result, _ = self.run_loop([grep, leak, answer(json.dumps(VERDICT))], max_tools=1)
+        self.assertEqual(json.loads(result), VERDICT)
+        # И пустой текст — тот самый ответ, которым ночь 2026-12-04-1529 забраковала первую
+        # попытку: все токены ушли в рассуждение, содержимого не осталось.
+        result, _ = self.run_loop([grep, answer("", reasoning="молчу"),
+                                   answer(json.dumps(VERDICT))], max_tools=1)
+        self.assertEqual(json.loads(result), VERDICT)
+        # Подталкивание одно: второй ответ без JSON подряд — уже отказ, деньги не жжём.
+        with self.assertRaises(RuntimeError):
+            self.run_loop([grep, leak, answer("")], max_tools=1)
+
+    def test_nudge_spent_before_the_cap_does_not_disarm_the_forced_turn(self):
+        grep = answer(calls=[("grep", {"pattern": "x"})])
+        result, _ = self.run_loop([answer("всё хорошо"), grep, answer(""),
+                                   answer(json.dumps(VERDICT))], max_tools=1)
+        self.assertEqual(json.loads(result), VERDICT)
+
+    def test_forced_turn_drops_unanswerable_tool_calls_from_history(self):
+        grep = answer(calls=[("grep", {"pattern": "x"})])
+        stray = answer("не JSON", calls=[("grep", {"pattern": "z"})])
+        _, sent = self.run_loop([grep, stray, answer(json.dumps(VERDICT))], max_tools=1)
+        tail = sent[-1]["messages"]
+        self.assertTrue(all("tool_calls" not in m for m in tail[-3:]), tail[-3:])
+        self.assertTrue(all(m["role"] != "tool" for m in tail[-2:]), tail[-2:])
+
+    def test_endpoint_that_rejects_tool_choice_falls_back_to_no_tools(self):
+        grep = answer(calls=[("grep", {"pattern": "x"})])
+        sent, replies = [], [grep, answer(json.dumps(VERDICT))]
+
+        def fake_post(body, key, timeout, api=None):
+            sent.append(json.loads(json.dumps(body)))
+            if "tool_choice" in body:
+                raise RuntimeError("HTTP 400: tool_choice is not supported")
+            return replies.pop(0)
+        with mock.patch.object(review_mod, "post", fake_post):
+            result = review_mod.review("ПРОМПТ", self.reader, "deepseek-v4-pro", "k", "max",
+                                       review_mod.time.monotonic() + 600, 10, 1000, max_tools=1)
+        self.assertEqual(json.loads(result), VERDICT)
+        self.assertNotIn("tools", sent[-1])
+
+    def test_other_http_errors_on_the_forced_turn_are_not_swallowed(self):
+        grep = answer(calls=[("grep", {"pattern": "x"})])
+
+        def fake_post(body, key, timeout, api=None):
+            if "tool_choice" in body:
+                raise RuntimeError("HTTP 500: сервер лёг")
+            return grep
+        with mock.patch.object(review_mod, "post", fake_post), \
+                self.assertRaisesRegex(RuntimeError, "HTTP 500"):
+            review_mod.review("ПРОМПТ", self.reader, "deepseek-v4-pro", "k", "max",
+                              review_mod.time.monotonic() + 600, 10, 1000, max_tools=1)
 
     def test_tool_call_then_verdict(self):
         result, sent = self.run_loop([answer(calls=[("grep", {"pattern": "LIMIT"})]),
@@ -159,7 +227,7 @@ class LoopTest(RepoCase):
         grep = answer(calls=[("grep", {"pattern": "x"})])
         result, sent = self.run_loop([grep, grep, answer(json.dumps(VERDICT))], max_turns=2)
         self.assertEqual(json.loads(result), VERDICT)
-        self.assertNotIn("tools", sent[-1])
+        self.assertEqual(sent[-1]["tool_choice"], "none")
         self.assertIn("Ходы кончились", sent[-1]["messages"][-1]["content"])
 
 
