@@ -21,12 +21,13 @@ import {
   priceIn,
   productMeasure,
   toWarehouseQuantity,
+  withBatchActuals,
   type LineMeasure,
   type MeasureProductInput,
 } from '@/domain/measure'
 import { roundQuantity } from '@/domain/quantity'
 import { uomIdFromOrderLineUnit } from '@/domain/uom'
-import type { UomConversion } from '@/types/settings'
+import type { UomConversion, WeightBasis } from '@/types/settings'
 import { resolveOffcutMaterial, type OffcutMaterialInput } from '@/domain/cutting'
 import type { BatchOffer, BatchPick } from '@/types/warehouse'
 import {
@@ -220,34 +221,95 @@ export interface ProductMeasureSource {
 }
 
 /**
- * Снимок меры строки, снятый с товара, — ЕДИНСТВЕННАЯ его реализация (Р3).
+ * Факты партии, которыми она вправе поправить меру строки (Р3).
+ *
+ * Ровно два поля и оба необязательны: длина одного хлыста и вес одной складской
+ * единицы, измеренные при приёмке. Отдельный тип, а не `WarehouseBatch` и не
+ * `BatchOffer`: мере от партии нужно только это, и перечислено оно поимённо —
+ * чтобы новое поле партии не попадало в меру само собой.
+ */
+export interface BatchMeasureFacts {
+  actualWeightPerUnitKg: number | null
+  pieceLengthM: number | null
+}
+
+/**
+ * Снимок меры строки — ЕДИНСТВЕННАЯ его реализация (Р3).
  *
  * Строка запоминает, сколько каждой единицы в одной складской единице товара, и
  * запоминает навсегда: правка товара не переписывает выписанный документ. Значит
- * снимок делает эта функция, а не каждый вызывающий сам: мок заказов и страница
- * создания обязаны получить одну и ту же меру, а вторая копия разошлась бы с
- * первой на первой же правке (Л5).
+ * снимок делает эта функция, а не каждый вызывающий сам: мок заказов и слой
+ * правки строки обязаны получить одну и ту же меру, а вторая копия разошлась бы
+ * с первой на первой же правке (Л5).
  *
  * Своего пересчёта здесь нет. `warehouseToSaleFactor` товара — ребро графа внутри
  * `productMeasure`, рядом со статическими правилами справочника; второе умножение
- * на него рядом с графом и было бы той второй записью одного правила.
+ * на него рядом с графом и было бы той второй записью одного правила. Факты
+ * партии накладывает `withBatchActuals` домена — тоже одна функция на проект.
  *
  * `null` — у товара нет складской единицы, и переводить нечего. Это ответ, а не
  * пропуск: строка живёт с пустой мерой и показывает единицу, в которой её ввели.
+ */
+export function measureForLine(input: {
+  product: ProductMeasureSource
+  conversions: UomConversion[]
+  /** Факты ЗАКРЕПЛЁННОЙ партии или `null` — партия строку не называет. */
+  batch: BatchMeasureFacts | null
+  /** Настройка арендатора: от чего считать вес (`constants.weightBasis`). */
+  weightBasis: WeightBasis
+}): LineMeasure | null {
+  const source: MeasureProductInput = {
+    warehouseUomId: input.product.warehouseUomId,
+    saleUomId: input.product.saleUomId,
+    warehouseToSaleFactor: input.product.warehouseToSaleFactor,
+    weightPerWarehouseUnitKg: input.product.weightPerWarehouseUnitKg,
+    pieceLengthM: input.product.pieceLengthM ?? null,
+    pieceAreaM2: input.product.pieceAreaM2 ?? null,
+  }
+  const nominal = productMeasure(source, input.conversions)
+  if (nominal === null || input.batch === null) return nominal
+  // Какую из двух величин партия вправе подменить и при каком `weightBasis` —
+  // решает `withBatchActuals` домена, и только она: длина хлыста берётся
+  // всегда, фактический вес — только при `'actual'`.
+  return withBatchActuals(nominal, input.batch, input.weightBasis)
+}
+
+/**
+ * Частный случай снимка: партии нет, мера целиком номинальная.
+ *
+ * Отдельная функция, а не второй снимок: тело у неё — один вызов `measureForLine`.
+ * Зовут её те, у кого партии в руках нет вовсе — сид заказов, шаблон повторного
+ * заказа, остаток полки в единице строки. `weightBasis` им безразличен: без
+ * партии подменять вес нечем, и `'theoretical'` здесь — не выбор настройки, а
+ * признание, что вопрос не задан.
  */
 export function measureForProduct(
   product: ProductMeasureSource,
   conversions: UomConversion[],
 ): LineMeasure | null {
-  const input: MeasureProductInput = {
-    warehouseUomId: product.warehouseUomId,
-    saleUomId: product.saleUomId,
-    warehouseToSaleFactor: product.warehouseToSaleFactor,
-    weightPerWarehouseUnitKg: product.weightPerWarehouseUnitKg,
-    pieceLengthM: product.pieceLengthM ?? null,
-    pieceAreaM2: product.pieceAreaM2 ?? null,
-  }
-  return productMeasure(input, conversions)
+  return measureForLine({ product, conversions, batch: null, weightBasis: 'theoretical' })
+}
+
+/**
+ * Факты ЗАКРЕПЛЁННОЙ партии, и только когда вход назвал ОДНУ партию (Р3).
+ *
+ * Решает ВХОД — `batchPicks` длиной ровно один, — а не вычисленная раскладка:
+ * раскладку считают уже по снимку меры, и снимок, зависящий от неё, зависел бы
+ * от самого себя. Два пика, пустой выбор и `null` оставляют меру номинальной:
+ * строка, покрытая двумя партиями с разными хлыстами, не может взять длину ни
+ * у одной из них, не соврав про другую.
+ *
+ * Откуда брать сами факты, решает вызывающий: у сервера это складская запись
+ * партии, у карточки — предложение `BatchOffer`, в котором те же два поля уже
+ * приехали. Правило «одна партия — её факты» живёт здесь, один раз, и зовут
+ * его обе стороны.
+ */
+export function batchFactsForPicks(
+  picks: readonly BatchPick[] | null | undefined,
+  factsOf: (batchId: string) => BatchMeasureFacts | undefined,
+): BatchMeasureFacts | null {
+  if (!picks || picks.length !== 1) return null
+  return factsOf(picks[0]!.batchId) ?? null
 }
 
 // ─── The line ↔ batch boundary (Р4) ─────────────────────────────────────────

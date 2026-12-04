@@ -151,7 +151,7 @@
 
 ### 2.3. Фронт: пишет ровно один домен из девяти
 
-- Заказы пишут через `appendHistory` (`frontend_vue/src/services/mocks/orders.ts:1943`), единственный
+- Заказы пишут через `appendHistory` (`frontend_vue/src/services/mocks/orders.ts:1952`), единственный
   `push` в журнал — `order.auditLog.push(stored)` (`:1893`). Мест вызова семь: прямой у смены
   статуса (`:1834`) и шесть через `recordInHistory` (`:1903`) — `:2268`, `:2331`, `:2707`, `:2722`,
   `:3454`, `:3829`. Замер владельца в П36: мутирующих операций у заказа **24**, след оставляют
@@ -162,7 +162,7 @@
   `mocks/products.ts:14328`, `mocks/suppliers.ts:467`, `mocks/warehouse.ts:1888`, `:1908`,
   `:1924`, `:1957`. То есть запись удалить можно, а появиться ей неоткуда.
 - Журналы этих доменов **засеяны** и отдаются в ленту как источники: пять функций
-  `*AuditSources` — `mocks/products.ts:14340`, `mocks/orders.ts:5187`, `mocks/clients.ts:1180`,
+  `*AuditSources` — `mocks/products.ts:14340`, `mocks/orders.ts:5244`, `mocks/clients.ts:1180`,
   `mocks/suppliers.ts:552`, `mocks/warehouse.ts:1970`; сшивает их `allSources`
   (`frontend_vue/src/services/mocks/auditFeed.ts:23-31`).
 
@@ -182,9 +182,9 @@
 - Неизвестный `entryId` — отказ, а не тихий no-op, и это уже сделано. **Но кодов два:**
   `AUDIT_ENTRY_NOT_FOUND` у восьми видов (`mocks/clients.ts:1142`, `mocks/suppliers.ts:466`,
   `mocks/products.ts:14327`, `mocks/warehouse.ts:1885`, `:1887`, `:1905`, `:1907`, `:1921`,
-  `:1923`, `:1937`) и свой у заказа — `ORDER_AUDIT_ENTRY_NOT_FOUND` (`mocks/orders.ts:2770`,
-  словарь `services/orderLineEdits.ts:612`, каталог §6 контракта заказов —
-  `roo_code/plans/orders/orders-backend-contract.md:451`).
+  `:1923`, `:1937`) и свой у заказа — `ORDER_AUDIT_ENTRY_NOT_FOUND` (`mocks/orders.ts:2827`,
+  словарь `services/orderLineEdits.ts:676`, каталог §6 контракта заказов —
+  `roo_code/plans/orders/orders-backend-contract.md:455`).
 
 ### 2.5. Десятого вида нет ни в одном виде
 
@@ -291,9 +291,9 @@
    равенством, `errorMessageKey` (`frontend_vue/src/services/apiErrorCode.ts:64-74`), сравнение
    `candidate` (`:71`). То есть живой опасности нет; запрет держится как записанное правило,
    а решает первый довод — один код на одно условие.
-   Снятие кода трогает три места: `frontend_vue/src/services/mocks/orders.ts:2770`,
-   `frontend_vue/src/services/orderLineEdits.ts:612` и каталог §6 контракта заказов
-   (`roo_code/plans/orders/orders-backend-contract.md:451`), который **читает спека**
+   Снятие кода трогает три места: `frontend_vue/src/services/mocks/orders.ts:2827`,
+   `frontend_vue/src/services/orderLineEdits.ts:676` и каталог §6 контракта заказов
+   (`roo_code/plans/orders/orders-backend-contract.md:455`), который **читает спека**
    `order-audit-contract-conformance.spec.ts`, — значит правится одной задачей, вместе.
 5. **Удаление записи оставляет мета-след в серверном логе** (П40) и **не показывается на
    фронте**. Ни в одном домене мета-запись в ленту не попадает.
@@ -380,8 +380,8 @@
       свойства чувствительны, какой путь удаления. Ссылка на этот файл вместо копии правила.
 
 Дополнительно **только для `orders`:** снять `ORDER_AUDIT_ENTRY_NOT_FOUND` в трёх местах
-разом — `mocks/orders.ts:2770`, `services/orderLineEdits.ts:612`,
-`roo_code/plans/orders/orders-backend-contract.md:451` — и поправить i18n-ключ, на который
+разом — `mocks/orders.ts:2827`, `services/orderLineEdits.ts:676`,
+`roo_code/plans/orders/orders-backend-contract.md:455` — и поправить i18n-ключ, на который
 словарь ссылается. Замер отставания: мутирующих операций 24, пишут 6 (П36).
 
 Дополнительно **только для `suppliers`:** внутренние заметки (П35) журналом **не являются** —
@@ -514,10 +514,10 @@ cd frontend_vue && CONTRACT_REFS=roo_code/plans/<домен>/<план>.md \
    Исключение допускается только строкой в списке **с причиной**; пустая причина — красный тест.
 3. **Ни одной операции класса E в журнале нет.**
 4. **Ни один `push` в `auditLog` не идёт мимо общего писателя** — у каждого домена ровно одна
-   функция-писатель, как `appendHistory` у заказов (`frontend_vue/src/services/mocks/orders.ts:1943`).
+   функция-писатель, как `appendHistory` у заказов (`frontend_vue/src/services/mocks/orders.ts:1952`).
 
 Стартовый замер, от которого спека вводится зелёной: пишет один домен из девяти, записей-писателей
-один (`frontend_vue/src/services/mocks/orders.ts:1955`). Порог поднимается каждой доменной задачей —
+один (`frontend_vue/src/services/mocks/orders.ts:1964`). Порог поднимается каждой доменной задачей —
 назад он не откатывается.
 
 ### 5.3. Форма записи и перечень видов
@@ -549,8 +549,8 @@ grep -rn "AUDIT_ENTRY_NOT_FOUND" frontend_vue/src --include=*.ts | wc -l      # 
 ```
 
 Сегодняшний замер: `ORDER_AUDIT_ENTRY_NOT_FOUND` — три места
-(`frontend_vue/src/services/mocks/orders.ts:2770`, `frontend_vue/src/services/orderLineEdits.ts:612`,
-`roo_code/plans/orders/orders-backend-contract.md:451`). Третье читает спека
+(`frontend_vue/src/services/mocks/orders.ts:2827`, `frontend_vue/src/services/orderLineEdits.ts:676`,
+`roo_code/plans/orders/orders-backend-contract.md:455`). Третье читает спека
 `order-audit-contract-conformance.spec.ts`, поэтому все три правятся одной задачей.
 
 ### 5.5. Существующие проверки, которые обязаны остаться зелёными

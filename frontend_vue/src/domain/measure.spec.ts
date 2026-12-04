@@ -271,6 +271,43 @@ describe('withBatchActuals', () => {
     expect(after.source).toBe('batch')
   })
 
+  it('actual: тонна следует за килограммом, и в тонне остаётся тысяча килограммов', () => {
+    // Килограмм и тонна выражают ОДИН вес одной базовой единицы. Подменить
+    // килограмм фактическим весом партии и оставить тонну номинальной значило
+    // бы завести меру, в которой тонна — не тысяча килограммов: цена за тонну
+    // считалась бы по номиналу, а вес строки — по факту.
+    const after = withBatchActuals(
+      trubaMeasure(),
+      { actualWeightPerUnitKg: 12.4, pieceLengthM: null },
+      'actual',
+    )
+    expect(convertQuantity(1, 'uom-m', 'uom-kg', after)).toBe(12.4)
+    expect(convertQuantity(1, 'uom-m', 'uom-t', after)).toBe(0.0124)
+    expect(convertQuantity(1, 'uom-t', 'uom-kg', after)).toBe(1000)
+  })
+
+  it('actual при нулевом номинальном весе подмены не делает — масштабировать не от чего', () => {
+    const zeroWeight = productMeasure(
+      product({
+        warehouseUomId: 'uom-m',
+        saleUomId: 'uom-m',
+        weightPerWarehouseUnitKg: 0,
+        pieceLengthM: 6,
+      }),
+      conversions(),
+    )
+    expect(zeroWeight).not.toBeNull()
+    const after = withBatchActuals(
+      zeroWeight as LineMeasure,
+      { actualWeightPerUnitKg: 12.4, pieceLengthM: null },
+      'actual',
+    )
+    // Ни `NaN`, ни `Infinity`: ноль остаётся нулём, и мера остаётся товарной.
+    expect(convertQuantity(1, 'uom-m', 'uom-kg', after)).toBe(0)
+    expect(convertQuantity(1, 'uom-m', 'uom-t', after)).toBe(0)
+    expect(after.source).toBe('product')
+  })
+
   it('мера без килограммов плюс actual — ключ не появляется, пересчёт в кг остаётся null', () => {
     const noWeight = productMeasure(
       product({ warehouseUomId: 'uom-m', saleUomId: 'uom-m', pieceLengthM: 6 }),

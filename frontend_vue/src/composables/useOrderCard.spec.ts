@@ -21,17 +21,25 @@ vi.mock('@/composables/useTranslatedData', () => ({
   useTranslatedField: () => ({ tf: (v: unknown) => String(v) }),
 }))
 
+/**
+ * Настройки арендатора. Объект ЖИВОЙ и отдаётся карточке как есть: основание
+ * веса — настройка, и случай, которому нужно фактическое, ставит его сам, как
+ * это делает `mockPatchConstants` на стороне сервера. Умолчание здесь то же,
+ * что в сиде, — `'theoretical'`.
+ */
+const settingsStub = {
+  constants: {
+    vatRate: 21,
+    defaultMargin: 15,
+    defaultCurrency: 'EUR',
+    defaultDiscountPercent: 0,
+    weightBasis: 'theoretical' as 'theoretical' | 'actual',
+  },
+  conversions: [] as import('@/types/settings').UomConversion[],
+}
+
 vi.mock('@/composables/useSettings', () => ({
-  useSettings: () => ({
-    settings: {
-      constants: {
-        vatRate: 21,
-        defaultMargin: 15,
-        defaultCurrency: 'EUR',
-        defaultDiscountPercent: 0,
-      },
-    },
-  }),
+  useSettings: () => ({ settings: settingsStub }),
 }))
 
 /** Every write the card could make, in the order it made them. */
@@ -106,7 +114,8 @@ vi.mock('@/services/warehouseService', () => ({
 }))
 
 import { useOrderCard } from './useOrderCard'
-import { buildOrderItem } from '@/services/orderLines'
+import { priceIn } from '@/domain/measure'
+import { buildOrderItem, measureForProduct } from '@/services/orderLines'
 import type { Order } from '@/types/order'
 
 /** A line agreed by hand: 40% margin, no discount. The defaults are 15% / 10%. */
@@ -504,6 +513,40 @@ describe('a line the freeze covers', () => {
  * контекста, и собирает его `editLine`.
  */
 describe('выбор партий на строке', () => {
+  /**
+   * Товар строки — тот самый, о котором спрашивали склад. Метровый прокат с
+   * номинальным хлыстом 6 м и номинальным весом 11,71 кг на метр: от него
+   * считается НОМИНАЛЬНАЯ мера, к которой правка обязана вернуться, когда выбор
+   * перестаёт быть одной партией (Р3).
+   */
+  const PRODUCT = {
+    warehouseUomId: 'uom-m',
+    saleUomId: 'uom-m',
+    warehouseToSaleFactor: 1,
+    weightPerWarehouseUnitKg: 11.71,
+    pieceLengthM: 6,
+    pieceAreaM2: null,
+  }
+
+  /** Партия того же товара с СОБСТВЕННЫМИ фактами: хлыст 12 м, вес 11,48 кг/м. */
+  const FACTUAL = {
+    batchId: 'whb-actual',
+    batchNumber: 'B-2',
+    lotCode: 'L-2',
+    productId: 'prod-alu',
+    receivedAt: '2026-01-02T00:00:00Z',
+    supplierName: null,
+    location: null,
+    certificateRef: null,
+    uomId: 'uom-m',
+    free: 10,
+    heldByLine: 0,
+    unitCost: 5,
+    currency: 'EUR',
+    actualWeightPerUnitKg: 11.48,
+    pieceLengthM: 12,
+  }
+
   const OFFER = {
     batchId: 'whb-pick',
     batchNumber: 'B-1',
@@ -524,13 +567,10 @@ describe('выбор партий на строке', () => {
 
   it('кладёт выбранное в раскладку и уносит его в тело правки', async () => {
     const card = await loadedCard()
-    // Мера строки нужна, чтобы цена партии перешла в цену за единицу строки:
-    // без неё пути между единицами нет, и `priceIn` отвечает «перевести нечем».
-    card.order.value!.items[0]!.measure = {
-      baseUomId: 'uom-m',
-      perBase: { 'uom-m': 1 },
-      source: 'product',
-    }
+    // Меру строки правка снимает САМА — из товара, который принёс спрашивавший
+    // склад: без неё пути между единицами нет, и `priceIn` отвечает «перевести
+    // нечем». Руками её здесь никто не кладёт, иначе проверялась бы подложенная
+    // мера, а не та, с которой строка останется.
     const before = card.order.value!.items[0]!
     expect(before.allocations).toEqual([])
     expect(before.unitCost).toBe(8)
@@ -540,7 +580,7 @@ describe('выбор партий на строке', () => {
       'item-1',
       'item',
       { field: 'batchPicks', picks: [{ batchId: OFFER.batchId, quantity: 10 }] },
-      [OFFER],
+      { offers: [OFFER], product: PRODUCT },
     )
 
     expect(ok).toBe(true)
@@ -568,11 +608,6 @@ describe('выбор партий на строке', () => {
 
   it('отказ модели оставляет строку нетронутой и ничего не ставит в очередь', async () => {
     const card = await loadedCard()
-    card.order.value!.items[0]!.measure = {
-      baseUomId: 'uom-m',
-      perBase: { 'uom-m': 1 },
-      source: 'product',
-    }
     calls.length = 0
 
     // Свободного на партии десять, выбрано одиннадцать: карточка отказывает тем же
@@ -581,7 +616,7 @@ describe('выбор партий на строке', () => {
       'item-1',
       'item',
       { field: 'batchPicks', picks: [{ batchId: OFFER.batchId, quantity: 11 }] },
-      [OFFER],
+      { offers: [OFFER], product: PRODUCT },
     )
 
     expect(ok).toBe(false)
@@ -590,5 +625,50 @@ describe('выбор партий на строке', () => {
     expect(card.order.value!.items[0]!.unitCost).toBe(8)
     await card.save()
     expect(calls.filter((c) => c.fn === 'updateOrderItem')).toEqual([])
+  })
+
+  /**
+   * Та самая проводка, которой не было: факты партии лежат в предложении, но до
+   * меры строки доезжают только если карточка принесла правке ещё и товар.
+   * Снимок брался номинальным — и расходился с серверным молча, на сумме.
+   */
+  it('факты закреплённой партии доезжают до меры строки, и цена за килограмм их переживает', async () => {
+    const card = await loadedCard()
+    const line = card.order.value!.items[0]!
+    // Цена названа руками за метр, а якорь у товара — килограмм: ровно тот
+    // случай, ради которого Р1 и писался, — вес торгуют, длину выписывают.
+    line.priceUomId = 'uom-kg'
+    line.manualUnitPrice = 20
+    // Мера, с которой строка пришла с сервера, — номинальная, от товара. Берётся
+    // тем же `measureForProduct`, а не выписывается руками: подложенная мера
+    // проверяла бы якорь против числа, которого в строке никогда не бывает.
+    line.measure = measureForProduct(PRODUCT, settingsStub.conversions)
+    expect(line.measure!.perBase['uom-kg']).toBe(11.71)
+    settingsStub.constants.weightBasis = 'actual'
+    let ok: boolean
+    try {
+      ok = card.editLine(
+        'item-1',
+        'item',
+        { field: 'batchPicks', picks: [{ batchId: FACTUAL.batchId, quantity: 10 }] },
+        { offers: [FACTUAL], product: PRODUCT },
+      )
+    } finally {
+      settingsStub.constants.weightBasis = 'theoretical'
+    }
+
+    expect(ok).toBe(true)
+    const after = card.order.value!.items[0]!
+    // Хлыст партии 12 м против номинальных 6 — штук в метре вдвое меньше; вес
+    // фактический, потому что основание веса сказало «фактическое».
+    expect(after.measure!.perBase['uom-pcs']).toBeCloseTo(1 / 12, 12)
+    expect(after.measure!.perBase['uom-kg']).toBeCloseTo(11.48, 12)
+    // Якорь: цена за килограмм — та же, за метр — другая.
+    expect(after.manualUnitPrice).not.toBeNull()
+    expect(priceIn(after.manualUnitPrice!, 'uom-m', 'uom-kg', after.measure)).toBeCloseTo(
+      20 / 11.71,
+      12,
+    )
+    expect(after.manualUnitPrice).not.toBe(20)
   })
 })

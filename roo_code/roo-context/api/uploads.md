@@ -334,7 +334,7 @@ header/query/form tenant_id игнорируются; загрузка акти�
    коде, потому что накопитель у каждой страницы свой: `fileIdsToAttach`
    (`useWarehouseBatch.ts:174`, наполняется `useWarehouseBatch.ts:187`;
    `useWarehouseOffcutCard.ts:136`, наполняется `useWarehouseOffcutCard.ts:150`) и
-   `pendingFileAdds` у заказа (`useOrderCard.ts:183`, наполняется `useOrderCard.ts:1634`).
+   `pendingFileAdds` у заказа (`useOrderCard.ts:184`, наполняется `useOrderCard.ts:1659`).
    Страница создания заказа не копит и того — кладёт файл прямо в `localOrder.files`
    (`useOrderCreate.ts:324-342`), то есть привязки не будет даже после Save. Следствие для
    сервера: закрывший вкладку до Save оставляет файл, который от привязанного не отличить —

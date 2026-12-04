@@ -31,6 +31,7 @@ import {
   takeFromLadder,
   toPricingLine,
   weightOfLines,
+  type ProductMeasureSource,
 } from '@/services/orderLines'
 import {
   applyLineEdit,
@@ -1526,16 +1527,28 @@ export function useOrderCard(id: string) {
   /**
    * Returns false when the model refused the edit; the line is left untouched.
    *
-   * `batchOffers` нужен ровно одной правке — выбору партий (Р9): у чистой функции
-   * склада нет, а в предложении лежат единица партии, её цена и свободное. Берёт
-   * его тот, кто спрашивал склад (модал выбора партии, задача 9 плана этапа 1);
-   * остальные правки его не передают, и это не умолчание, а отсутствие вопроса.
+   * `pickSource` нужен ровно одной правке — выбору партий (Р9): у чистой функции
+   * нет ни склада, ни каталога. В предложениях лежат единица партии, её цена,
+   * свободное и ФАКТЫ партии (длина хлыста, вес единицы), а в товаре — номинал,
+   * к которому правка обязана вернуться, когда выбор перестаёт быть одной
+   * партией. Хранить номинал в строке нечем: снимок меры на ней уже поправлен
+   * партией, и обратной дороги из него нет.
+   *
+   * Поэтому оба приходят ОДНИМ полем, а не двумя соседними: предложения без
+   * товара — ровно то состояние, в котором правка отказывает, и собрать его
+   * вызывающему здесь попросту не из чего. Приносит их тот, кто спрашивал склад
+   * (модал выбора партии, задача 9 плана этапа 1); остальные правки его не
+   * передают, и это не умолчание, а отсутствие вопроса.
+   *
+   * Справочник пересчётов и основание веса сюда не передаются: это настройки
+   * арендатора, они уже у карточки, и второй их источник на экране разошёлся бы
+   * с первым (Л5).
    */
   function editLine(
     lineId: string,
     kind: LineKind,
     op: LineEditOp,
-    batchOffers?: readonly BatchOffer[],
+    pickSource?: { offers: readonly BatchOffer[]; product: ProductMeasureSource },
   ): boolean {
     const line = findLine(lineId, kind)
     if (!line) return false
@@ -1549,7 +1562,19 @@ export function useOrderCard(id: string) {
     // второй очереди по полке на клиенте нет.
     const ctx: LineEditContext = {
       defaultDiscountPercent: form.value.defaultDiscountPercent,
-      ...(batchOffers ? { batchOffers } : {}),
+      ...(pickSource
+        ? {
+            batchOffers: pickSource.offers,
+            // Снимок меры пересобирается из ТОВАРА, а не из нынешней меры строки:
+            // та могла быть уже поправлена прежней партией, и вернуть её к
+            // номиналу было бы нечем (Р3).
+            measureSource: {
+              product: pickSource.product,
+              conversions: settings.conversions,
+              weightBasis: settings.constants.weightBasis,
+            },
+          }
+        : {}),
       costTopUp: order.value?.costTopUp?.[lineId],
     }
     try {

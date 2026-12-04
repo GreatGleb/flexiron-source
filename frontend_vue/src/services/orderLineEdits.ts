@@ -11,9 +11,16 @@
  * the manual price, price-then-margin clears the lock and reprices.
  */
 import type { OrderItem, OrderLineAllocation, OrderService } from '@/types/order'
+import type { UomConversion, WeightBasis } from '@/types/settings'
 import type { BatchOffer, BatchPick } from '@/types/warehouse'
 import { errorMessageKey } from './apiErrorCode'
-import { convertQuantity, convertibleUnits, priceIn, wholeInPieces } from '@/domain/measure'
+import {
+  convertQuantity,
+  convertibleUnits,
+  priceAnchoredToUom,
+  priceIn,
+  wholeInPieces,
+} from '@/domain/measure'
 import { orderLineUnit, uomIdFromOrderLineUnit } from '@/domain/uom'
 import {
   applyCostChange,
@@ -32,8 +39,10 @@ import {
 import {
   allocatedUnitCost,
   applyPricing,
+  batchFactsForPicks,
   batchPickShares,
   costFromAllocations,
+  measureForLine,
   projectItem,
   projectService,
   settleStockCost,
@@ -42,6 +51,7 @@ import {
   takeFromLadder,
   toPricingLine,
   wholePieceRanges,
+  type ProductMeasureSource,
 } from './orderLines'
 
 export type LineEditField =
@@ -129,6 +139,24 @@ export interface LineEditContext {
    * партии. Лестница расходуется — см. `takeFromLadder`.
    */
   costTopUp?: OrderLineAllocation[]
+  /**
+   * Из чего снимается мера строки заново, когда меняется выбор партий (Р3):
+   * товар строки, справочник пересчётов арендатора и основание веса.
+   *
+   * У сервера это каталог и настройки, которые у него под рукой; у карточки их
+   * нет, и приносит их сюда тот же, кто спрашивал склад (модал выбора партии).
+   * Поле того же контекста, а не второй контекст рядом: вопрос один — «чего
+   * правке не хватает, кроме самой строки».
+   *
+   * Без него правка `batchPicks` отказывает, а не считает меру по-своему:
+   * мера, оставленная прежней, разошлась бы с серверной молча, и увидели бы это
+   * на сумме — через перезагрузку.
+   */
+  measureSource?: {
+    product: ProductMeasureSource
+    conversions: UomConversion[]
+    weightBasis: WeightBasis
+  }
 }
 
 function isGoods(line: OrderItem | OrderService): line is OrderItem {
@@ -318,10 +346,39 @@ function applyBatchPicks(
   // не собирается никогда (она строится только для `kind === 'item'`), поэтому
   // это инвариант сервера, а не ответ человеку, — §6 контракта домена.
   if (!isGoods(line)) throw new Error('INVALID_LINE')
+  // Пересматривать меру не из чего — значит и выбор применять нечем: см.
+  // `measureSource` в `LineEditContext`. Инвариант вызывающего, а не ответ
+  // человеку, — ровно как `INVALID_LINE` строкой выше.
+  const source = ctx.measureSource
+  if (!source) throw new Error('BATCH_PICKS_WITHOUT_MEASURE')
+
+  const lineUomId = uomIdFromOrderLineUnit(line.unit)
+  const offers = ctx.batchOffers ?? []
+  // Снимок меры — ПЕРВЫМ, до единого перевода количеств (Р3): дальше в этом
+  // вызове `batchPickShares` переводит пик в единицу строки, и переводить его
+  // он обязан той мерой, которую строка получит, а не той, что у неё была.
+  // Факты партии берутся из предложения — в `BatchOffer` те же два поля, что у
+  // складской записи, и второго их источника у карточки нет.
+  const next = measureForLine({
+    product: source.product,
+    conversions: source.conversions,
+    batch: batchFactsForPicks(picks, (batchId) =>
+      offers.find((offer) => offer.batchId === batchId),
+    ),
+    weightBasis: source.weightBasis,
+  })
+  // Якорь Р1: мера сменилась — цена за единицу цены товара обязана остаться
+  // прежней, и держит её одна функция домена на обе стороны границы.
+  const anchored = priceAnchoredToUom(
+    pricing.manualUnitPrice,
+    lineUomId,
+    line.priceUomId,
+    line.measure,
+    next,
+  )
 
   const { shipped, remainder } = splitAllocations(line.allocations, line.shippedQuantity)
   const offcuts = remainder.filter((a) => a.offcutId !== null)
-  const offers = ctx.batchOffers ?? []
   const picked =
     picks === null
       ? []
@@ -329,12 +386,13 @@ function applyBatchPicks(
           picks,
           offerOf: (batchId) => offers.find((offer) => offer.batchId === batchId),
           // Единица строки — идентификатором справочника: снимок меры ключуется ими.
-          lineUomId: uomIdFromOrderLineUnit(line.unit),
-          measure: line.measure,
+          lineUomId,
+          measure: next,
           lineQuantity: round2(line.quantity - line.shippedQuantity),
         })
 
   // Дальше — только запись: всё, что могло отказать, уже отказало.
+  line.measure = next
   const chosen = [...shipped, ...offcuts, ...picked]
   const missing = round2(line.quantity - chosen.reduce((sum, a) => sum + a.quantity, 0))
   // Лестницы может не быть (строка, о которой сервер ещё не говорил) или в ней
@@ -346,7 +404,13 @@ function applyBatchPicks(
   line.allocations = [...chosen, ...topUp]
   // Себестоимость переезжает вслед за выбором: строка покрыта другим железом, и
   // цена держится, а разницу берёт наценка — то же правило, что у добора.
-  return settleStockCost(pricing, costFromAllocations(line.allocations, line.quantity))
+  // Себестоимость якорем не держится и держаться не может: она приходит с
+  // партий и пересобирается раскладкой, а не выражает одно и то же число в
+  // другой единице.
+  return settleStockCost(
+    { ...pricing, manualUnitPrice: anchored },
+    costFromAllocations(line.allocations, line.quantity),
+  )
 }
 
 /**
@@ -674,6 +738,7 @@ const ERROR_KEYS: Array<[string, string]> = [
   // are here so the sentence is honest rather than absent; on a real server they
   // are a 500 and the code itself must not travel outwards.
   ['INVALID_LINE', 'orders.error_internal_invariant'],
+  ['BATCH_PICKS_WITHOUT_MEASURE', 'orders.error_internal_invariant'],
   ['DUPLICATE_LINE_ID', 'orders.error_internal_invariant'],
   ['ALLOCATION_EXCEEDS_QUANTITY', 'orders.error_internal_invariant'],
   ['INVALID_VAT_RATE', 'orders.error_internal_invariant'],

@@ -21,6 +21,8 @@ import {
 import { ApiRequestError } from '@/types/api'
 import { mockGetClients } from './mocks/clients'
 import { batchesForProduct, mockCreateBatch, mockGetBatchOffers } from './mocks/warehouse'
+import { STORE as PRODUCTS_STORE } from './mocks/products'
+import { mockGetSettings, mockPatchConstants } from './mocks/settings'
 import type { Order, OrderItem, OrderService } from '@/types/order'
 import type { PricingLine } from '@/domain/orderPricing'
 
@@ -33,6 +35,23 @@ import type { PricingLine } from '@/domain/orderPricing'
  * lines below then get exactly the same figure they used to be handed, only by
  * the route a real client has.
  */
+/**
+ * Из чего карточка снимает меру строки заново (Р3).
+ *
+ * У сервера каталог и настройки под рукой, у чистой функции их нет: то же самое
+ * приносит ей контекст правки. Собирается это здесь одной строкой, чтобы в
+ * каждом случае было видно, что обе стороны читают ОДИН источник — тот же
+ * товар и те же настройки арендатора.
+ */
+function measureSourceFor(productId: string): LineEditContext['measureSource'] {
+  const settings = mockGetSettings()
+  return {
+    product: PRODUCTS_STORE.find((p) => p.id === productId)!,
+    conversions: settings.conversions,
+    weightBasis: settings.constants.weightBasis,
+  }
+}
+
 const STOCK_UNIT_COST = 100
 for (const batch of batchesForProduct('prod-001')) {
   batch.unitPrice = STOCK_UNIT_COST
@@ -180,6 +199,7 @@ describe('one edit, applied the same way on both sides', () => {
       defaultDiscountPercent: 0,
       batchOffers: mockGetBatchOffers('prod-003', { orderId, lineId: item.id }),
       costTopUp: mockGetOrder(orderId)!.costTopUp?.[item.id] ?? [],
+      measureSource: measureSourceFor('prod-003'),
     }
     const local = copy(item)
 
@@ -201,6 +221,48 @@ describe('one edit, applied the same way on both sides', () => {
       },
     ])
     expect(stored.unitCost).toBe(1)
+  })
+
+  it('batch picks on a batch that carries its own length and weight', () => {
+    // Тот же инвариант, но на правке, которая МЕНЯЕТ МЕРУ строки (Р3): партия
+    // `whb-077` несёт фактический хлыст 12 м против номинальных 6 м товара и
+    // фактический вес 11,48 кг/м против номинальных 11,71. При основании веса
+    // «фактическое» это переписывает и меру, и — якорем Р1 — хранимую цену за
+    // метр. Запиши это правило дважды, и клиент с сервером разойдутся здесь:
+    // у `prod-003` из случая выше партийных фактов нет, и расхождения не видно.
+    mockPatchConstants({ weightBasis: 'actual' })
+    try {
+      const orderId = freshOrder().id
+      const item = mockAddOrderItem(orderId, {
+        productId: 'prod-004',
+        quantity: 50,
+        unit: 'm',
+        unitPrice: 20,
+      })
+      expect(item.measure!.perBase['uom-kg']).toBe(11.71)
+
+      const op: LineEditOp = {
+        field: 'batchPicks',
+        picks: [{ batchId: 'whb-077', quantity: 50 }],
+      }
+      const ctx: LineEditContext = {
+        defaultDiscountPercent: 0,
+        batchOffers: mockGetBatchOffers('prod-004', { orderId, lineId: item.id }),
+        costTopUp: mockGetOrder(orderId)!.costTopUp?.[item.id] ?? [],
+        measureSource: measureSourceFor('prod-004'),
+      }
+      const local = copy(item)
+
+      applyLineEdit(local, op, ctx)
+      const stored = mockUpdateOrderItem(orderId, item.id, lineEditDelta(op, 'item'))
+
+      expect(local).toEqual(stored)
+      // И правка действительно сдвинула обе величины, а не сравнялась бездействием.
+      expect(stored.measure!.perBase['uom-kg']).toBe(11.48)
+      expect(stored.namedUnitPrice).not.toBe(20)
+    } finally {
+      mockPatchConstants({ weightBasis: 'theoretical' })
+    }
   })
 
   it('reset to the computed price, re-applying the order default', () => {

@@ -183,6 +183,14 @@ function applyPieceLength(
  * ключа и есть «мера не знает килограммов», и третьей попытке задачи
  * отвечать на этот вопрос иначе здесь не место (единственная развилка —
  * эта функция).
+ *
+ * Тонна масштабируется тем же множителем, что и килограмм, — ровно по той
+ * же причине, по которой выше миллиметр следует за метром: обе величины
+ * выражают ОДИН вес одной базовой единицы, и оставить одну на номинале,
+ * подменив другую, значило бы сказать, что в тонне больше не тысяча
+ * килограммов. Множитель читается из самого снимка, литерала 1000 здесь
+ * нет. Номинальный вес нулевой — масштабировать не от чего: подмена не
+ * делается вовсе, иначе тонна стала бы `NaN`.
  */
 function applyActualWeight(
   perBase: Record<string, number>,
@@ -190,8 +198,13 @@ function applyActualWeight(
   actualWeightPerUnitKg: number,
 ): boolean {
   if (baseUomId === UOM_KG || baseUomId === UOM_T) return false
-  if (!(UOM_KG in perBase)) return false
+  const oldKg = perBase[UOM_KG]
+  if (oldKg === undefined || oldKg === 0) return false
+  const scale = actualWeightPerUnitKg / oldKg
   perBase[UOM_KG] = actualWeightPerUnitKg
+  if (UOM_T in perBase) {
+    perBase[UOM_T] = (perBase[UOM_T] as number) * scale
+  }
   return true
 }
 
@@ -251,6 +264,41 @@ export function priceIn(
   const toPerBase = m.perBase[toUomId]
   if (fromPerBase === undefined || toPerBase === undefined) return null
   return (pricePerFrom * fromPerBase) / toPerBase
+}
+
+/**
+ * Якорь Р1: мера строки сменилась — цена за единицу цены товара не сдвинулась.
+ *
+ * Деньги строки хранятся за ОДНУ единицу строки (Р1), а единица цены товара
+ * (`OrderItem.priceUomId`) — вид и якорь. Мера строки меняется, когда строка
+ * закрепляется за одной партией или перестаёт быть за неё закреплена (Р3): у
+ * партии другой хлыст или другой фактический вес, и то же самое количество
+ * метров весит иначе. Хранимое число — цена за метр — обязано при этом
+ * измениться, иначе изменится цена за тонну, которую человек и называл.
+ *
+ * Поэтому пересчёт идёт в два шага и обе стороны делают его ЭТОЙ функцией:
+ * старой мерой — из единицы строки в единицу цены, новой мерой — обратно.
+ * Второй, «запасной» путь к тому же ответу рядом с этим разошёлся бы с ним на
+ * первой правке (Л5), и расхождение было бы молчаливым: обе цены выглядят
+ * правдоподобно, и видно его только на сумме.
+ *
+ * `null` возвращается там же, где и приходит: цены нет — якорить нечего.
+ * `priceUomId === null` — у товара нет единицы цены, цена названа за единицу
+ * строки и за неё же и остаётся. Пути до единицы цены нет ни в одной из двух
+ * мер — хранимое число отдаётся как есть: подменять его нулём значило бы
+ * сказать, что строка бесплатна.
+ */
+export function priceAnchoredToUom(
+  storedPrice: number | null,
+  lineUomId: string,
+  priceUomId: string | null,
+  before: LineMeasure | null,
+  after: LineMeasure | null,
+): number | null {
+  if (storedPrice === null || priceUomId === null) return storedPrice
+  const perPriceUom = priceIn(storedPrice, lineUomId, priceUomId, before)
+  if (perPriceUom === null) return storedPrice
+  return priceIn(perPriceUom, priceUomId, lineUomId, after) ?? storedPrice
 }
 
 /**

@@ -73,6 +73,9 @@ import {
   projectService,
   pricingSeedFor,
   measureForProduct,
+  measureForLine,
+  batchFactsForPicks,
+  type ProductMeasureSource,
   splitAllocations,
   batchPickShares,
   costFromAllocations,
@@ -134,7 +137,13 @@ import {
   notifyWarehouseReady,
   seedQuietly,
 } from './notifications'
-import { convertibleUnits, priceIn, toWarehouseQuantity, wholeInPieces } from '@/domain/measure'
+import {
+  convertibleUnits,
+  priceAnchoredToUom,
+  priceIn,
+  toWarehouseQuantity,
+  wholeInPieces,
+} from '@/domain/measure'
 import type { LineMeasure } from '@/domain/measure'
 import { roundQuantity } from '@/domain/quantity'
 import { countsAsSale, isActive, isOrderStatus } from '@/domain/orderStatus'
@@ -2150,6 +2159,30 @@ export function mockDeleteOrder(
 // ─── Items ───
 
 /**
+ * Снимок меры строки на стороне сервера (Р3) — ОДНА функция, общая с карточкой.
+ *
+ * Своего снимка у мока нет: он зовёт `measureForLine`, а «одна ли партия названа
+ * и какие у неё факты» отвечает `batchFactsForPicks`. Серверу остаётся то, чего
+ * у карточки нет, — складская запись партии: факты читаются у неё, а не у списка
+ * предложений, потому что спросить их надо ДО того, как предложения понадобятся.
+ *
+ * Настройки читаются здесь же, при каждом снимке: `weightBasis` — настройка
+ * арендатора, и строка, заведённая после её смены, берёт уже новое основание.
+ */
+function lineMeasureFor(
+  product: ProductMeasureSource,
+  picks: readonly BatchPick[] | null | undefined,
+): LineMeasure | null {
+  const settings = mockGetSettings()
+  return measureForLine({
+    product,
+    conversions: settings.conversions,
+    batch: batchFactsForPicks(picks, (batchId) => batchById(batchId)),
+    weightBasis: settings.constants.weightBasis,
+  })
+}
+
+/**
  * Доли выбранных партий в единице СТРОКИ (Р9, контракт §4.2).
  *
  * Возвращает раскладку, готовую лечь перед FIFO: количество переведено из единицы
@@ -2246,6 +2279,24 @@ function rebuildFromBatchPicks(
   item: OrderItem,
   picks: readonly BatchPick[] | null,
 ): void {
+  // Товар строки нужен снимку меры: без него пересобрать её не из чего, а
+  // оставить прежнюю значило бы ответить номиналом на выбор партии.
+  const product = PRODUCTS_STORE.find((p) => p.id === item.productId)
+  if (!product) throw refuse('CATALOG_PRODUCT_NOT_FOUND')
+  // Снимок — ДО первого перевода количеств (Р3): ниже `resolveBatchPicks`
+  // переводит пики в единицу строки, и переводит он их уже этой мерой.
+  const next = lineMeasureFor(product, picks)
+  const pricing = toPricingLine(item)
+  // Якорь Р1 — та же функция домена, что у карточки: цена за единицу цены
+  // товара переживает смену меры, хранимая цена за единицу строки — нет.
+  const anchored = priceAnchoredToUom(
+    pricing.manualUnitPrice,
+    uomIdFromOrderLineUnit(item.unit),
+    item.priceUomId,
+    item.measure,
+    next,
+  )
+
   const { shipped, remainder } = splitAllocations(item.allocations, item.shippedQuantity)
   const offcuts = remainder.filter((a) => a.offcutId !== null)
   const picked =
@@ -2254,13 +2305,15 @@ function rebuildFromBatchPicks(
       : resolveBatchPicks({
           productId: item.productId,
           unit: item.unit,
-          measure: item.measure,
+          measure: next,
           quantity: round2(item.quantity - item.shippedQuantity),
           picks,
           orderId: order.id,
           lineId: item.id,
         })
   // Отказы разбора уже позади: ниже — только запись.
+  item.measure = next
+  applyPricing(item, { ...pricing, manualUnitPrice: anchored })
   item.allocations = [...shipped, ...offcuts, ...picked]
   // Остальное добирает FIFO — той же функцией, что покрывает строку при создании
   // и при росте количества (§4.2, правило 3: раскладку считает одна функция).
@@ -2331,8 +2384,12 @@ export function mockAddOrderItem(
   // Two questions, both answered before the first write — §1 rule 6: a refusal
   // must not leave a line, a shortage record or a bumped version behind it.
   //
-  // The measure is the product's own snapshot (Р3) and is taken here, ONCE:
-  // it describes the product and does not depend on the unit the caller sent.
+  // Мера строки снимается здесь, ОДИН раз, и снимается ПЕРВОЙ — до единого
+  // перевода количеств (Р3): ниже ею переводятся и доли выбранных кусков, и
+  // доли выбранных партий, и ответ FIFO, и другой меры в этом вызове нет.
+  // От единицы, которую прислал вызывающий, она не зависит; а вот от выбора
+  // партии зависит: строка, закреплённая за ОДНОЙ партией, берёт её длину
+  // хлыста всегда, а её фактический вес — при `weightBasis = 'actual'`.
   // The list of convertible units comes from the domain (`convertibleUnits`);
   // a second list here would be a second copy of the same rule and would part
   // company with the first on the next edit (Л5). The order line keeps a short
@@ -2343,7 +2400,7 @@ export function mockAddOrderItem(
   if (!settingsForUnits.uoms.some((u) => u.id === unitId)) {
     throw refuse('UNIT_NOT_IN_CATALOG')
   }
-  const measure = measureForProduct(fullProduct, settingsForUnits.conversions)
+  const measure = lineMeasureFor(fullProduct, data.batchPicks)
   // A product is sold in its sale unit, or, with none, in its warehouse unit.
   const ownUnitId = fullProduct.saleUomId ?? fullProduct.warehouseUomId ?? 'uom-pcs'
   if (!convertibleUnits(measure, ownUnitId).includes(unitId)) {

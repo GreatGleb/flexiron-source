@@ -158,11 +158,11 @@
   удалений заказа — `:116`, `:168`, `:190`, `:198`, `:214`, `:398`.
 - Мок читает заголовок в `ifMatchVersion` (`frontend_vue/src/services/mocks/index.ts:1555-1560`) и
   подставляет его в разбор `DELETE` (`:1548`); **нет заголовка — проверки нет**.
-- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2009`),
-  переводит `frontend_vue/src/services/orderLineEdits.ts:626`, обрабатывает карточка
-  (`frontend_vue/src/composables/useOrderCard.ts:550`): тост, сброс очереди, перезагрузка.
+- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2018`),
+  переводит `frontend_vue/src/services/orderLineEdits.ts:690`, обрабатывает карточка
+  (`frontend_vue/src/composables/useOrderCard.ts:551`): тост, сброс очереди, перезагрузка.
 - **У одного из шести удалений версия не шлётся, и это не дефект.** Удаление записи истории
-  вызывают двое: карточка заказа — с версией (`frontend_vue/src/composables/useOrderCard.ts:340`,
+  вызывают двое: карточка заказа — с версией (`frontend_vue/src/composables/useOrderCard.ts:341`,
   `deleteOrderAuditEntry(id, entryId, atVersion())`), общая лента — без неё
   (`frontend_vue/src/services/auditFeedService.ts:52`, та же функция двумя аргументами против
   трёх у объявления `frontend_vue/src/services/ordersService.ts:210-216`). §11 соглашений называет
@@ -176,7 +176,7 @@
 
 | домен | Save сегодня | где |
 |---|---|---|
-| orders | `1 + N + M + K + L` последовательных запросов, начиная с `saveFormFields` | `frontend_vue/src/composables/useOrderCard.ts:427-540` |
+| orders | `1 + N + M + K + L` последовательных запросов, начиная с `saveFormFields` | `frontend_vue/src/composables/useOrderCard.ts:428-541` |
 | warehouse | два запроса без общей границы: `patchBatch` (`frontend_vue/src/composables/useWarehouseBatch.ts:262`), следом `createMovement` (`:269`) | там же |
 | clients | `1 + N + M`, начиная с `clientDelta` | `frontend_vue/src/composables/useClientCard.ts:273-304` |
 | settings | до десятка параллельных — `Promise.all` | `frontend_vue/src/composables/useSettings.ts:525` |
@@ -634,7 +634,7 @@ cd frontend_vue && npm run test:unit
 П43 требует, чтобы Save у `orders` и `warehouse` приходил **одним запросом**. Что в этом запросе
 лежит — какие поля, позиции, услуги, файлы, движения и в каком виде — описывается в контракте этих
 двух доменов, а не здесь: сегодня Save размазан на `1 + N + M + K + L` вызовов
-(`frontend_vue/src/composables/useOrderCard.ts:427-540`) и на два вызова склада
+(`frontend_vue/src/composables/useOrderCard.ts:428-541`) и на два вызова склада
 (`frontend_vue/src/composables/useWarehouseBatch.ts:262`, `:269`), и свести их в одно тело —
 работа доменного плана.
 
@@ -722,7 +722,7 @@ cd frontend_vue && npm run test:unit
 |---|---|---|
 | `POST /api/orders/:id/shipments` | две отгрузки, 6 единиц с полки на запрос о 3, два движения `sale`, `shippedQuantity` 6 | `roo_code/plans/orders/orders-backend-contract.md:101` |
 | `POST /api/orders/:id/payments` | два платежа по 500 дают `paid 1000` | `roo_code/plans/orders/orders-backend-contract.md:101` |
-| `POST /api/orders/:id/returns` | товар возвращается на полку дважды и выписываются две корректировки | `roo_code/plans/orders/orders-backend-contract.md:273` |
+| `POST /api/orders/:id/returns` | товар возвращается на полку дважды и выписываются две корректировки | `roo_code/plans/orders/orders-backend-contract.md:277` |
 | `POST /api/warehouse/batches` | вторая партия: уникальности номера нет ни в моке, ни на схеме (`backend/app/modules/warehouse/shared/models.py:33` — просто `String(100)`) | `roo_code/plans/warehouse/warehouse-backend-plan.md:93` |
 | `POST /api/auth/register` | второй арендатор с пользователем, ролью, сессией и карточкой компании (`backend/app/modules/auth/features/register/domain.py:97-151`), а удаления арендатора из интерфейса нет | `roo_code/plans/auth/auth-backend-plan.md:187` |
 
