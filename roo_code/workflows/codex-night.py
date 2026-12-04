@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 DIFF_LIMIT = 120_000
 LOG_TAIL_LIMIT = 2_000
 sys.path.insert(0, str(HERE))
-from headless_backends import (PROVIDER_REFUSAL_PREFIX, ROLES, UnreadableCallLog,  # noqa: E402
+from headless_backends import (PROVIDER_REFUSAL_PREFIX, ROLES, SHADOW_ROLE, UnreadableCallLog,  # noqa: E402
                                load_routing)  # (нужен HERE в sys.path)
 import night_db  # noqa: E402
 import refs_shift  # noqa: E402
@@ -483,6 +483,8 @@ def preflight(root, queue, backends, retry=None):
         raise ValueError("Checkout содержит несохранённые изменения; ничего не спрятано и не удалено")
     for role in ROLES:
         backends[role].check()
+    if SHADOW_ROLE in backends:
+        backends[SHADOW_ROLE].check()
     for key in ("user.name", "user.email"):
         if not git(root, "config", "--get", key).strip():
             raise ValueError(f"Не задан git {key}")
@@ -648,10 +650,12 @@ def service_error_kind(log):
     return None
 
 
-def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env=None, stage="", extra=""):
-    """stage — метка раунда доработки в именах файлов (`-fix1`); extra — добавка к промпту."""
+def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env=None, stage="", extra="",
+                   tag=""):
+    """stage — метка раунда доработки в именах файлов (`-fix1`); extra — добавка к промпту;
+    tag — метка вызова в именах его файлов (`-shadow` у теневого приёмщика), на промпт не влияет."""
     suffix = "" if attempt == 1 else f"-retry-{attempt}"
-    prefix = run_dir / f'{task["id"]}{stage}-{role}{suffix}'
+    prefix = run_dir / f'{task["id"]}{stage}-{role}{tag}{suffix}'
     result_path = prefix.with_suffix(".json")
     instruction = (
         "Ты запущен скриптом в автономном режиме. Прочитай ROO.md, "
@@ -847,6 +851,43 @@ def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env
     return result
 
 
+def shadow_review(root, backends, task, run_dir, deadline, env=None, stage="", extra=""):
+    """Теневая приёмка (план `ночь-без-опуса-план.md`, П1): тот же промпт и то же дерево,
+    что у настоящего приёмщика, но вердикт только пишется в журнал.
+
+    Никогда не бросает исключений: тень, которая остановила бы ночь или забраковала задачу,
+    перестала бы быть тенью. Отказ провайдера, непригодный ответ, таймаут — строка
+    `error` в журнале. В пик DeepSeek при режиме ночи `pause` тень не зовётся вовсе:
+    замер не стоит двойной цены.
+    """
+    backend = backends[SHADOW_ROLE]
+    started = time.monotonic()
+    record = {"backend": backend.name, "model": backend.options.get("model")}
+    prefix = run_dir / f'{task["id"]}{stage}-review-shadow'
+    try:
+        if backend.name == "deepseek":
+            # Импорт здесь, а не наверху: копию контроллера запускают из каталога прогона,
+            # где лежат только модули, которые нужны ночи без тени (codex-night-watch.py).
+            import deepseek_tariff
+            mode_file = next((d / deepseek_tariff.MODE_FILE for d in (run_dir, run_dir.parent)
+                              if (d / deepseek_tariff.MODE_FILE).is_file()), None)
+            if (deepseek_tariff.peak(deepseek_tariff.utc_now())
+                    and deepseek_tariff.read_mode(mode_file) == "pause"):
+                return {**record, "skipped": "пик DeepSeek, режим ночи pause"}
+        result = ask_agent_once(root, {"review": backend}, task, "review", run_dir, deadline,
+                                env=env, stage=stage, extra=extra, tag="-shadow")
+        record.update(status=result["status"], summary=result["summary"], findings=result["findings"])
+    except Exception as error:  # noqa: BLE001 — см. докстринг
+        record["error"] = f"{type(error).__name__}: {error}"[:500]
+    record["seconds"] = round(time.monotonic() - started)
+    if hasattr(backend, "cost"):
+        try:
+            record["cost_usd"] = backend.cost(prefix)
+        except Exception:  # noqa: BLE001
+            pass
+    return record
+
+
 def ask_agent(root, backends, task, role, run_dir, deadline, env=None, stage="", extra=""):
     # A review has no write effects and can safely start a fresh session after
     # a recognized service failure. Never replay the author or alter access settings.
@@ -911,7 +952,8 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
     shutil.copyfile(HERE / "headless_backends.py", run_dir / "headless_backends.py")
     shutil.copyfile(HERE / "refs_shift.py", run_dir / "refs_shift.py")
     (run_dir / "backends.json").write_text(json.dumps(
-        {role: {"backend": backends[role].name, **backends[role].options} for role in ROLES},
+        {role: {"backend": backends[role].name, **backends[role].options}
+         for role in (*ROLES, SHADOW_ROLE) if role in backends},
         ensure_ascii=False, indent=2))
     (run_dir / "schema.json").write_text(json.dumps(SCHEMA))
     (run_dir / "schema-review.json").write_text(json.dumps(REVIEW_SCHEMA))
@@ -1106,6 +1148,14 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                 stream.write(json.dumps({"time": time.time(), "task": task["id"], "round": rnd,
                                          "status": review["status"], "summary": review["summary"],
                                          "findings": review["findings"]}, ensure_ascii=False) + "\n")
+
+        def note_shadow(task, rnd, stage, review, shadow):
+            """Журнал теневой приёмки: вердикт настоящего приёмщика рядом с вердиктом тени."""
+            with (run_dir / "shadow-reviews.jsonl").open("a") as stream:
+                stream.write(json.dumps({"time": time.time(), "task": task["id"], "round": rnd, "stage": stage,
+                                         "review": {"status": review["status"], "summary": review["summary"],
+                                                    "findings": review.get("findings", [])},
+                                         "shadow": shadow}, ensure_ascii=False) + "\n")
 
         widened = set()   # id задач, чьи границы уже расширялись: раз на задачу
 
@@ -1340,6 +1390,14 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                              "верни в findings с той же линзой. Если автор опроверг находку в своём "
                              "отчёте — суди по доказательствам, а не по тому, кто прав.\n"
                              + findings_text(review["findings"]))
+                shadow = None
+                if SHADOW_ROLE in backends:
+                    # Тень стартует раньше настоящего приёмщика и идёт одновременно с ним: оба
+                    # только читают одно и то же дерево, а ждать её сверх приёмки — время ночи.
+                    pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+                    shadow = pool.submit(shadow_review, root, backends, task, run_dir, deadline,
+                                         databases.env_for(task["id"]), stage, extra)
+                    pool.shutdown(wait=False)
                 try:
                     review = while_waiting(lambda: ask_agent(root, backends, task, "review", run_dir, deadline,
                                                              databases.env_for(task["id"]), stage, extra), between)
@@ -1354,6 +1412,10 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                               "summary": f"Ответ приёмщика непригоден: {error}"[:500],
                               "evidence": [str(run_dir / f'{task["id"]}{stage}-review.stdout.log')],
                               "findings": []}
+                if shadow is not None:
+                    # Дождаться тени ДО проверки неизменности checkout и до доработки: следующий
+                    # раунд меняет дерево, и тень судила бы уже не то, что судил приёмщик.
+                    note_shadow(task, rnd, stage, review, while_waiting(shadow.result, between))
                 if (git_state(root) != expected_git or git(root, "diff", "HEAD") != before_review
                         or file_snapshot(root) != files_before):
                     raise RuntimeError("Проверяющий изменил checkout")
