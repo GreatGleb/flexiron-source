@@ -340,6 +340,69 @@
   white-space: normal;
 }
 
+/* Цена строки в единице цены товара: «850.00 т» под полем, где стоит «9.95» за
+   метр (задача 8, пункт «Цена»). Ограничение ширины — то же и по той же
+   причине, что у `.cell-derived` выше: без него подпись растянула бы столбец
+   «Цена» на всю свою длину. Валютного знака в подписи нет — его нет ни в одной
+   ячейке этой таблицы, и своего поля валюты у строки товара тоже нет. */
+.order-lines-table .cell-price-uom {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 3px;
+  max-width: 120px;
+  margin-top: 2px;
+  margin-left: auto;
+  font-size: 0.68rem;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* Поле ввода подписи — не `.cell-input`: тот держит ширину и рост основной
+   клетки, а это подпись под ней. `data-test` у него тоже свой
+   (`line-price-in-uom`), и это не украшение: e2e требует в черновой строке
+   ровно шесть элементов `[data-test="cell-input"]`, седьмой её уронит. */
+.order-lines-table .cell-price-uom__input {
+  width: 100%;
+  min-width: 0;
+  padding: 0 2px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: inherit;
+  font-size: inherit;
+  font-family: inherit;
+  text-align: right;
+}
+
+.order-lines-table .cell-price-uom__input:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.order-lines-table .cell-price-uom__input:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Стрелки числового поля отнимают ту ширину, которая нужна самому числу, —
+   та же причина, по которой они сняты у `.cell-input` выше. */
+.order-lines-table .cell-price-uom__input::-webkit-outer-spin-button,
+.order-lines-table .cell-price-uom__input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.order-lines-table .cell-price-uom__input[type='number'] {
+  appearance: textfield;
+}
+
+.order-lines-table .cell-price-uom__unit {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* Р5: из этого количества целых хлыстов не выходит. Подсказка, а не отказ —
    ввод не блокируется, поэтому и цвет предупреждающий, а не красный. */
 .order-lines-table .cell-hint {

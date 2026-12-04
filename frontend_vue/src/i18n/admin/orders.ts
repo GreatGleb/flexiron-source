@@ -177,6 +177,8 @@ export const adminOrders = {
       line_state_shipped: 'Отгружено',
       line_state_invoiced: 'В счёте',
       line_requires_cut: 'Потребует реза',
+      line_price_in_uom_hint:
+        'Цена за единицу цены товара — введите, чтобы пересчитать цену строки',
       badge_manual_price: 'Цена задана вручную',
       btn_reset_price: 'Сбросить к расчётной',
       badge_manual_cost: 'Себестоимость вручную: {reason}',
@@ -708,6 +710,8 @@ export const adminOrders = {
       line_state_shipped: 'Shipped',
       line_state_invoiced: 'On invoice',
       line_requires_cut: 'Will need cutting',
+      line_price_in_uom_hint:
+        'Price per the price unit of the product — type here to reprice the line',
       badge_manual_price: 'Price entered by hand',
       btn_reset_price: 'Reset to computed',
       badge_manual_cost: 'Cost entered by hand: {reason}',
@@ -1238,6 +1242,8 @@ export const adminOrders = {
       line_state_shipped: 'Išsiųsta',
       line_state_invoiced: 'Sąskaitoje',
       line_requires_cut: 'Reikės pjauti',
+      line_price_in_uom_hint:
+        'Kaina už prekės kainos vienetą — įveskite, kad perskaičiuotumėte eilutės kainą',
       badge_manual_price: 'Kaina įvesta rankiniu būdu',
       btn_reset_price: 'Grąžinti apskaičiuotą',
       badge_manual_cost: 'Savikaina įvesta rankiniu būdu: {reason}',

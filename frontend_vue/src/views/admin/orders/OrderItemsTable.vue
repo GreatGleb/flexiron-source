@@ -18,10 +18,12 @@ import {
   cellValue,
   commitCellEdit,
   commitCellText,
+  commitPriceInPriceUom,
   isFrozenLine,
   lineMargin,
   lineStateLabel,
   lineWeightText,
+  priceInPriceUomText,
   visibleLineCells,
   type CellField,
   type CellRights,
@@ -44,6 +46,14 @@ import '@styles/admin/orders_card.css'
  * only thing asked for it, and behind it stands the same `lineWeightIn` that sums
  * into `Order.totalWeight` (Р10) — a second weight formula beside that one would
  * let the row and the total disagree.
+ *
+ * The price cell has since grown a caption of its own (`cell-price-uom`): the same
+ * money named in the product's price unit — «850.00 t» under a field holding «9.95»
+ * per metre (Р1). It is a field, not a label, while the price cell itself is
+ * editable: a trader names a price per tonne, and typing it per metre is how a
+ * cent of rounding turns into three euros. Both directions of that conversion are
+ * `priceIn` and nothing else; the caption carries no currency sign, because no cell
+ * of this table does and the goods line has no currency field of its own.
  *
  * Everything else is unchanged markup, classes and data-test, because the create
  * page renders this table too and the e2e suite reaches into it by `data-test`.
@@ -102,6 +112,22 @@ function onCellCommit(event: Event, line: OrderLine, kind: LineKind, field: Cell
     (lineId, k, op) => emit('edit', lineId, k, op),
     (item, value) => emit('costReason', item, value),
   )
+}
+
+/**
+ * Коммит подписи цены. Введённое — цена за единицу ЦЕНЫ товара; что с ней
+ * делать, решает `commitPriceInPriceUom`, здесь только передаётся текст поля и
+ * возвращается показанное.
+ *
+ * Поле возвращается к `priceInPriceUomText(item)` по той же причине, по которой
+ * это делает `commitCellEdit` у соседних клеток: отказанный или округлённый
+ * ввод, оставшийся на экране, — это ровно то, из-за чего человек верит, что
+ * правка применилась.
+ */
+function onPriceInUomCommit(event: Event, item: OrderItem) {
+  const el = event.target as HTMLInputElement
+  commitPriceInPriceUom(el.value, item, (lineId, kind, op) => emit('edit', lineId, kind, op))
+  el.value = priceInPriceUomText(item)
 }
 
 function resetLinePriceCmd(item: OrderItem) {
@@ -348,6 +374,26 @@ function requiresCut(item: OrderItem): boolean {
                     <SvgIcon name="refresh-cw" :width="12" :height="12" />
                   </button>
                 </template>
+              </span>
+              <span
+                v-if="cell.field === 'unitPrice' && priceInPriceUomText(item)"
+                class="cell-price-uom"
+              >
+                <input
+                  v-if="canEdit(item, 'unitPrice')"
+                  class="cell-price-uom__input"
+                  type="number"
+                  step="0.0001"
+                  :title="t('orders.line_price_in_uom_hint')"
+                  :value="priceInPriceUomText(item)"
+                  data-test="line-price-in-uom"
+                  @change="onPriceInUomCommit($event, item)"
+                  @keyup.enter="onPriceInUomCommit($event, item)"
+                />
+                <span v-else class="cell-price-uom__value" data-test="line-price-in-uom-static">{{
+                  priceInPriceUomText(item)
+                }}</span>
+                <span class="cell-price-uom__unit">{{ unitLabel(item.priceUomId) }}</span>
               </span>
               <span
                 v-if="cell.field === 'quantity' && derivedQty(item)"

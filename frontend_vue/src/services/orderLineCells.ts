@@ -17,7 +17,9 @@
  */
 import { canDeleteLine, canEditLineField, type LineEditOp, type LineKind } from './orderLineEdits'
 import { lineWeightIn, toPricingLine } from './orderLines'
+import { priceIn, priceText } from '@/domain/measure'
 import { calcLine, formatCents as money } from '@/domain/orderPricing'
+import { uomIdFromOrderLineUnit } from '@/domain/uom'
 import type { OrderItem, OrderService } from '@/types/order'
 
 export type CellField =
@@ -122,6 +124,33 @@ export function canEditCell(
 }
 
 /**
+ * Какое число было введено — и было ли введено вообще.
+ *
+ * `null` означает «правки нет», и это три разных случая с одним исходом: поле
+ * пусто, поле не разобралось в число (числовой `<input>` сам опустошает себя на
+ * «380,50» с запятой) и введено ровно то, что уже показано. Ноль вместо любого
+ * из них стёр бы количество или отдал товар даром, а повторная отправка
+ * показанного сдвинула бы деньги на копейку у того, кто просто прошёл строку
+ * табом: клетка показывает два знака, а цена за ними несёт больше.
+ *
+ * Правило живёт здесь одно на всех, кто сравнивает введённое с показанным, —
+ * клетки таблицы (`commitCellText`) и подпись цены в единице цены товара
+ * (`commitPriceInPriceUom`). Второй записи того же сравнения рядом с этой быть
+ * не должно (Л5): допуск `1e-9` разошёлся бы на первой же правке.
+ *
+ * Показанное, которое не число вовсе («—» в клетке наценки), сравнением не
+ * проходит — и это верно: такая клетка не показывает числа, значит любое
+ * введённое число от неё отличается.
+ */
+function typedNumberIfChanged(typedText: string, shownText: string): number | null {
+  const raw = typedText.trim()
+  const typed = Number(raw)
+  const shown = Number(shownText)
+  if (raw === '' || !Number.isFinite(typed) || Math.abs(typed - shown) <= 1e-9) return null
+  return typed
+}
+
+/**
  * Commits what was typed in a cell, through the caller's own edit handler.
  *
  * An empty cell is not a zero. A number input also empties itself on anything
@@ -150,10 +179,8 @@ export function commitCellText(
   apply: (lineId: string, kind: LineKind, op: LineEditOp) => void,
   askCostReason?: (item: OrderItem, value: number) => void,
 ): void {
-  const raw = typedText.trim()
-  const typed = Number(raw)
-  const shown = Number(cellValue(line, field))
-  if (raw === '' || !Number.isFinite(typed) || Math.abs(typed - shown) <= 1e-9) return
+  const typed = typedNumberIfChanged(typedText, cellValue(line, field))
+  if (typed === null) return
 
   if (field === 'unitCost' && kind === 'item' && askCostReason) {
     askCostReason(line as OrderItem, typed)
@@ -178,6 +205,85 @@ export function commitCellEdit(
   // holds. An input still displaying a refused value is what makes an admin
   // believe the edit landed.
   el.value = cellValue(line, field)
+}
+
+/**
+ * Пара единиц, между которыми переводится цена строки: единица самой строки и
+ * единица цены товара (`OrderItem.priceUomId`, снимок — Р1).
+ *
+ * `null` — переводить нечего, и это ровно два случая. `priceUomId === null`:
+ * у товара нет своей единицы цены, цена названа за единицу строки и второго
+ * имени у неё нет. Единица цены совпала с единицей строки: подпись повторила
+ * бы само поле, а подпись, дублирующая поле, читается как второе число.
+ *
+ * Пару спрашивают оба — и показ, и ввод, — потому что отвечать на вопрос
+ * «есть ли у этой цены второе имя» дважды значит развести ответы (Л5).
+ */
+function priceUomPair(line: OrderItem): { lineUomId: string; priceUomId: string } | null {
+  const priceUomId = line.priceUomId
+  if (priceUomId === null) return null
+  const lineUomId = uomIdFromOrderLineUnit(line.unit)
+  return priceUomId === lineUomId ? null : { lineUomId, priceUomId }
+}
+
+/**
+ * Цена строки, названная в единице цены товара: «850.00» под полем, где стоит
+ * «9.95» за метр.
+ *
+ * Считается от ХРАНИМОГО `unitPrice` в полной точности — условие владельца к Р1:
+ * пересчёт делает `priceIn`, а округление стоит только на показе (`priceText`).
+ * Округлить сначала до цента за метр и перевести обратно в цену за тонну значит
+ * показать 849.7011 там, где человек называл 850: цент на метре — это три евро
+ * на тонне, и подпись опровергала бы саму себя. Поэтому `money`/`formatCents`
+ * в этой функции нет и быть не может.
+ *
+ * Пустая строка — подписи нет вовсе: пары единиц нет (см. `priceUomPair`) или в
+ * мере строки нет пути до единицы цены. Прочерк здесь не ставится: это не
+ * «неизвестная цена», а «второго имени у цены нет», и место под полем просто
+ * остаётся пустым.
+ */
+export function priceInPriceUomText(line: OrderItem): string {
+  const pair = priceUomPair(line)
+  if (pair === null) return ''
+  const price = priceIn(line.unitPrice, pair.lineUomId, pair.priceUomId, line.measure)
+  return price === null ? '' : priceText(price)
+}
+
+/**
+ * Ввод в подписи: число названо за единицу ЦЕНЫ товара, а строка хранит деньги
+ * за свою собственную единицу (Р1). Поэтому введённое переводится `priceIn` в
+ * цену за единицу строки и уходит той же операцией `unitPrice`, какую даёт
+ * `opFor`, — своей операции у подписи нет.
+ *
+ * Направление перевода здесь обратно тому, что в `priceInPriceUomText`: туда
+ * показывали из единицы строки в единицу цены, отсюда принимают из единицы цены
+ * в единицу строки. Перепутать их местами — ошибка молчаливая: число выходит
+ * правдоподобного вида, просто другое.
+ *
+ * И по той же причине перевод делает мера строки, которая знает вес ОДНОЙ её
+ * единицы, а не вес хлыста: у `prod-107` (арматура, хлыст 12 м, 0,888 кг/м)
+ * счёт по весу хлыста дал бы ровно двенадцатикратную цену. Своей арифметики
+ * здесь нет вовсе — только два вызова `priceIn`, — поэтому и спутать эти две
+ * величины тут нечему.
+ *
+ * Правкой не считается пустой ввод, не-число и то же самое число, которое
+ * подпись показывала, — решает это `typedNumberIfChanged`, тот же предикат, что
+ * у клеток таблицы. Нет пути до единицы строки (`priceIn` вернул `null`) —
+ * правки тоже нет: подставить вместо неё хранимое число значило бы сделать вид,
+ * что ввод принят.
+ */
+export function commitPriceInPriceUom(
+  typedText: string,
+  line: OrderItem,
+  apply: (lineId: string, kind: LineKind, op: LineEditOp) => void,
+): void {
+  const pair = priceUomPair(line)
+  if (pair === null) return
+  const typed = typedNumberIfChanged(typedText, priceInPriceUomText(line))
+  if (typed === null) return
+  const perLineUnit = priceIn(typed, pair.priceUomId, pair.lineUomId, line.measure)
+  if (perLineUnit === null) return
+  apply(line.id, 'item', opFor('unitPrice', perLineUnit))
 }
 
 /**
