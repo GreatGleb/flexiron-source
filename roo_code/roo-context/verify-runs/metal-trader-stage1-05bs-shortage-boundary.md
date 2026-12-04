@@ -72,8 +72,8 @@ $ cd frontend_vue && grep -n "toWarehouseQuantity\|fromWarehouseQuantity" src/se
 
 ```
 $ cd frontend_vue && grep -rn "recordShortage(" src/ --include=*.ts | grep -v spec
-src/services/mocks/warehouse.ts:1764:export function recordShortage(data: {
-src/services/mocks/orders.ts:3464:  recordShortage({
+src/services/mocks/warehouse.ts:1798:export function recordShortage(data: {
+src/services/mocks/orders.ts:3498:  recordShortage({
 ```
 
 ## 3. Новая спека — `src/services/mocks/order-shortage-boundary.spec.ts`
@@ -250,10 +250,10 @@ frontend_vue/src/services/mocks/orders-refusals.spec.ts:191:    expect(e.message
 frontend_vue/src/services/mocks/orders-refusals.spec.ts:205:    expect(e.code).toBe('QUANTITY_NOT_WHOLE')
 frontend_vue/src/services/mocks/orders-refusals.spec.ts:207:    expect(e.message).toBe('QUANTITY_NOT_WHOLE')
 frontend_vue/src/services/mocks/order-batch-picks.spec.ts:190:    expect([error.code, error.status]).toEqual(['BATCH_PICK_NOT_FOUND', 404])
-frontend_vue/src/services/mocks/orders.ts:2233:    if (!batch) throw refuse('BATCH_PICK_NOT_FOUND')
-frontend_vue/src/services/mocks/orders.ts:2239:    if (!offer) throw refuse('BATCH_PICK_NOT_FOUND')
-frontend_vue/src/services/mocks/orders.ts:2407:    throw refuse('UNIT_NOT_CONVERTIBLE')
-frontend_vue/src/services/mocks/orders.ts:2415:    throw refuse('QUANTITY_NOT_WHOLE')
+frontend_vue/src/services/mocks/orders.ts:2267:    if (!batch) throw refuse('BATCH_PICK_NOT_FOUND')
+frontend_vue/src/services/mocks/orders.ts:2273:    if (!offer) throw refuse('BATCH_PICK_NOT_FOUND')
+frontend_vue/src/services/mocks/orders.ts:2441:    throw refuse('UNIT_NOT_CONVERTIBLE')
+frontend_vue/src/services/mocks/orders.ts:2449:    throw refuse('QUANTITY_NOT_WHOLE')
 ```
 
 ## 7. Ссылки `файл:строка`

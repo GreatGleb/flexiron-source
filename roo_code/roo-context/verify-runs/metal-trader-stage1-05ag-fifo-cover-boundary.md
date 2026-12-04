@@ -169,17 +169,17 @@ exit=0
 по смыслу: их я поправил сам, каждую — по фактическому `sed`-выводу, а не по
 арифметике сдвига.
 
-- `orders.md:188` — `mocks/orders.ts:1436` → `topUpLadder` и `:3126` — определение
+- `orders.md:188` — `mocks/orders.ts:1470` → `topUpLadder` и `:3126` — определение
   самой функции;
-- `orders.md:370` — `mocks/orders.ts:2462` → `coverFromStock`, вызов в
+- `orders.md:370` — `mocks/orders.ts:2496` → `coverFromStock`, вызов в
   `mockAddOrderItem`;
-- `orders.md:393` — `mocks/orders.ts:3453` → `uomIdFromOrderLineUnit`, вызов при
+- `orders.md:393` — `mocks/orders.ts:3487` → `uomIdFromOrderLineUnit`, вызов при
   записи дефицита (`syncShortages`);
-- `orders.md:1394` — `mocks/orders.ts:3870` и `:4577`, обе строки с
+- `orders.md:1394` — `mocks/orders.ts:3904` и `:4577`, обе строки с
   `SHIPMENT_ALREADY_INVOICED`;
-- `orders.md:411` — `mocks/orders.ts:2534` → `mockUpdateOrderItem`, объявление
+- `orders.md:411` — `mocks/orders.ts:2568` → `mockUpdateOrderItem`, объявление
   функции;
-- `orders.md:460` — `mocks/orders.ts:2694` → `mockDeleteOrderItem`, объявление
+- `orders.md:460` — `mocks/orders.ts:2728` → `mockDeleteOrderItem`, объявление
   функции.
 
 Каждое число сверено с содержимым целевой строки: `grep -n` по `orders.ts` и

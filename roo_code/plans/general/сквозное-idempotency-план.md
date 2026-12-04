@@ -158,7 +158,7 @@
   удалений заказа — `:116`, `:168`, `:190`, `:198`, `:214`, `:398`.
 - Мок читает заголовок в `ifMatchVersion` (`frontend_vue/src/services/mocks/index.ts:1555-1560`) и
   подставляет его в разбор `DELETE` (`:1548`); **нет заголовка — проверки нет**.
-- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2018`),
+- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2052`),
   переводит `frontend_vue/src/services/orderLineEdits.ts:690`, обрабатывает карточка
   (`frontend_vue/src/composables/useOrderCard.ts:551`): тост, сброс очереди, перезагрузка.
 - **У одного из шести удалений версия не шлётся, и это не дефект.** Удаление записи истории

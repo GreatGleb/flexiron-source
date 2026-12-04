@@ -276,7 +276,7 @@ tests/e2e/helpers/flags.ts` пуст.
 - **`StockOverviewItem.productName` и `WarehouseDeficit.productName`** — та же болезнь, но
   пункт называет три сущности: партию, обрезок и движение. Остаток и дефицит по-прежнему
   хранят имя копией, и в `projectStockRow` она по-прежнему переписывается из каталога
-  (`src/services/mocks/warehouse.ts:420`). Это кандидат в отдельный пункт плана.
+  (`src/services/mocks/warehouse.ts:454`). Это кандидат в отдельный пункт плана.
 - **`OrderLine.productName`** — снимок момента, а не копия справочника: строка заказа обязана
   не меняться вслед за каталогом, как и её `unitCost`. Не находка.
 - **Три «врущие толщины»** (who-001, who-005, who-011) — см. §3, пункт прямо запрещает гадать.
@@ -632,8 +632,8 @@ $ grep -rn "Rebar A500C\|Oxygen cylinder\|Cut-off wheels\|Plywood\|Steel pipe 50
 $ grep -rn "productLabel\|_productName" src/ --include=*.ts --include=*.vue | grep -v "\.spec\."
 src/domain/product.ts:25:export function productLabel(
 src/composables/useProductNames.ts:48:      productLabel(productId, products.value, locale.value)
-src/services/mocks/warehouse.ts:129:function _productName(productId)      ← сторона сервера
-src/services/mocks/warehouse.ts:135,146                                    ← поиск и сортировка
+src/services/mocks/warehouse.ts:130:function _productName(productId)      ← сторона сервера
+src/services/mocks/warehouse.ts:136,147                                    ← поиск и сортировка
 src/types/warehouse.ts:75 — комментарий
 ```
 Второй реализации подписи не появилось: на клиенте один `productLabel`, в моке один

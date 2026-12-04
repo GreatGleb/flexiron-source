@@ -85,7 +85,7 @@ cd frontend_vue && npx vitest run src/services/mocks/batch-offers-route.spec.ts
 ```
 Unhandled Rejection
 ApiRequestError: BATCH_NOT_FOUND
- ❯ mockGetBatch src/services/mocks/warehouse.ts:671:21
+ ❯ mockGetBatch src/services/mocks/warehouse.ts:705:21
  ❯ getMockRoute src/services/mocks/index.ts:803:18
 ...
  Test Files  1 failed (1)
@@ -172,7 +172,7 @@ cd frontend_vue && npx vitest run src/services/mocks/batch-offers-route.spec.ts 
    пересчитала в шапке (38) и в сквозном блоке (38), а в самой находке 1 забыла.
 3. Побочная поломка, обнаруженная при повторном прогоне резолвера: после первой правки предложение
    про `getBatchOffers` оказалось дописано на ТОЙ ЖЕ физической строке документа, что и
-   ссылка `frontend_vue/src/services/mocks/warehouse.ts:1748-1798` (`recordShortage`). Резолвер
+   ссылка `frontend_vue/src/services/mocks/warehouse.ts:1782-1832` (`recordShortage`). Резолвер
    привязывает бэктик-токен к ближайшей ссылке строки независимо от предложения, и токен
    `getBatchOffers` ошибочно засчитался как утверждение про диапазон 1748-1793, где его нет —
    новая «битая» ссылка, которую не вводил ни один из критериев задачи напрямую, но которую создала

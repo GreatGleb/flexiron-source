@@ -38,30 +38,30 @@
 | З1 | Клиент у заказа обязателен по типу: `clientId: string`, `clientName: string`, `clientVatCode: string`, `clientAddress: string`, `clientPaymentTermsDays: number` у `Order`; `clientId`/`clientName: string` у `OrderListItem` | `src/types/order.ts:21-22`, `:479-482`, `:492` |
 | З2 | Фильтр списка: `OrderFilters.clientId: string \| null`; фильтра по автору нет | `src/types/order.ts:662-670` |
 | З3 | **Автора у заказа нет** — `createdBy`/`managerId`/`authorId` не встречаются ни в типах, ни в моке, ни в сервисе заказов | `grep -rn "createdBy\|managerId\|authorId" src/types/order.ts src/services/mocks/orders.ts src/services/ordersService.ts` — пусто |
-| З4 | Текущий пользователь мока — `settings.profile` (без `id`, есть `email`, `role`); пользователи с `id` — `settings.users` (`usr-0` … с теми же адресами) | `src/types/settings.ts:218-235`; `src/services/mocks/settings.ts:191-203`, `:350-357`; `actingUser()` — `src/services/mocks/orders.ts:1925-1931` |
-| З5 | `mockCreateOrder` требует клиента: `refuse('CLIENT_NOT_FOUND')` и снимок четырёх реквизитов при создании; `vatMode` выводится из `documentType` | `src/services/mocks/orders.ts:1676-1751` (отказ `:1683`, снимок `:1693-1698`, `vatMode` `:1706`) |
-| З6 | `mockPatchOrder` принимает восемь полей белым списком; `clientId` среди них нет | `src/services/mocks/orders.ts:1761-1797` |
-| З7 | `mockPatchOrderStatus`: порядок проверок — `UNKNOWN_ORDER_STATUS`, версия, затем склад; проверки клиента нет | `src/services/mocks/orders.ts:1871-1915` |
-| З8 | Отгрузка, счёт и платёж **не проверяют статус** — заказ в `new` можно отгрузить, выставить счёт, принять платёж напрямую; кнопки карточки тоже не зависят от статуса | `mockCreateShipment` `src/services/mocks/orders.ts:3700`, `mockCreateInvoice` `:4269`, `mockAddOrderPayment` `:3961`; кнопки `src/views/admin/orders/OrderCardPage.vue` — `data-test="order-ship-btn"`, `data-test="order-add-payment-btn"`, `data-test="order-services-invoice-btn"`, `data-test="order-advance-invoice-btn"` |
-| З9 | Каталог «код → статус» мока — `ORDERS_REFUSAL_STATUS`; код вне него уходит 500 | `src/services/mocks/orders.ts:5323-5399`, `refuse()` `:5407-5412` |
+| З4 | Текущий пользователь мока — `settings.profile` (без `id`, есть `email`, `role`); пользователи с `id` — `settings.users` (`usr-0` … с теми же адресами) | `src/types/settings.ts:218-235`; `src/services/mocks/settings.ts:191-203`, `:350-357`; `actingUser()` — `src/services/mocks/orders.ts:1959-1965` |
+| З5 | `mockCreateOrder` требует клиента: `refuse('CLIENT_NOT_FOUND')` и снимок четырёх реквизитов при создании; `vatMode` выводится из `documentType` | `src/services/mocks/orders.ts:1710-1785` (отказ `:1717`, снимок `:1727-1732`, `vatMode` `:1740`) |
+| З6 | `mockPatchOrder` принимает восемь полей белым списком; `clientId` среди них нет | `src/services/mocks/orders.ts:1795-1831` |
+| З7 | `mockPatchOrderStatus`: порядок проверок — `UNKNOWN_ORDER_STATUS`, версия, затем склад; проверки клиента нет | `src/services/mocks/orders.ts:1905-1949` |
+| З8 | Отгрузка, счёт и платёж **не проверяют статус** — заказ в `new` можно отгрузить, выставить счёт, принять платёж напрямую; кнопки карточки тоже не зависят от статуса | `mockCreateShipment` `src/services/mocks/orders.ts:3734`, `mockCreateInvoice` `:4269`, `mockAddOrderPayment` `:3961`; кнопки `src/views/admin/orders/OrderCardPage.vue` — `data-test="order-ship-btn"`, `data-test="order-add-payment-btn"`, `data-test="order-services-invoice-btn"`, `data-test="order-advance-invoice-btn"` |
+| З9 | Каталог «код → статус» мока — `ORDERS_REFUSAL_STATUS`; код вне него уходит 500 | `src/services/mocks/orders.ts:5357-5433`, `refuse()` `:5441-5446` |
 | З10 | Сторож каталога ищет только `throw new Error(` — новый `refuse('…')` без строки в §6 его не покраснит (это находка А2 этапа 2, чинится его задачей 1) | `src/services/mocks/order-audit-contract-conformance.spec.ts:32` |
 | З11 | Сообщения человеку по коду — `ERROR_KEYS`; сторож требует ключ у каждого кода §6 | `src/services/orderLineEdits.ts:624`, `CLIENT_NOT_FOUND` `:681`; сторож — тот же спек, `it('every documented code reaches a human message')` |
-| З12 | Список: поиск по `clientName.toLowerCase()`, сортировка сравнением `<`/`>` по колонке, ключ `clientName` разрешён — `null` в имени уронит поиск и даст неопределённый порядок | `src/services/mocks/orders.ts:1564-1569`, `:1469-1478`, `:1596-1609` |
+| З12 | Список: поиск по `clientName.toLowerCase()`, сортировка сравнением `<`/`>` по колонке, ключ `clientName` разрешён — `null` в имени уронит поиск и даст неопределённый порядок | `src/services/mocks/orders.ts:1598-1603`, `:1503-1512`, `:1630-1643` |
 | З13 | Разбор query списка в моке собирает `OrderFilters` поимённо; `createdBy` не читается | `src/services/mocks/index.ts:663-678` |
 | З14 | Канбана заказов **нет**: флаг `orderKanbanView` объявлен и ни одним представлением не читается | `src/config/featureFlags.ts:58`, `src/types/features.ts:54`, `tests/e2e/helpers/flags.ts:78`; `grep -rn orderKanbanView src --include=*.vue` — пусто |
 | З15 | Страница создания: клиент обязателен — `validate()` и тост `orders.error_no_client`; `handleSave` шлёт `clientId!`; создание «возобновляемое» (`createdOrderId`) | `src/composables/useOrderCreate.ts:189-196`, `:411-415`, `:422-429`, `:395-409` |
 | З16 | Выбор клиента на создании — поиск и пагинация **сервером**, радиосписок, выбор предлагает тип документа по стране | `src/composables/useOrderCreate.ts:111-186` (`loadClients` `:120`, `selectClient` `:166-185`); разметка `src/views/admin/orders/OrderCreatePage.vue:233-354` |
-| З17 | Правило «`documentType` → `vatMode`» записано **дважды** | `src/composables/useOrderCreate.ts:360`, `src/services/mocks/orders.ts:1706`; предложение типа по стране — `suggestedDocumentType`, `src/domain/countries.ts:339-341` |
+| З17 | Правило «`documentType` → `vatMode`» записано **дважды** | `src/composables/useOrderCreate.ts:360`, `src/services/mocks/orders.ts:1740`; предложение типа по стране — `suggestedDocumentType`, `src/domain/countries.ts:339-341` |
 | З18 | Карточка: клиент и условия оплаты — статичный текст; форма шапки — `OrderFormFields`/`SAVABLE_FIELDS`, `clientId` в них нет; смена статуса — `CustomSelect` через `requestStatusChange` | `src/views/admin/orders/OrderCardPage.vue` — панель `data-test="order-info-left"`, `STATUS_OPTIONS`, `statusStr` с `requestStatusChange`; `src/composables/useOrderCard.ts:111-132`, `:596-615` |
 | З19 | `CustomSelect` умеет `disabled` только целиком | `src/components/admin/ui/CustomSelect.vue:12-18`, `:94-97` |
 | З20 | Тост — только текст: `show/success/error/info(message)`, ни ссылки, ни действия | `src/composables/useToast.ts:20-50` |
 | З21 | Права заказа — `seeCost`, `manualCost`, `correction`; **права «создавать заказы» нет**; ссылка «Новый заказ» в списке ничем не закрыта | `src/types/settings.ts:247-254`; `src/composables/useOrderPermissions.ts`; `src/views/admin/orders/OrdersListPage.vue:143-146` |
 | З22 | Карточка партии: панель действий — `batch-card-save-bar` (сохранить, отменить, движение, удалить) | `src/views/admin/warehouse/WarehouseBatchCard.vue:376-417` |
 | З23 | Список партий — вкладка `batches` страницы склада; в строке — `row-actions` с `action-icon-btn` и `@click.stop` | `src/views/admin/warehouse/WarehousePage.vue:2021`, строка `:2430`, действия `:2460-2479` |
-| З24 | У `BatchListItem` свободного остатка нет — только `quantityRemaining`; FIFO берёт **все** партии товара с остатком, без фильтра по статусу, свободное — `computeAvailable(quantityRemaining, reservedOn)` | `src/types/warehouse.ts:159-175`; `mockFifoAllocation` `src/services/mocks/warehouse.ts:1898-1925` |
+| З24 | У `BatchListItem` свободного остатка нет — только `quantityRemaining`; FIFO берёт **все** партии товара с остатком, без фильтра по статусу, свободное — `computeAvailable(quantityRemaining, reservedOn)` | `src/types/warehouse.ts:159-175`; `mockFifoAllocation` `src/services/mocks/warehouse.ts:1932-1959` |
 | З25 | Этап 1 не реализован: `UnitAmountInput`, `orderBatchPick`, `BatchOffer`, `BatchPick` в коде не встречаются; `addOrderItem` ещё шлёт `batchId` | `grep -rn "UnitAmountInput\|orderBatchPick\|BatchOffer\|BatchPick" src tests` — пусто; `src/services/ordersService.ts:133` |
-| З26 | Цена новой строки «из каталога, иначе наценка от себестоимости» живёт внутри модалки (`priceFor`); мок понимает оба входа: `unitPrice` или `marginPercent` (наценка от себестоимости раскладки) | `src/views/admin/orders/AddOrderItemsModal.vue:505-510`; `src/services/mocks/orders.ts:2474-2477` |
-| З27 | Читатели клиента заказа вне домена: дашборд CRM (`order.clientName`), реестр входящих (`orderReceivables` копирует `clientId`/`clientName` заказа в `Receivable` с типом `string`) | `src/views/admin/sales-crm/SalesCrmPage.vue:204`; `src/services/mocks/orders.ts:5271-5292`; `src/types/finance.ts:107-108` |
+| З26 | Цена новой строки «из каталога, иначе наценка от себестоимости» живёт внутри модалки (`priceFor`); мок понимает оба входа: `unitPrice` или `marginPercent` (наценка от себестоимости раскладки) | `src/views/admin/orders/AddOrderItemsModal.vue:505-510`; `src/services/mocks/orders.ts:2508-2511` |
+| З27 | Читатели клиента заказа вне домена: дашборд CRM (`order.clientName`), реестр входящих (`orderReceivables` копирует `clientId`/`clientName` заказа в `Receivable` с типом `string`) | `src/views/admin/sales-crm/SalesCrmPage.vue:204`; `src/services/mocks/orders.ts:5305-5326`; `src/types/finance.ts:107-108` |
 | З28 | Литералы `OrderFilters` у четырёх вызывающих `getOrders` | `src/composables/useOrders.ts:15-23`, `src/composables/useSalesCrmDashboard.ts:32-42`, `src/composables/useClientCard.ts:179-190`, `src/views/admin/clients/ClientsListPage.vue:105` |
 | З29 | Эталоны снимков, которые этап заденет: строка вкладки партий и шапка карточки партии | `tests/e2e/admin/warehouse/warehouse-visual.spec.ts:77` (`warehouse-row-batches.png`), `:113` (`warehouse-batch-card-header.png`) |
 | З30 | Бэкенд: `orders.client_id` и четыре колонки снимка — `nullable=False`; автора нет; слайсов заказа нет — в `features/` лежит только `__init__.py`, ни одного `action.py` (пустым каталог по `ls` **не** выглядит, поэтому признак — счёт `action.py`) | `backend/app/modules/orders/shared/models.py:25-30`, `:52-55`; `ls -A backend/app/modules/orders/features` — `__init__.py`; `find backend/app/modules/orders/features -name action.py \| wc -l` — `0` |
@@ -69,7 +69,7 @@
 | З32 | Подстроки кодов машинно сторожит спека: `it('no code is a substring of another')` сравнивает объединение кодов §6 контракта и кодов «брошенных» — а «брошенные» сторож собирает только регуляркой `throw new Error\(` (З10), в `mocks/orders.ts` таких бросков 0, отказы идут через `throw refuse('…')`. Значит, новый код сторож подстрок видит **только после того, как он записан в §6** — поэтому задача 1 пишет коды в §6 до того, как задача 3 их бросает. Ручной греп 2026-12-02 по 92 кодам (§6 + `refuse(` в моках) против `ORDER_CLIENT_REQUIRED`, `ORDER_CLIENT_LOCKED`, `UNKNOWN_AUTHOR_FILTER` — 0 коллизий. План этапа 3 (рабочее дерево) берёт тот же `ORDER_CLIENT_REQUIRED`, голого `CLIENT_REQUIRED` в нём нет | `frontend_vue/src/services/mocks/order-audit-contract-conformance.spec.ts:62-69` (сторож), `:27-41` (`thrownCodes`, регулярка `:32`); `grep -c "throw new Error(" src/services/mocks/orders.ts` — `0`; `throw refuse(` — напр. `src/services/mocks/orders.ts:281`; `roo_code/plans/orders/metal-trader-stage3-documents-plan.md`, решение Д12 и абзац «Коды (новые)» §3 (`grep -n "ORDER_CLIENT_REQUIRED"`) |
 | З33 | Тесты: `orders.spec.ts` — 126 `test(`, `order-offcuts.spec.ts` — 3; юнит создания — `useOrderCreate.spec.ts` (клиент задаётся руками `form.value.clientId = 'cli-1'`) | `grep -c "test(" tests/e2e/admin/orders/*.spec.ts`; `src/composables/useOrderCreate.spec.ts:107` |
 | З34 | Спеки типизируются вместе с кодом: `tsconfig.json` включает `src/**/*.ts` и `tests/**/*.ts`, `npm run verify` начинается с `vue-tsc --noEmit`. Литералы фильтров заказа в спеках: `mockGetOrders(` зовут 33 места в 19 спеках (без `index.ts`), в т.ч. общие `const BASE` в `order-audit-scale.spec.ts:25` и `order-audit-list-api.spec.ts:29`; `getOrders(` с литералом `OrderFilters` — `src/services/ordersService.spec.ts:54-63`, `src/services/apiQuery.spec.ts:77` | `frontend_vue/tsconfig.json:39`; `frontend_vue/package.json:11`, `:25`; `grep -rn "mockGetOrders(" src tests \| grep -v "index.ts\|export function" \| wc -l` — `33` |
-| З35 | Модалка добавления строк считает цену **на клиенте**: `priceFor` возвращает число — цена каталога, если `> 0`, иначе `round2(cost * (1 + defaultMarginPercent/100))` от FIFO-себестоимости превью; результат всегда уходит как `unitPrice`, `marginPercent` модалка не шлёт ни разу. Сервер: `unitPrice` → `pricingSeedFor(unitCost, unitPrice)` (цена хранится, `priceFollowsCost`), `marginPercent` → `{ marginPercent, manualUnitPrice: null }` — путь «наценку кладёт сервер на себестоимость раскладки» в коде есть, но ни один вызывающий его не использует. `addOrderItem` требует `unitPrice: number`, `marginPercent?` — необязательно; мок при `marginPercent` `unitPrice` не читает | `src/views/admin/orders/AddOrderItemsModal.vue:505-510`, вызовы `:243`, `:474`, `:522`; `grep -n marginPercent AddOrderItemsModal.vue` — пусто; `src/services/orderLines.ts:133-151`; `src/services/mocks/orders.ts:2332-2336`, `:2178-2181`; `src/services/ordersService.ts:130-131`; оба вызова `addOrderItem` шлют `unitPrice` без `marginPercent` — `src/composables/useOrderCard.ts:448-459`, `src/composables/useOrderCreate.ts:444-451`; `ProductListItem.price`/`Product.price: number \| null` — `src/types/product.ts:43`, `:65` |
+| З35 | Модалка добавления строк считает цену **на клиенте**: `priceFor` возвращает число — цена каталога, если `> 0`, иначе `round2(cost * (1 + defaultMarginPercent/100))` от FIFO-себестоимости превью; результат всегда уходит как `unitPrice`, `marginPercent` модалка не шлёт ни разу. Сервер: `unitPrice` → `pricingSeedFor(unitCost, unitPrice)` (цена хранится, `priceFollowsCost`), `marginPercent` → `{ marginPercent, manualUnitPrice: null }` — путь «наценку кладёт сервер на себестоимость раскладки» в коде есть, но ни один вызывающий его не использует. `addOrderItem` требует `unitPrice: number`, `marginPercent?` — необязательно; мок при `marginPercent` `unitPrice` не читает | `src/views/admin/orders/AddOrderItemsModal.vue:505-510`, вызовы `:243`, `:474`, `:522`; `grep -n marginPercent AddOrderItemsModal.vue` — пусто; `src/services/orderLines.ts:133-151`; `src/services/mocks/orders.ts:2366-2370`, `:2178-2181`; `src/services/ordersService.ts:130-131`; оба вызова `addOrderItem` шлют `unitPrice` без `marginPercent` — `src/composables/useOrderCard.ts:448-459`, `src/composables/useOrderCreate.ts:444-451`; `ProductListItem.price`/`Product.price: number \| null` — `src/types/product.ts:43`, `:65` |
 
 ---
 
@@ -141,10 +141,10 @@ min(free, toWarehouseQuantity(qty, unit, measure)) }]`; если просили 
 - `catalogPriceOf(product) !== null` → тело `{ unitPrice: <цена каталога> }`, как у модалки;
 - иначе → `{ unitPrice: 0, marginPercent: <defaultMarginPercent целевого заказа> }`; сервер кладёт
   наценку на себестоимость **фактической** раскладки (доля партии + FIFO), строка хранит
-  `marginPercent` = наценке заказа и `manualUnitPrice: null` (`src/services/mocks/orders.ts:2474-2477`).
+  `marginPercent` = наценке заказа и `manualUnitPrice: null` (`src/services/mocks/orders.ts:2508-2511`).
   `unitPrice: 0` — потому что поле в подписи `addOrderItem` обязательное (`ordersService.ts:130`),
-  а при `marginPercent` мок его не читает (`mocks/orders.ts:2332`); `requireFiniteNumbers` нуль
-  пропускает (`mocks/orders.ts:2052-2059`).
+  а при `marginPercent` мок его не читает (`mocks/orders.ts:2366`); `requireFiniteNumbers` нуль
+  пропускает (`mocks/orders.ts:2086-2093`).
 
 Общая часть с модалкой одна — «цена каталога 0 или `null` — это отсутствие цены» (комментарий
 `AddOrderItemsModal.vue:507`). Она выносится в `src/services/orderLines.ts` функцией
@@ -400,7 +400,7 @@ write-back задачи 3.
 - разбор query в моке (`src/services/mocks/index.ts:664-672`): литерал сейчас типизирован
   `OrderFilters` (`:663`), а `OrderFilters.createdBy` станет `'me' | null` — сырой строке query туда
   нельзя без приведения. Поэтому: у параметра `filters` в `mockGetOrders`
-  (`src/services/mocks/orders.ts:1534-1543`) — `+ createdBy?: string | null` (сырой, как уже
+  (`src/services/mocks/orders.ts:1568-1577`) — `+ createdBy?: string | null` (сырой, как уже
   `status`/`sortBy`/`sortDir`; **необязательный** — §3: 33 вызова `mockGetOrders` в 19 спеках
   (З34) остаются без правки и компилируются; отсутствие = `null` = без фильтра); литерал в `index.ts:663` типизируется
   `Parameters<typeof mockGetOrders>[0]` и получает `createdBy: params?.createdBy ?? null`; импорт
@@ -408,12 +408,12 @@ write-back задачи 3.
   удалить. Нормализовать к `'me'` здесь **нельзя**: тогда `createdBy=usr-1` молча стал бы «все», и
   отказ `UNKNOWN_AUTHOR_FILTER` задачи 3 был бы недостижим. В этой задаче мок поле только
   принимает, не фильтрует;
-- литерал `OrderListItem` в `mockGetOrders` (`src/services/mocks/orders.ts:1548-1561`) —
+- литерал `OrderListItem` в `mockGetOrders` (`src/services/mocks/orders.ts:1582-1595`) —
   `+ createdBy: o.createdBy` (поле в типе обязательное, без него не компилируется);
 - `defaultVatModeFor` по §3; `src/composables/useOrderCreate.ts:360` и
-  `src/services/mocks/orders.ts:1706` переходят на неё (Л5, З17) — поведение то же;
+  `src/services/mocks/orders.ts:1740` переходят на неё (Л5, З17) — поведение то же;
 - фикстура `Order` в `src/composables/useOrderCard.spec.ts:142` — `+ createdBy`;
-- `src/services/mocks/orders.ts`: литералы заказа в `generateOrders` (`:618-624`) и
+- `src/services/mocks/orders.ts`: литералы заказа в `generateOrders` (`:648-654`) и
   `mockCreateOrder` (`:1630-1690`) получают `createdBy` (Р6-2: по индексу, без `rng()`);
   `orderReceivables` (`:4725`) — перебор через `hasClient` (Р6-19); поиск и сортировка (`:1504-1509`,
   `:1536-1549`) — безопасны к `null` по Р6-14.
@@ -442,7 +442,7 @@ write-back задачи 3.
    этапа:** `grep -n "function clientSnapshot" src/services/mocks/orders.ts` — нашлась (этап 3 с
    полями Д9 или этап 4 с `clientSnapshot(client, groups)` слит раньше) — звать её с той сигнатурой,
    что есть, второй не заводить; не нашлась — завести и заменить ею обе копии снимка
-   (`mocks/orders.ts:621-624` — сид, `:1694-1698` — `mockCreateOrder`). **Стык с этапом 4 (Р4-8
+   (`mocks/orders.ts:651-654` — сид, `:1728-1732` — `mockCreateOrder`). **Стык с этапом 4 (Р4-8
    его плана):** `grep -n "function repriceForGroup" src/services/mocks/orders.ts` — нашлась —
    назначение и смена клиента сразу после `clientSnapshot` зовут `repriceForGroup(order)` (строки
    прайса и калькулятора пересчитываются множителем группы нового клиента); не нашлась — запись в
@@ -452,7 +452,7 @@ write-back задачи 3.
    проверкой после `ORDER_NOT_FOUND`.
 5. `mockGetOrders`: `clientId === 'none'` — только `clientId === null`; `createdBy`: `'me'` — только
    `createdBy.userId` текущего пользователя (Р6-2), отсутствует или `null` — без фильтра, иное —
-   `UNKNOWN_AUTHOR_FILTER` в `validateListRequest` (`src/services/mocks/orders.ts:1500`; его
+   `UNKNOWN_AUTHOR_FILTER` в `validateListRequest` (`src/services/mocks/orders.ts:1534`; его
    параметр `filters` получает `createdBy?: string | null`, как у `mockGetOrders`; отказ — до первой строки, как соседние
    `UNKNOWN_SORT_KEY`/`INVALID_DATE_FILTER`). Сырое значение доходит сюда по проводу задачи 2
    (`index.ts` → `mockGetOrders`); `createdBy` в строках списка уже положила задача 2.
@@ -722,7 +722,7 @@ roo_code/roo-context/api` — пусто. В плане-требовании (т
    панель — поправить попутно нельзя без перезаписи эталона по чужой причине; записать в bugs-файл.
 2. **HTML-комментарий в шаблоне** (питфолл #9): `OrderCreatePage.vue:270`. Уходит задачей 4.
 3. **Правило «`documentType` → `vatMode`» в двух местах** (Л5): `useOrderCreate.ts:360`,
-   `mocks/orders.ts:1706`. Сводится задачей 2.
+   `mocks/orders.ts:1740`. Сводится задачей 2.
 4. **Отгрузка, счёт и платёж не проверяют статус заказа** (З8) — заказ в `new` отгружается и
    оплачивается напрямую. Для черновика без клиента закрывается Р6-3; для `new` с клиентом —
    поведение не меняется (решение не этого этапа).

@@ -39,7 +39,7 @@ import type { TranslatedString } from '@/types/i18n'
 import type { Uom, Currency } from '@/types/settings'
 import { STORE as PRODUCTS_STORE, registerProductBatchLookup } from './products'
 import { notifyBatchReceived, notifyStockDeficit } from './notifications'
-import { MOCK_SETTINGS } from './settings'
+import { MOCK_SETTINGS, mockGetSettings } from './settings'
 import {
   mockBatches as mockBatchesData,
   mockOffcuts as mockOffcutsData,
@@ -55,8 +55,9 @@ import {
   type FifoResult,
 } from '@/domain/orderPricing'
 import { reservedOn, reservedForLineOnBatch } from './reservations'
-import { offcutAllocation } from '@/services/orderLines'
+import { measureForProduct, offcutAllocation } from '@/services/orderLines'
 import type { OrderLineAllocation } from '@/types/order'
+import { priceIn } from '@/domain/measure'
 import { compareDocumentNumbers } from '@/services/documentNumbers'
 import { sealAuditIds, type AuditSeeded } from '@/mocks/auditIds'
 import type { AuditSource } from '@/types/audit'
@@ -175,11 +176,39 @@ function _seedFrom(text: string): number {
  * it to.
  */
 function _resolveBatchCost(batch: WarehouseBatch): void {
-  const price = PRODUCTS_STORE.find((p) => p.id === batch.productId)?.price
-  if (price == null || price <= 0) return
+  const product = PRODUCTS_STORE.find((p) => p.id === batch.productId)
+  const price = product?.price
+  if (product == null || price == null || price <= 0) return
+  // Каталожная цена названа за ЕДИНИЦУ ЦЕНЫ товара (`priceUomId`) — у арматуры
+  // за тонну, — а партия лежит и стоит в своей единице (`batch.uomId`). Доля от
+  // цены за тонну, записанная как цена за метр, и есть тот самый «один мир» из
+  // абзаца выше, вывернутый наизнанку: та же строка заказа показала бы маржу в
+  // тысячи процентов, только знаком наружу.
+  //
+  // Перевод — `priceIn` домена на снимке меры товара, ровно той же функцией,
+  // какой строка заказа снимает меру себе. Место перевода здесь одно, своего
+  // деления и своих множителей нет: второй экземпляр правила разошёлся бы с
+  // первым на первой же правке.
+  //
+  // Пути до единицы партии в мере нет — переводить некуда, и остаётся прежнее
+  // число — ровно как у `catalogueProducts` в моке заказов. Это НЕ «оставить
+  // партии засеянную цену»: замер этой задачи показал, что у 28 партий из 98
+  // единица партии до меры товара не достаёт (партия в кг у товара, который
+  // хранится в штуках, — старый дефект самих данных полки), и ранний выход
+  // вернул бы им засеянные с потолка числа — лазер за 185 000,00 против
+  // себестоимости 9,50, то есть наценку в 1 947 268 %, которую абзац выше и
+  // называет причиной своего существования.
+  const inBatchUnit =
+    priceIn(
+      price,
+      product.priceUomId ?? batch.uomId,
+      batch.uomId,
+      measureForProduct(product, _SEED_CONVERSIONS),
+    ) ?? price
+  if (inBatchUnit <= 0) return
   // 58–84% of the selling price: a trade that pays for itself, with room for the
   // odd bad buy the deficit and margin reports exist to show.
-  const unitPrice = round2(price * (0.58 + _seedFrom(batch.id) * 0.26))
+  const unitPrice = round2(inBatchUnit * (0.58 + _seedFrom(batch.id) * 0.26))
   if (unitPrice <= 0) return
   // The purchase trail is a record of the same money in the supplier's currency
   // and unit, so it moves by the same factor rather than being invented afresh.
@@ -194,6 +223,11 @@ function _resolveBatchCost(batch: WarehouseBatch): void {
 // The batch seeds carry no ids either — they are sealed here rather than in the
 // seed file only because that file has never been annotated with its own type.
 const rawBatches = sealAuditIds(mockBatchesData as unknown as AuditSeeded<WarehouseBatch>[], 'bch')
+// Справочник пересчёта снимается один раз на загрузку, а не на каждую из партий:
+// `mockGetSettings` отдаёт копию всех настроек, и сто пятьдесят девять копий
+// одного и того же ответа были бы платой ни за что. Настройки на этот момент уже
+// собраны — `MOCK_SETTINGS` выше импортирован из того же модуля.
+const _SEED_CONVERSIONS = mockGetSettings().conversions
 for (const b of rawBatches) {
   _normalizeBatchAudit(b)
   _resolveBatchCost(b)

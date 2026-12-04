@@ -363,13 +363,38 @@ const LINE_BUDGET = 25000
  * +2 106% came from, and why one demo line in six was sold below cost.
  */
 function catalogueProducts(): ProductSpec[] {
-  return PRODUCTS_STORE.filter((p) => p.price != null && p.price > 0).map((p) => ({
-    id: p.id,
-    name: p.name.en,
+  const conversions = mockGetSettings().conversions
+  return PRODUCTS_STORE.filter((p) => p.price != null && p.price > 0).map((p) => {
     // 'uom-pcs' → 'pcs'; the table and the pickers label units by this code.
-    unit: orderLineUnit(p.saleUomId ?? p.warehouseUomId),
-    price: p.price as number,
-  }))
+    const unit = orderLineUnit(p.saleUomId ?? p.warehouseUomId)
+    const lineUomId = uomIdFromOrderLineUnit(unit)
+    const catalogue = p.price as number
+    // Каталожная цена названа за ЕДИНИЦУ ЦЕНЫ товара (`priceUomId`) — у арматуры
+    // за тонну, у листа за килограмм, — а строка заказа держит деньги за ОДНУ
+    // свою единицу (Р1). Перевод делается здесь, один раз на весь сид: и бюджет
+    // количества, и запасная себестоимость, и засев цены читают уже переведённое
+    // число, поэтому второго места, где та же величина считалась бы иначе, нет.
+    //
+    // Считает `priceIn` домена на том же снимке меры, что снимает строке
+    // `measureForProduct`: своё деление на `weightPerWarehouseUnitKg` отвечало бы
+    // на вопрос про вес ЦЕЛОГО хлыста, а не одной единицы продажи, и у арматуры
+    // с хлыстом 12 м разошлось бы с мерой ровно в двенадцать раз.
+    //
+    // `null` — пути от единицы цены до единицы строки в мере нет, и прежнее
+    // число остаётся: подменить его нулём значило бы сказать, что товар бесплатен.
+    const inLineUnit = priceIn(
+      catalogue,
+      p.priceUomId ?? lineUomId,
+      lineUomId,
+      measureForProduct(p, conversions),
+    )
+    return {
+      id: p.id,
+      name: p.name.en,
+      unit,
+      price: inLineUnit ?? catalogue,
+    }
+  })
 }
 
 const PRODUCTS: ProductSpec[] = catalogueProducts()
@@ -518,6 +543,11 @@ function generateOrders(): StoreOrder[] {
           // через эндпоинт: демо-заказ не вправе утверждать, что мера его строки
           // неизвестна, когда товар её знает (Л4).
           measure: fullProd ? measureForProduct(fullProd, settings.conversions) : null,
+          // Якорь цены (Р1) — тем же правилом, что у `mockAddOrderItem`:
+          // `product.priceUomId ?? null`, и ничем больше. Без него демо не
+          // показало бы ни одной цены, названной за тонну или килограмм, хотя
+          // шесть товаров каталога названы именно так.
+          priceUomId: fullProd ? (fullProd.priceUomId ?? null) : null,
         }),
       )
     }
@@ -957,6 +987,10 @@ function applyScenario(order: StoreOrder, index: number): void {
           measure: templateProduct
             ? measureForProduct(templateProduct, mockGetSettings().conversions)
             : null,
+          // Тем же правилом, что у `mockAddOrderItem` и у строк сида выше:
+          // добавочная строка второго грузовика — та же строка того же товара,
+          // и якорь цены у неё не вправе отличаться от соседней по заказу.
+          priceUomId: templateProduct ? (templateProduct.priceUomId ?? null) : null,
           allocations: fifo.allocations.map((a) => ({
             batchId: a.batchId,
             offcutId: a.offcutId,

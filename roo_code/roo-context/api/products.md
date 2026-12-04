@@ -63,8 +63,8 @@ camelCase (`services/productsService.ts:49-58`, `:86-111`, тип — `types/pro
 пять файлов).
 
 Товар — **адресат чужих данных больше, чем источник своих**: `avgCostPrice` и `avgSalePrice`
-приходят регистрацией из склада и заказов (`services/mocks/warehouse.ts:1458`,
-`services/mocks/orders.ts:1374`), уведомление о дефиците рождает склад (`services/mocks/warehouse.ts:1791`),
+приходят регистрацией из склада и заказов (`services/mocks/warehouse.ts:1492`,
+`services/mocks/orders.ts:1408`), уведомление о дефиците рождает склад (`services/mocks/warehouse.ts:1825`),
 а определения кастомных полей — категория (§8 соглашений). Отсюда объём раздела «Обязанности
 сервера»: почти всё, что сервер обязан делать с товаром, во фронтенде не видно.
 
@@ -725,7 +725,7 @@ query, ни заголовков: `apiDelete` кладёт только `options
 `grep -n "notify" frontend_vue/src/services/mocks/products.ts` пуст. Из семи эмиттеров проекта
 (`grep -c "^export function notify" frontend_vue/src/services/mocks/notifications.ts` → 7) товара
 касается ровно один — `notifyStockDeficit` (`services/mocks/notifications.ts:637-654`), и рождает
-его **склад**, а не товар: единственный вызов — `services/mocks/warehouse.ts:1791`. Уведомление при
+его **склад**, а не товар: единственный вызов — `services/mocks/warehouse.ts:1825`. Уведомление при
 этом ссылается на карточку товара (`services/mocks/notifications.ts:650-652`), то есть товар —
 адресат чужого события и источник ни одного своего. Не рождает события и правка `minStock` —
 величины, относительно которой дефицит и считается (`types/product.ts:102`, редактирование —
@@ -844,8 +844,8 @@ id пользователя (`types/warehouse.ts:565-573`); понятия `sens
 2. **`avgSalePrice`** — нетто отгруженного, делённое на отгруженное количество (`:13891-13895`).
    Обе повешены на товар геттерами, запись в них — no-op (`:13905-13918`, применение к хранилищу
    `:13920`, к созданному `:14112`, к пропатченному `:14215`), а данные приходят регистрацией из
-   чужих модулей: партии от склада (`services/mocks/warehouse.ts:1458`), продажи от заказов
-   (`services/mocks/orders.ts:1374`). Колонок под обе на схеме нет
+   чужих модулей: партии от склада (`services/mocks/warehouse.ts:1492`), продажи от заказов
+   (`services/mocks/orders.ts:1408`). Колонок под обе на схеме нет
    (`backend/app/modules/products/shared/models.py:87-174`), в ответе сервера их тоже нет
    (`backend/app/modules/products/features/get_product_detail/schemas.py:25-54`) — значит **сервер обязан считать их сам**, и это
    единственный способ: данные лежат в двух других модулях. Кто именно считает — строка владельцу;
