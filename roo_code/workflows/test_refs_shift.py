@@ -265,6 +265,95 @@ class ShiftTest(unittest.TestCase):
         self.assertIn("`:3`", self.doc.read_text())
 
 
+    # --- Ночь 2026-12-04-1529: порция 1 встала на четырёх ссылках, которые механика
+    # не видела или не решалась двигать, хотя доказательство было под рукой.
+
+    def test_short_references_on_the_next_line_of_a_paragraph_follow_the_path(self):
+        """`(code.ts:1)` в конце строки, `(:3, :4)` — на следующей строке того же абзаца."""
+        self.commit("Ошибка — `alpha` (`code.ts:1`), бросают\n(`:3`, `:4`) и дальше.\n")
+        self.code.write_text("ноль\nодин\nдва\nтри\nчетыре\n")
+        safe, unsafe = refs_shift.renumber(self.root)
+        self.assertEqual(sorted(i["стало"] for i in safe), [":4", ":5", "code.ts:2"])
+        self.assertEqual(unsafe, [])
+
+    def test_a_blank_line_ends_the_paragraph_and_the_carried_path(self):
+        self.commit("Ссылка `code.ts:1`.\n\nДругой раздел, строка `:3`.\n")
+        self.code.write_text("ноль\nодин\nдва\nтри\nчетыре\n")
+        safe, unsafe = refs_shift.renumber(self.root)
+        self.assertEqual([i["стало"] for i in safe], ["code.ts:2"])
+        self.assertIn("`:3`", self.doc.read_text())
+
+    def test_a_carried_guess_that_does_not_hold_is_dropped_silently(self):
+        """Путь через строку — догадка: не подтвердилась — не шум проверяющему."""
+        self.commit("Ссылка `code.ts:1`,\nа `:3` — про совсем другой файл.\n")
+        self.code.write_text("ноль\nодин\nдва\nТРИ ДРУГОЕ\nчетыре\n")
+        safe, unsafe = refs_shift.renumber(self.root)
+        self.assertEqual([i["стало"] for i in safe], ["code.ts:2"])
+        self.assertEqual(unsafe, [])
+
+    def test_changed_line_that_still_holds_its_anchor_is_renumbered(self):
+        """Автор дописал имя в импорт — `offcutAllocation` стоит на новой строке как стоял."""
+        self.code.write_text("a\nimport { offcutAllocation } from 'x'\nb\n")
+        self.commit("Импорт `offcutAllocation` — code.ts:2\n")
+        self.code.write_text("z\na\nimport { offcutAllocation, measureForProduct } from 'x'\nb\n")
+        safe, unsafe = refs_shift.renumber(self.root)
+        self.assertEqual([i["стало"] for i in safe], ["code.ts:3"])
+        self.assertEqual(unsafe, [])
+
+    def test_anchor_from_the_previous_line_of_the_paragraph_counts(self):
+        self.code.write_text("a\nimport { offcutAllocation } from 'x'\nb\n")
+        self.commit("Правило — `offcutAllocation`\n(импорт `code.ts:2`).\n")
+        self.code.write_text("z\na\nimport { offcutAllocation, more } from 'x'\nb\n")
+        safe, _ = refs_shift.renumber(self.root)
+        self.assertEqual([i["стало"] for i in safe], ["code.ts:3"])
+
+    def test_changed_line_that_lost_its_anchor_still_goes_to_eyes(self):
+        self.code.write_text("a\nimport { offcutAllocation } from 'x'\nb\n")
+        self.commit("Импорт `offcutAllocation` — code.ts:2\n")
+        self.code.write_text("z\na\nimport { somethingElse } from 'x'\nb\n")
+        safe, unsafe = refs_shift.renumber(self.root)
+        self.assertEqual(safe, [])
+        self.assertEqual(len(unsafe), 1)
+
+    def make_twins(self, first_text, second_text):
+        first, second = self.root / "src" / "mocks", self.root / "src" / "services" / "mocks"
+        for folder, text in ((first, first_text), (second, second_text)):
+            folder.mkdir(parents=True)
+            (folder / "warehouse.ts").write_text(text)
+        return first / "warehouse.ts", second / "warehouse.ts"
+
+    def test_anchor_picks_the_one_of_two_files_the_reference_meant(self):
+        """`mocks/warehouse.ts:3` про `projectStockRow` — файл, где он стоит."""
+        _, real = self.make_twins("a\nb\nc\n", "a\nb\nfunction projectStockRow() {\n")
+        self.commit("В проекции `projectStockRow` (`mocks/warehouse.ts:3`).\n")
+        real.write_text("z\na\nb\nfunction projectStockRow() {\n")
+        safe, unsafe = refs_shift.renumber(self.root)
+        self.assertEqual([i["стало"] for i in safe], ["mocks/warehouse.ts:4"])
+        self.assertEqual(unsafe, [])
+
+    def test_anchor_in_the_unchanged_twin_leaves_the_reference_alone(self):
+        other, real = self.make_twins("a\nb\nfunction projectStockRow() {\n", "a\nb\nc\n")
+        self.commit("В проекции `projectStockRow` (`mocks/warehouse.ts:3`).\n")
+        real.write_text("z\na\nb\nc\n")
+        self.assertEqual(refs_shift.renumber(self.root), ([], []))
+        self.assertIn("warehouse.ts:3`", self.doc.read_text())
+
+    def test_a_twin_too_short_for_the_range_is_not_a_candidate(self):
+        _, real = self.make_twins("a\n", "a\nb\nc\n")
+        self.commit("Строка `mocks/warehouse.ts:3`.\n")
+        real.write_text("z\na\nb\nc\n")
+        safe, _ = refs_shift.renumber(self.root)
+        self.assertEqual([i["стало"] for i in safe], ["mocks/warehouse.ts:4"])
+
+    def test_paragraph_continuation_inherits_the_identified_twin(self):
+        """`:2` на следующей строке — про тот же файл, что опознан якорем строкой выше."""
+        _, real = self.make_twins("a\nb\nc\nd\n", "a\nlist()\nfunction projectStockRow() {\nd\n")
+        self.commit("В `projectStockRow` (`mocks/warehouse.ts:3`), через которую\nидёт список (`:2`).\n")
+        real.write_text("z\na\nlist()\nfunction projectStockRow() {\nd\n")
+        safe, unsafe = refs_shift.renumber(self.root)
+        self.assertEqual(sorted(i["стало"] for i in safe), [":3", "mocks/warehouse.ts:4"])
+        self.assertEqual(unsafe, [])
+
     def test_time_on_a_sole_path_line_is_not_a_short_reference(self):
         """`17:36` после единственного пути — время вердикта, а не строка `:36`."""
         self.commit("План `code.ts` · вердикт от 2026-09-13 17:3\n")
