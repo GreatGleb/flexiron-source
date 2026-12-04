@@ -749,6 +749,7 @@ class PilotTest(unittest.TestCase):
         shutil.copyfile(RUNNER.with_name('headless_backends.py'), guard / 'headless_backends.py')
         shutil.copyfile(RUNNER.with_name('night_db.py'), guard / 'night_db.py')
         shutil.copyfile(RUNNER.with_name('refs_shift.py'), guard / 'refs_shift.py')
+        shutil.copyfile(RUNNER.with_name('doc_claims.py'), guard / 'doc_claims.py')
         shutil.copyfile(RUNNER.with_name('codex-night-watch.py'), guard / 'watch.py')
         shutil.copyfile(self.queue, guard / 'queue.json')
         pointer = self.base / 'active.json'

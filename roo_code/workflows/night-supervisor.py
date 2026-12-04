@@ -230,8 +230,177 @@ def discard_operator(out_dir, index):
 # сторож поднимает ночь, не зная, с какими флагами её запускал владелец.
 NIGHT_PARAMS = ("workspace", "routing", "operator_prompt", "token_budget", "operator_model",
                 "operator_binary", "max_tasks", "parallel", "max_batches", "idle_limit", "finish_minutes",
-                "gate")
-PATH_PARAMS = ("workspace", "routing", "operator_prompt", "gate")
+                "gate", "stage_queue", "recut_hours", "final_review", "final_model")
+PATH_PARAMS = ("workspace", "routing", "operator_prompt", "gate", "stage_queue")
+
+
+# Режим этапа (план «ночь без Опуса», П3). Замер ночи 2026-12-03-2002: оператор звался перед
+# каждой порцией — 10 вызовов по 0.14–0.30 млн токенов лимита, ~17% расхода ночи, по 7–11
+# минут каждый, — и всякий раз заново читал план, чтобы отрезать одну-две задачи. Здесь он
+# режет весь оставшийся этап ОДИН раз, в файл вне checkout; порции набирает супервизор по
+# готовности depends_on, а сделанное узнаёт по коммитам `night: <id>` — так очередь переживает
+# ночи. Перерезка — по прогрессу, а не по часам ночи (решение владельца 2026-12-04): задачи
+# устаревают от кода, написанного после нарезки. Поводы: (1) закрыта задача плана целиком —
+# звенья следующей опираются на только что написанный код; (2) прошло `--recut-hours` (6) с
+# прошлой нарезки — страховка на длинную задачу плана; (3) из-за браковок не осталось готовых.
+STAGE_CUT = """
+РЕЖИМ ЭТАПА. Сейчас ты режешь ВЕСЬ оставшийся этап одной очередью, а не порцию: правила о размере
+порции и «если доступна одна — дай одну» не действуют. Порции ночи набирает супервизор из твоей
+очереди по готовности depends_on, поэтому порядок плана выражай ТОЛЬКО через depends_on: каждая
+задача называет все задачи этой очереди, без которых её нельзя начинать. Уже закоммиченные задачи
+(по git log) в очередь не включай и в depends_on не называй. Задача будет запущена через часы или
+дни после нарезки: называй места в коде функциями и токенами, а не номерами строк, и не описывай
+код, который появится после предыдущих задач, подробнее, чем это делает план.
+У каждой задачи — поле "plan_task": номер задачи плана, звеном которой она является, строкой
+("5", "8"). Когда приняты все звенья задачи плана, супервизор перерезает этап по свежему коду.
+"""
+STAGE_RECUT = """
+ПЕРЕРЕЗКА ЭТАПА: {reason}. Верни НОВУЮ оставшуюся очередь этапа целиком, в режиме этапа. Код ушёл
+вперёд с прошлой нарезки: перечитай то, на что опираются оставшиеся задачи, и поправь их тексты
+по коду, который есть сейчас. Забракованные задачи (если причины есть выше) — заново, НОВЫМИ id, с
+разделом «Прошлые браковки»; задачи, которые от них зависели, — с depends_on на новые id. id
+забракованных задач повторять нельзя: такие задачи будут выброшены.
+Оставшаяся очередь этапа (ещё не закоммиченные задачи):
+"""
+BLOCKED_REASON = "готовых к запуску задач не осталось — всё упирается в забракованные"
+
+
+def closed_plan_tasks(tasks, committed):
+    """Задачи плана, все звенья которых в очереди этапа приняты."""
+    groups = {}
+    for task in tasks:
+        if task.get("plan_task"):
+            groups.setdefault(str(task["plan_task"]), []).append(task["id"])
+    return sorted(plan for plan, ids in groups.items() if set(ids) <= committed)
+
+
+def progress_reason(stage, committed, hours, now, closed_trigger=True):
+    """Повод перерезать этап по прогрессу или None. С финальной приёмкой повод «закрыта задача
+    плана» даёт она сама — после приёмки, а не после последнего звена."""
+    closed = [p for p in closed_plan_tasks(stage["tasks"], committed)
+              if p not in stage.get("closed_seen", [])] if closed_trigger else []
+    if closed:
+        return "закрыта задача плана " + ", ".join(closed)
+    if hours and now - stage.get("cut_at", now) >= hours * 3600:
+        return f"прошло {hours:g} ч с прошлой нарезки"
+    return None
+
+
+def committed_ids(root):
+    """id задач, принятых на этой ветке: ядро коммитит каждую как `night: <id>`."""
+    log = subprocess.check_output(["git", "-C", str(root), "log", "--format=%s", "HEAD"], text=True)
+    return {line[len("night: "):].strip() for line in log.splitlines() if line.startswith("night: ")}
+
+
+def stage_blocked_path(stage_path):
+    return stage_path.with_name(stage_path.name + ".blocked.jsonl")
+
+
+def stage_blocked(stage_path):
+    path = stage_blocked_path(stage_path)
+    if not path.is_file():
+        return []
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def note_stage_blocked(stage_path, items, version):
+    """Браковки — рядом с очередью этапа, а не только в ночи: следующая ночь не возьмёт их снова."""
+    known = {b["task"] for b in stage_blocked(stage_path)}
+    with stage_blocked_path(stage_path).open("a") as stream:
+        for item in items:
+            if item["task"] not in known:
+                known.add(item["task"])
+                stream.write(json.dumps({**item, "version": version}, ensure_ascii=False) + "\n")
+
+
+# П2 (решение владельца 2026-12-04): звенья принимает DeepSeek, а задачу плана целиком — Opus,
+# один раз, когда приняты все её звенья. Брак Opus — звено доработки с его находками; два брака
+# на задачу плана — она и всё, что от неё зависит, ждут владельца.
+FINAL_REJECT_LIMIT = 2
+FINAL_REVIEW = """Ты — финальная приёмка ЗАДАЧИ ПЛАНА {plan} целиком. Её звенья уже приняты по одному
+приёмщиком DeepSeek; твоя приёмка — единственная, которую делает Opus, поэтому смотри то, что
+пропускает приёмка по звеньям: выполнена ли задача плана ЦЕЛИКОМ (все пункты, критерии,
+«Инверсия»), не противоречат ли звенья друг другу, не ослаблены ли тесты, говорят ли документы
+домена правду о коде (коды отказа, ссылки `файл:строка`). Ничего не меняй — только читай.
+Правила этапа и путь к плану — в промпте оператора в конце.
+
+Коммиты звеньев по порядку (полный дифф — `git show <коммит>`): {commits}
+=== Звенья, как их нарезал оператор ===
+{links}
+=== Дифф звеньев ===
+{diff}
+Находки уйдут автору звеном доработки; его примет DeepSeek, затем задачу плана снова посмотришь
+ты. Каждая находка — с доказательством из диффа или исходников; стиль и то, чего план не требует, —
+не находки. status=done — задача плана принята, findings пуст.
+"""
+FINAL_DIFF_LIMIT = 120_000
+
+
+def plan_slug(plan):
+    return re.sub(r"[^a-z0-9]+", "-", str(plan).lower()).strip("-") or "x"
+
+
+def ledger_path(stage_path):
+    return stage_path.with_name(stage_path.name + ".plans.json")
+
+
+def load_ledger(stage_path):
+    path = ledger_path(stage_path)
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def save_ledger(stage_path, ledger):
+    ledger_path(stage_path).write_text(json.dumps(ledger, ensure_ascii=False, indent=2))
+
+
+def remember_links(stage_path, tasks):
+    """Звенья каждой задачи плана — за все нарезки: перерезка выбрасывает принятые из очереди,
+    а финальной приёмке нужен дифф всех звеньев."""
+    ledger = load_ledger(stage_path)
+    for task in tasks:
+        if task.get("plan_task"):
+            entry = ledger.setdefault(str(task["plan_task"]), {"links": {}, "status": "open",
+                                                              "rejections": 0, "errors": 0})
+            entry["links"][task["id"]] = task
+    save_ledger(stage_path, ledger)
+    return ledger
+
+
+def held_links(ledger):
+    """{id звена: задача плана} — звенья, на которые другим задачам плана опираться рано.
+
+    Не принята финально — зависящие из других задач плана ждут; ушла владельцу — ждут всегда
+    (метка `__owner__` не совпадёт ни с одной задачей плана)."""
+    held = {}
+    for plan, entry in ledger.items():
+        if entry["status"] != "accepted":
+            mark = "__owner__" if entry["status"] == "owner" else plan
+            held.update({link: mark for link in entry["links"]})
+    return held
+
+
+def next_portion(tasks, committed, blocked, size, held=None):
+    """До `size` задач, готовых к запуску, в порядке очереди этапа.
+
+    Готова — каждая зависимость закоммичена или уже взята в эту порцию раньше неё (цепочка:
+    ядро не начнёт зависимую, пока не принята предшественница). Звено из `held` — чужой задачи
+    плана без финальной приёмки — зависимость не закрывает, даже закоммиченное. Зависимости от закоммиченных
+    из depends_on убираются: ядро отвергает очередь, где depends_on называет id вне неё.
+    """
+    picked, ids = [], set()
+    for task in tasks:
+        if len(picked) >= size:
+            break
+        if task["id"] in committed or task["id"] in blocked:
+            continue
+        deps = set(task.get("depends_on", []))
+        own = str(task.get("plan_task", ""))
+        waiting = {d for d in deps if (held or {}).get(d) not in (None, own)}
+        unmet = (deps - committed) | waiting
+        if unmet <= ids:
+            picked.append({**task, "depends_on": sorted(unmet)})
+            ids.add(task["id"])
+    return picked
 
 
 def pass_gate(gate, out, routing, index, minutes_left):
@@ -310,6 +479,14 @@ def main():
     parser.add_argument("--gate", type=Path,
                         help="Скрипт-привратник перед каждой порцией: выбирает маршрутизацию по "
                              "лимиту и может ждать (см. pass_gate)")
+    parser.add_argument("--stage-queue", type=Path,
+                        help="Режим этапа: очередь всего этапа в этом файле (вне checkout). Нет файла — "
+                             "оператор режет этап один раз; порции набираются из очереди")
+    parser.add_argument("--final-review", action="store_true",
+                        help="Режим этапа: задачу плана целиком принимает Opus, когда приняты все её звенья")
+    parser.add_argument("--final-model", help="Модель финальной приёмки; по умолчанию — модель оператора")
+    parser.add_argument("--recut-hours", type=float, default=6,
+                        help="Режим этапа: перерезать, если с прошлой нарезки прошло столько часов; 0 — нет")
     parser.add_argument("--resume", action="store_true",
                         help="Продолжить ночь в --out: параметры и срок — из её night.json")
     parser.add_argument("--retry-review", type=Path,
@@ -336,6 +513,11 @@ def main():
         resumes = 0
 
     root = args.workspace.resolve()
+    if args.stage_queue:
+        args.stage_queue = args.stage_queue.expanduser().resolve()
+        if args.stage_queue.is_relative_to(root):
+            # Файл в checkout сделал бы дерево грязным, и ядро отвергло бы каждую порцию.
+            parser.error("--stage-queue должен лежать вне checkout")
     args.out.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + (deadline_wall - time.time())
     prompt = args.operator_prompt.read_text()
@@ -387,6 +569,8 @@ def main():
         done_ids.update(completed)
         done_ids.update(b["task"] for b in state.get("blocked", []))
         blocked.extend(b for b in state.get("blocked", []) if b["task"] not in known)
+        if args.stage_queue:
+            note_stage_blocked(args.stage_queue, state.get("blocked", []), stage_version())
         report["batches"].append({"batch": index, "completed": len(completed), "tasks": completed,
                                   "blocked": [b["task"] for b in state.get("blocked", [])],
                                   "status": state["status"], "tokens": state.get("tokens", 0),
@@ -422,6 +606,220 @@ def main():
     last_state = {}
     operator_note = {}
 
+    def stage_version():
+        return json.loads(args.stage_queue.read_text()).get("version", 1) if args.stage_queue.is_file() else 1
+
+    def stage_operator(index, addendum, committed, banned=frozenset(), feedback=""):
+        """Вызов оператора в режиме этапа: (очередь, выброшенные id).
+
+        До проверки ядром из очереди уходит закоммиченное и запрещённое (id забракованных), а из
+        depends_on — ссылки на закоммиченное: ядро отвергает зависимость от id вне очереди.
+        Затем очередь проверяется ядром целиком, как порция.
+        """
+        path, queue, _ = call_operator(root, prompt + addendum, args.operator_model, args.operator_binary,
+                                       args.out, index, done_ids, feedback)
+        dropped = [t["id"] for t in queue["tasks"] if t["id"] in committed or t["id"] in banned]
+        queue["tasks"] = [t for t in queue["tasks"] if t["id"] not in dropped]
+        if not queue["tasks"]:
+            raise ValueError("оператор не дал ни одной незакоммиченной задачи этапа")
+        # Ядру — копия без зависимостей от закоммиченного (оно отвергает id вне очереди); в очереди
+        # этапа они остаются: по ним задача ждёт финальной приёмки чужой задачи плана (П2).
+        path.write_text(json.dumps({**queue, "tasks": [
+            {**t, "depends_on": [d for d in t.get("depends_on", []) if d not in committed]}
+            for t in queue["tasks"]]}, ensure_ascii=False, indent=2))
+        checked = runner(["--workspace", str(root), "--queue", str(path), "--routing", str(args.routing)])
+        if checked.returncode:
+            raise ValueError("очередь этапа не прошла preflight: " + checked.stderr.strip()[-400:])
+        return queue, dropped
+
+    def write_stage(queue, version):
+        stage = {**queue, "version": version, "cut_at": time.time()}
+        if args.stage_queue.is_file():
+            args.stage_queue.rename(args.stage_queue.with_name(f"{args.stage_queue.stem}.v{version - 1}.json"))
+        args.stage_queue.write_text(json.dumps(stage, ensure_ascii=False, indent=2))
+        remember_links(args.stage_queue, queue["tasks"])
+        unlabeled = [t["id"] for t in queue["tasks"] if not t.get("plan_task")]
+        return stage, (f", без plan_task: {', '.join(unlabeled)}" if unlabeled else "")
+
+    def recut(index, stage, reason, remaining, committed, known, fresh):
+        """Перерезка этапа; (новая очередь этапа, заметка) — исключения отдаёт наверх."""
+        nonlocal spent
+        version = stage.get("version", 1)
+        queue, dropped = stage_operator(
+            index, STAGE_CUT + STAGE_RECUT.format(reason=reason)
+            + json.dumps(remaining, ensure_ascii=False, indent=2) + "\n",
+            committed, {b["task"] for b in known}, blocked_note(fresh))
+        spent = measure(args.out)
+        stage, unlabeled = write_stage(queue, version + 1)
+        return stage, (f"перерезка этапа v{version + 1} ({reason})" + unlabeled
+                       + (f", выброшены повторённые id: {', '.join(dropped)}" if dropped else ""))
+
+    def call_final(plan, entry, committed):
+        """Один вызов финальной приёмки Opus; вердикт {status, summary, evidence, findings}."""
+        nonlocal spent
+        attempt = entry["rejections"] + entry["errors"] + 1
+        log = subprocess.check_output(["git", "-C", str(root), "log", "--reverse", "--format=%H %s", "HEAD"], text=True)
+        commits = [line.split(" ", 1)[0] for line in log.splitlines()
+                   if line.split(" ", 1)[-1] in {f"night: {link}" for link in entry["links"] if link in committed}]
+        diff = "".join(subprocess.check_output(["git", "-C", str(root), "show", "--format=== %H %s", c], text=True)
+                       for c in commits)
+        if len(diff) > FINAL_DIFF_LIMIT:
+            diff = diff[:FINAL_DIFF_LIMIT] + f"\n… обрезано на {FINAL_DIFF_LIMIT} символах — `git show` по коммитам выше\n"
+        prefix = args.out / f"final-{plan_slug(plan)}-{attempt}-review"
+        result_path = prefix.with_suffix(".json")
+        backend = ClaudeBackend({"model": args.final_model or args.operator_model,
+                                 **({"binary": args.operator_binary} if args.operator_binary else {})})
+        text = (FINAL_REVIEW.format(plan=plan, commits=", ".join(c[:10] for c in commits),
+                                    links=json.dumps(list(entry["links"].values()), ensure_ascii=False, indent=2),
+                                    diff=diff)
+                + "\n=== Правила этапа (промпт оператора) ===\n" + prompt + "\n"
+                + backend.result_instruction(result_path, "review"))
+        prefix.with_suffix(".prompt.txt").write_text(text)
+        try:
+            with prefix.with_suffix(".stdout.log").open("wb") as out, prefix.with_suffix(".stderr.log").open("wb") as err:
+                done = subprocess.run(backend.build("review", root, args.out, result_path), input=text.encode(),
+                                      stdout=out, stderr=err, cwd=root)
+            if done.returncode:
+                raise RuntimeError(f"финальная приёмка завершилась с кодом {done.returncode}")
+            backend.finalize("review", prefix, result_path)
+        finally:
+            spent = measure(args.out)
+        verdict = json.loads(result_path.read_text())
+        findings = verdict.get("findings", [])
+        if verdict.get("status") not in ("done", "blocked") or not isinstance(findings, list) or not all(
+                isinstance(f, dict) and {"lens", "where", "problem"} <= set(f) for f in findings):
+            raise ValueError(f"вердикт не по схеме: {str(verdict)[:300]}")
+        return verdict
+
+    def final_reviews(committed):
+        """Финальная приёмка закрытых задач плана; повод перерезки или None.
+
+        Закрыта — в очереди этапа не осталось её незакоммиченных звеньев, и хоть одно принято.
+        Принята — повод перерезать этап по свежему коду. Брак — звено доработки в очередь
+        (`depends_on` пуст: звенья задачи плана уже в ветке). Второй брак или вторая
+        неудача вызова — задача плана владельцу, в сводку рядом с очередью этапа.
+        """
+        stage = json.loads(args.stage_queue.read_text())
+        ledger = remember_links(args.stage_queue, stage["tasks"])
+        open_now = {str(t.get("plan_task")) for t in stage["tasks"] if t["id"] not in committed}
+        accepted, notes = [], []
+        for plan, entry in ledger.items():
+            if entry["status"] in ("accepted", "owner") or plan in open_now \
+                    or not any(link in committed for link in entry["links"]):
+                continue
+            verdict, from_error, tries = None, False, 0
+            while verdict is None:
+                # Сбой вызова повторяется сразу: всё, что зависит от задачи плана, ждёт её, и
+                # «повтор на следующей порции» мог не наступить вовсе — порции не из чего набрать.
+                try:
+                    verdict = call_final(plan, entry, committed)
+                except (subprocess.CalledProcessError, ValueError, RuntimeError, json.JSONDecodeError,
+                        OSError) as error:
+                    entry["errors"] += 1
+                    tries += 1
+                    if tries >= FINAL_REJECT_LIMIT:
+                        verdict = {"status": "blocked", "findings": [],
+                                   "summary": f"финальная приёмка дважды не дала вердикта: {error}"[:400]}
+                        from_error = True
+            if verdict["status"] == "done":
+                entry["status"] = "accepted"
+                accepted.append(plan)
+                notes.append(f"задача плана {plan} принята финально")
+                continue
+            if not verdict["findings"]:
+                verdict["findings"] = [{"lens": "итог", "where": f"задача плана {plan}", "problem": verdict["summary"]}]
+            if not from_error:
+                entry["rejections"] += 1
+            if from_error or entry["rejections"] >= FINAL_REJECT_LIMIT:
+                entry["status"] = "owner"
+                with args.stage_queue.with_name(args.stage_queue.name + ".owner.md").open("a") as stream:
+                    stream.write(f"## Задача плана {plan} — ждёт владельца\n\n{verdict['summary']}\n\n"
+                                 + "".join(f"- [{f['lens']}] `{f['where']}` — {f['problem']}\n"
+                                           for f in verdict.get("findings", [])) + "\n")
+                notes.append(f"задача плана {plan} ушла владельцу: финальная приёмка дважды не приняла")
+                continue
+            links = list(entry["links"].values())
+            rework = {
+                "id": f"plan-{plan_slug(plan)}-final-fix{entry['rejections']}", "plan_task": plan, "depends_on": [],
+                "sources": sorted({s for t in links for s in t.get("sources", [])}),
+                "outputs": sorted({o for t in links for o in t.get("outputs", [])}),
+                "checks": [json.loads(c) for c in sorted({json.dumps(c, sort_keys=True) for t in links
+                                                          for c in t.get("checks", [])})],
+                "task": (f"Доработка задачи плана {plan} по финальной приёмке Opus. Её звенья уже в ветке; "
+                         f"устрани каждую находку ниже и только их.\nИтог приёмки: {verdict['summary']}\n"
+                         + "".join(f"- [{f['lens']}] {f['where']} — {f['problem']}\n" for f in verdict["findings"])),
+                "acceptance": ["Каждая находка финальной приёмки устранена или опровергнута доказательством "
+                               "(файл, строка, команда)."]}
+            stage["tasks"].append(rework)
+            entry["links"][rework["id"]] = rework
+            entry["status"] = "rework"
+            notes.append(f"задача плана {plan} не принята финально ({entry['rejections']}): звено {rework['id']}")
+        save_ledger(args.stage_queue, ledger)
+        args.stage_queue.write_text(json.dumps(stage, ensure_ascii=False, indent=2))
+        if notes:
+            operator_note["final"] = "; ".join(notes)
+        return ("закрыта задача плана " + ", ".join(accepted)) if accepted else None
+
+    def stage_portion(index):
+        """Очередь порции из очереди этапа: (путь, очередь) или (None, причина конца ночи)."""
+        nonlocal spent
+        committed = committed_ids(root)
+        cut_now = False
+        if not args.stage_queue.is_file():
+            queue, _ = stage_operator(index, STAGE_CUT, committed)
+            _, unlabeled = write_stage(queue, 1)
+            operator_note["operator"] = "нарезка этапа" + unlabeled
+            spent = measure(args.out)
+            cut_now = True
+        final_reason = final_reviews(committed) if args.final_review and not cut_now else None
+        stage = json.loads(args.stage_queue.read_text())
+        stage.setdefault("cut_at", args.stage_queue.stat().st_mtime)
+        remaining = [t for t in stage["tasks"] if t["id"] not in committed]
+        if not remaining:
+            return None, "этап исполнен: все задачи очереди этапа закоммичены"
+        known = stage_blocked(args.stage_queue)
+        fresh = [b for b in known if b.get("version", 1) == stage.get("version", 1)]
+        reason = None if cut_now else (final_reason or progress_reason(
+            stage, committed, args.recut_hours, time.time(), closed_trigger=not args.final_review))
+        if reason:
+            try:
+                stage, operator_note["operator"] = recut(index, stage, reason, remaining, committed, known, fresh)
+            except (subprocess.CalledProcessError, ValueError, RuntimeError, json.JSONDecodeError) as error:
+                # Перерезка по прогрессу — улучшение, а не условие работы: старая очередь
+                # годна. Повод гасится до следующего, иначе Opus звали бы на каждой порции.
+                stage = {**stage, "cut_at": time.time(),
+                         "closed_seen": closed_plan_tasks(stage["tasks"], committed)}
+                args.stage_queue.write_text(json.dumps(stage, ensure_ascii=False, indent=2))
+                operator_note["operator"] = f"перерезка ({reason}) не удалась, идём по старой очереди: {error}"[:400]
+        held = held_links(load_ledger(args.stage_queue)) if args.final_review else {}
+        tasks = next_portion(stage["tasks"], committed, {b["task"] for b in known}, args.max_tasks, held)
+        if not tasks:
+            fresh = [b for b in known if b.get("version", 1) == stage.get("version", 1)]
+            owners = sorted({p for p, e in load_ledger(args.stage_queue).items() if e["status"] == "owner"}) \
+                if args.final_review else []
+            if not fresh and owners:
+                return None, ("готовых задач нет: остальное ждёт владельца — задачи плана "
+                              + ", ".join(owners) + f" (сводка: {args.stage_queue.name}.owner.md)")
+            if not fresh:
+                return None, "очередь этапа стоит: готовых задач нет, а браковок после нарезки нет"
+            if cut_now:
+                return None, "очередь этапа стоит сразу после нарезки"
+            remaining = [t for t in stage["tasks"] if t["id"] not in committed]
+            stage, operator_note["operator"] = recut(index, stage, BLOCKED_REASON, remaining, committed, known, fresh)
+            tasks = next_portion(stage["tasks"], committed, {b["task"] for b in known}, args.max_tasks, held)
+            if not tasks:
+                return None, "перерезка этапа не дала готовых задач"
+        portion = {key: value for key, value in stage.items()
+                   if key not in ("tasks", "version", "cut_at", "closed_seen")}
+        path = args.out / f"queue-{index}.json"
+        path.write_text(json.dumps({**portion, "tasks": tasks}, ensure_ascii=False, indent=2))
+        return path, None
+
+    if args.stage_queue:
+        # Браковки ночи, которые супервизор не успел записать к очереди этапа (умер посреди
+        # порции), — туда же до первой порции: иначе их снова раздадут как готовые.
+        note_stage_blocked(args.stage_queue, blocked, stage_version())
+
     def stop_early():
         if early:
             early.cancel()
@@ -450,6 +848,15 @@ def main():
                 return finish("время вышло")
 
         ready = None
+        if args.stage_queue:
+            try:
+                queue_path, why = stage_portion(index)
+            except (subprocess.CalledProcessError, ValueError, RuntimeError, json.JSONDecodeError) as error:
+                return finish(f"оператор не дал очередь этапа: {error}")
+            if queue_path is None:
+                return finish(why)
+            queue = json.loads(queue_path.read_text())
+            ready = (queue_path, queue, 0)
         if early:
             ready, why = early.take(last_state, done_ids)
             early = None
@@ -475,6 +882,12 @@ def main():
             # Негодная очередь не стоит ночи: следующая порция может быть годной.
             report["batches"].append({"batch": index, "completed": 0, "preflight": checked.stderr.strip()[:400],
                                       **operator_note})
+            if args.stage_queue:
+                # Порция из очереди этапа отвергнута — та же порция наберётся снова. Её задачи
+                # — в браковки этапа: их перережет оператор вместе с причиной.
+                note_stage_blocked(args.stage_queue, [{"task": t["id"], "phase": "preflight",
+                                                       "reason": checked.stderr.strip()[-300:]}
+                                                      for t in queue["tasks"]], stage_version())
             operator_note = {}
             persist()
             # Причина обязана дойти до следующего оператора: без неё он повторяет ту же ошибку.
@@ -485,7 +898,7 @@ def main():
             continue
 
         rejection = ""
-        if args.parallel > 1 and index < args.max_batches:
+        if args.parallel > 1 and index < args.max_batches and not args.stage_queue:
             # Без параллели ядро не пишет событий `batch`, и признака «порция роздана» нет.
             # Снимок сделанного — до ядра: главный поток меняет эти списки после порции,
             # а фоновый вызов в это время может их читать.

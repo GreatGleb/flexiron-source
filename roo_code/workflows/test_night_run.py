@@ -41,7 +41,8 @@ class NightRunTest(unittest.TestCase):
                                        stderr=subprocess.DEVNULL)
 
     def run_script(self, **extra):
-        env = {**{k: v for k, v in os.environ.items() if k not in ("FLEXIRON_PEAK", "FLEXIRON_OPERATOR_PROMPT")},
+        env = {**{k: v for k, v in os.environ.items() if k not in ("FLEXIRON_PEAK", "FLEXIRON_OPERATOR_PROMPT", "FLEXIRON_STAGE_QUEUE",
+                                                      "FLEXIRON_FINAL_REVIEW", "FLEXIRON_BUDGET_PLAN")},
                "FLEXIRON_REPO": str(self.repo), "FLEXIRON_ROUTING": str(self.routing),
                "FLEXIRON_NIGHTS": str(self.nights), "FLEXIRON_HOURS": "1", "FLEXIRON_TOKENS": "1000", **extra}
         return subprocess.run(["bash", str(SCRIPT)], capture_output=True, text=True, env=env, timeout=60)
@@ -81,6 +82,22 @@ class NightRunTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(f"--operator-prompt {own} ", result.stdout)
         self.assertNotIn("operator-prompt.md", result.stdout)
+
+    def test_stage_mode_flags_come_from_environment(self):
+        """Режим этапа и финальная приёмка — переменными, рядом с привратником, без правки скрипта."""
+        queue = self.base / "очередь-этапа.json"
+        plan = self.base / "plan.json"
+        plan.write_text("{}")
+        result = self.run_script(FLEXIRON_STAGE_QUEUE=str(queue), FLEXIRON_FINAL_REVIEW="1",
+                                 FLEXIRON_RECUT_HOURS="4", FLEXIRON_BUDGET_PLAN=str(plan))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"--stage-queue {queue} --recut-hours 4 --final-review --gate ", result.stdout)
+
+    def test_without_stage_queue_there_are_no_stage_flags(self):
+        result = self.run_script(FLEXIRON_FINAL_REVIEW="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("--stage-queue", result.stdout)
+        self.assertNotIn("--final-review", result.stdout)
 
     def test_peak_mode_defaults_to_pause(self):
         """Пик DeepSeek вдвое дороже: ночь по умолчанию в пик ждёт."""

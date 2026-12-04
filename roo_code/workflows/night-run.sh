@@ -61,11 +61,19 @@ echo "$peak" > "$out/deepseek-peak"
 # порцией привратник выбирает автора и переписывает файл маршрутизации — поэтому
 # маршрутизация такой ночи должна быть её собственной копией, а не общим файлом.
 gate=()
+# Режим этапа (план «ночь без Опуса», П2/П3): очередь этапа — файл вне checkout, переживает ночи;
+# FLEXIRON_FINAL_REVIEW=1 — задачу плана целиком принимает Opus; FLEXIRON_RECUT_HOURS — страховка перерезки.
+if [ -n "${FLEXIRON_STAGE_QUEUE:-}" ]; then
+    gate+=(--stage-queue "$FLEXIRON_STAGE_QUEUE" --recut-hours "${FLEXIRON_RECUT_HOURS:-6}")
+    if [ "${FLEXIRON_FINAL_REVIEW:-0}" = "1" ]; then
+        gate+=(--final-review)
+    fi
+fi
 if [ -n "${FLEXIRON_BUDGET_PLAN:-}" ]; then
     cp "$FLEXIRON_BUDGET_PLAN" "$out/budget-plan.json"
     cp "$routing" "$out/routing.json"
     routing="$out/routing.json"
-    gate=(--gate "$repo/roo_code/workflows/night-budget-gate.py")
+    gate+=(--gate "$repo/roo_code/workflows/night-budget-gate.py")
 fi
 
 status=0

@@ -132,6 +132,10 @@ class Backend:
         """Сколько токенов стоил вызов. Неизвестно — ноль, и бэкенд не metered."""
         return 0
 
+    def failure_kind(self, prefix):
+        """Вызов упал с ненулевым кодом: метка сбоя сервиса (повторяемого) или None — сбой среды."""
+        return None
+
 
 class CodexBackend(Backend):
     """Codex CLI. Схема результата навязана самим CLI через --output-schema."""
@@ -334,7 +338,88 @@ class AiderBackend(Backend):
         return argv
 
 
-BACKENDS = {backend.name: backend for backend in (CodexBackend, ClaudeBackend, ZooBackend, AiderBackend)}
+class DeepSeekReviewBackend(Backend):
+    """Приёмщик на DeepSeek: `deepseek-review.py`, прямой вызов API с инструментами только
+    для чтения (план `ночь-без-опуса-план.md`, П1). Только роль `review`.
+
+    Маршрутизация: `model` (по умолчанию `deepseek-v4-pro`), `env_file` с DEEPSEEK_API_KEY,
+    `reasoning_effort` (по умолчанию `max`), `timeout_seconds`, `max_turns`, `max_cost` ($ на
+    приёмку), `max_tools` (вызовов инструментов), `api_url`. Результат
+    скрипт пишет сам. Деньги считаются по журналу вызовов в stdout — `cost()`.
+    """
+
+    name = "deepseek"
+    roles = ("review",)
+
+    def check(self):
+        env_file = self.options.get("env_file")
+        if env_file and not Path(env_file).expanduser().is_file():
+            raise ValueError(f"Файл ключей DeepSeek не найден: {env_file}")
+        if not env_file and not os.environ.get("DEEPSEEK_API_KEY"):
+            raise ValueError("Для приёмщика DeepSeek нужен env_file или DEEPSEEK_API_KEY")
+
+    @property
+    def model(self):
+        return self.options.get("model", "deepseek-v4-pro")
+
+    def result_instruction(self, result_path, role="review"):
+        return schema_instruction(role) + "Это твой последний вывод: ни пояснений вокруг, ни разметки.\n"
+
+    def build(self, role, root, run_dir, result_path):
+        if role not in self.roles:
+            raise ValueError(f"deepseek не может быть в роли {role}")
+        argv = [sys.executable, str(HERE / "deepseek-review.py"), "--root", str(root),
+                "--run-dir", str(run_dir), "--result", str(result_path), "--model", self.model,
+                "--reasoning-effort", str(self.options.get("reasoning_effort", "max")),
+                "--timeout", str(int(self.options.get("timeout_seconds", 1800)))]
+        if self.options.get("env_file"):
+            argv += ["--env-file", str(Path(self.options["env_file"]).expanduser())]
+        if self.options.get("max_turns") is not None:
+            argv += ["--max-turns", str(int(self.options["max_turns"]))]
+        if self.options.get("max_cost") is not None:
+            argv += ["--max-cost", str(float(self.options["max_cost"]))]
+        if self.options.get("max_tools") is not None:
+            argv += ["--max-tools", str(int(self.options["max_tools"]))]
+        if self.options.get("api_url"):
+            argv += ["--api", self.options["api_url"]]
+        return argv
+
+    def failure_kind(self, prefix):
+        """Нет вердикта или потолок денег — сбой сервиса приёмки, а не среды: ядро повторит
+        приёмку раз и, если снова, забракует одну задачу. Без этого ненулевой код приёмщика
+        DeepSeek останавливал бы ночь (П2: он теперь основной приёмщик звеньев)."""
+        try:
+            tail = prefix.with_suffix(".stderr.log").read_text(errors="replace")[-2000:]
+        except OSError:
+            return None
+        if "не уложилась" in tail:
+            return "over_budget"
+        if "приёмка не дала вердикта" in tail:
+            return "no_verdict"
+        return None
+
+    def cost(self, prefix):
+        """Деньги вызова по журналу в stdout; None — журнала нет или цены модели нет."""
+        import deepseek_tariff
+        try:
+            lines = prefix.with_suffix(".stdout.log").read_text().splitlines()
+        except OSError:
+            return None
+        calls = []
+        for line in lines:
+            try:
+                item = json.loads(line)
+                calls.append([item["time"], item["sent"], item["hit"], item["out"]])
+            except (ValueError, KeyError, TypeError):
+                continue
+        return deepseek_tariff.cost(self.model, calls)
+
+
+BACKENDS = {backend.name: backend
+            for backend in (CodexBackend, ClaudeBackend, ZooBackend, AiderBackend, DeepSeekReviewBackend)}
+# Необязательная роль: теневой приёмщик. Ядро гоняет его рядом с настоящим, на том же
+# дереве и том же промпте, и только пишет вердикт в журнал — решения он не принимает.
+SHADOW_ROLE = "shadow_review"
 
 
 def extract_json_object(text):
@@ -388,6 +473,12 @@ def load_routing(path, codex_binary=None, parallel=1):
         if role not in getattr(BACKENDS[name], "roles", ROLES):
             raise ValueError(f"Бэкенд {name} не может быть в роли {role}")
         backends[role] = BACKENDS[name](options)
+    if SHADOW_ROLE in routing:
+        options = dict(routing[SHADOW_ROLE])
+        name = options.pop("backend", None)
+        if name not in BACKENDS or "review" not in getattr(BACKENDS[name], "roles", ROLES):
+            raise ValueError(f"Теневой приёмщик должен уметь роль review: {name}")
+        backends[SHADOW_ROLE] = BACKENDS[name](options)
     if backends["work"].name == backends["review"].name and backends["work"].options == backends["review"].options:
         # Политика прогона: приёмку делает не тот, кто писал. Один и тот же бэкенд
         # с одной и той же моделью превращает приёмку в самопроверку.

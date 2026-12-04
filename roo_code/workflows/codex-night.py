@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 DIFF_LIMIT = 120_000
 LOG_TAIL_LIMIT = 2_000
 sys.path.insert(0, str(HERE))
-from headless_backends import (PROVIDER_REFUSAL_PREFIX, ROLES, UnreadableCallLog,  # noqa: E402
+from headless_backends import (PROVIDER_REFUSAL_PREFIX, ROLES, SHADOW_ROLE, UnreadableCallLog,  # noqa: E402
                                load_routing)  # (нужен HERE в sys.path)
 import night_db  # noqa: E402
 import refs_shift  # noqa: E402
@@ -75,6 +75,45 @@ LENS_AREAS = (
      or name == "roo_code/plans/orders/orders-backend-contract.md",
      [f"К{n}" for n in range(1, 8)]),
 )
+
+
+# Скилы, которые автор раньше читал целиком на каждой задаче. Замер ночи 2026-12-03-2002
+# (транскрипты сессий, запись кэша на ходе после чтения): тройка vue-rules + verify + план
+# этапа — 15–17% записи кэша Opus-автора, разброс по задачам 0–30%; у приёмщика verify.md —
+# ещё 7%. Лимит недели считает именно запись. Вместо файлов целиком — оглавление с номерами
+# строк, собранное из checkout в момент вызова: устареть ему не от чего, и ни один раздел
+# не выпадает из виду (план «ночь без Опуса», П6).
+RULES_DOCS = ("roo_code/skills/vue-rules.md", "roo_code/skills/verify.md")
+SECTION_HEADING = re.compile(r"^(#{2,3}) (.+?)\s*$")
+
+
+def skill_sections(root, doc):
+    """[(первая строка, последняя строка, заголовок)] разделов `##` и `###` документа.
+
+    Раздел кончается перед следующим заголовком того же или более высокого уровня, а `##`
+    со вложенными `###` — перед своим первым `###`: вложенные стоят в оглавлении сами.
+    """
+    path = root / doc
+    if not path.is_file():
+        return []
+    lines = path.read_text(errors="replace").splitlines()
+    heads, fence = [], False
+    for number, line in enumerate(lines, 1):
+        if line.startswith("```"):
+            fence = not fence
+        match = None if fence else SECTION_HEADING.match(line)
+        if match:
+            heads.append((number, match.group(2)))
+    return [(start, (heads[i + 1][0] - 1) if i + 1 < len(heads) else len(lines), title)
+            for i, (start, title) in enumerate(heads)]
+
+
+def rules_index(root):
+    """Оглавление правил для промпта автора: `файл:строки заголовок` по каждому разделу."""
+    out = []
+    for doc in RULES_DOCS:
+        out += [f"  {doc}:{start}-{end} {title}" for start, end, title in skill_sections(root, doc)]
+    return "\n".join(out)
 
 
 def review_lenses(root, paths):
@@ -483,6 +522,8 @@ def preflight(root, queue, backends, retry=None):
         raise ValueError("Checkout содержит несохранённые изменения; ничего не спрятано и не удалено")
     for role in ROLES:
         backends[role].check()
+    if SHADOW_ROLE in backends:
+        backends[SHADOW_ROLE].check()
     for key in ("user.name", "user.email"):
         if not git(root, "config", "--get", key).strip():
             raise ValueError(f"Не задан git {key}")
@@ -648,14 +689,18 @@ def service_error_kind(log):
     return None
 
 
-def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env=None, stage="", extra=""):
-    """stage — метка раунда доработки в именах файлов (`-fix1`); extra — добавка к промпту."""
+def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env=None, stage="", extra="",
+                   tag=""):
+    """stage — метка раунда доработки в именах файлов (`-fix1`); extra — добавка к промпту;
+    tag — метка вызова в именах его файлов (`-shadow` у теневого приёмщика), на промпт не влияет."""
     suffix = "" if attempt == 1 else f"-retry-{attempt}"
-    prefix = run_dir / f'{task["id"]}{stage}-{role}{suffix}'
+    prefix = run_dir / f'{task["id"]}{stage}-{role}{tag}{suffix}'
     result_path = prefix.with_suffix(".json")
     instruction = (
-        "Ты запущен скриптом в автономном режиме. Прочитай ROO.md, "
-        "roo_code/skills/vue-rules.md и roo_code/skills/verify.md, затем применимые навыки. "
+        "Ты запущен скриптом в автономном режиме. Прочитай ROO.md, если его ещё нет в твоём "
+        "контексте, затем применимые навыки — кроме vue-rules.md и verify.md: их целиком не читай, "
+        + ("нужные разделы verify.md названы с номерами строк в списке линз ниже. "
+           if role == "review" else "их оглавление с номерами строк — ниже. ") +
         "Задача и критерии ниже. Актуальные решения владельца из реестра (включая новые "
         "дополнения после опросника) и заполненные ответы имеют "
         "приоритет над старыми вопросами и рекомендациями. Не придумывай продуктовые решения. "
@@ -698,7 +743,17 @@ def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env
             instruction += ("\n=== Линзы этой правки (выбраны по затронутым файлам) ===\n"
                             "Пройди по диффу КАЖДУЮ; что ищет линза — в указанном файле под её "
                             "заголовком.\n")
-            instruction += "".join(f"  {lens} — {title} ({doc})\n" for lens, title, doc in lenses)
+            ranges = {(doc, title): (start, end) for doc in {d for *_, d in lenses}
+                      for start, end, title in skill_sections(root, doc)}
+
+            def where(lens, title, doc):
+                start, end = ranges.get((doc, f"{lens}. {title}"), (None, None))
+                return f"{doc}:{start}-{end}" if start else doc
+            instruction += "".join(f"  {lens} — {title} ({where(lens, title, doc)})\n" for lens, title, doc in lenses)
+            passed = [f"roo_code/skills/verify.md:{start}-{end}" for start, end, title
+                      in skill_sections(root, "roo_code/skills/verify.md") if title == "Что считается пройденной линзой"]
+            if passed:
+                instruction += f"Что считается пройденной линзой — {passed[0]}.\n"
         instruction += (
             "\nНаходки. Всё, из-за чего работу нельзя принять, — в findings, по одной на дефект: "
             "lens — номер линзы из списка выше, «критерий N» для невыполненного критерия задачи "
@@ -738,6 +793,15 @@ def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env
                 for item in refs["требуют_глаз"]:
                     instruction += f"  {item['документ']}:{item['строка']} — {item['было']}\n"
     else:
+        index = rules_index(root)
+        if index:
+            instruction += (
+                "\n=== Оглавление правил (vue-rules.md, verify.md) ===\n"
+                "Открой каждый раздел, который касается твоей правки, по номерам строк "
+                "(`sed -n 'N,Mp' файл`): пишешь e2e — разделы про e2e и ожидания, трогаешь мок — "
+                "про моки, правишь шаблон или стили — про компоненты и CSS, пишешь тест — про тесты, "
+                "которые ничего не утверждают, и инверсию. Заголовок, похожий на твой случай, — повод "
+                "открыть раздел, а не пропустить.\n" + index + "\n\n")
         instruction += (
             "Ты исполнитель. Подготовь результат и тесты в разрешённых файлах. "
             "Нужно править или создать файл, которого нет в outputs (спеку, мок, документ, "
@@ -771,6 +835,11 @@ def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env
             "твоих outputs на строки, которые ИЗМЕНИЛИСЬ, контроллер не трогает: их "
             "исправляешь ты, и рядом с номером в том же предложении должен стоять токен в "
             "бэктиках с целевой строки. "
+            "Коды отказа в документах проверяет машина (doc_claims.py): код рядом со ссылкой "
+            "`файл:строка` обязан стоять в целевых строках, в теле функции, на которую она указывает, "
+            "или в теле вызванного там хелпера; «ошибок нет», «ни одного кода», «не бросает», "
+            "«пустой массив» рядом со ссылкой на строки с throw/refuse(/deny( — красное. Красным "
+            "считается только то, что стало ложью в этой задаче. "
             "НЕ запускай refs_shift.py — ни с --fix, ни без: он правит документы, которых "
             "нет в твоих outputs, и задача будет забракована за выход за границы. "
             "Замер 2026-09-26: так погибла ночь на первой же задаче.\n"
@@ -847,6 +916,43 @@ def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env
     return result
 
 
+def shadow_review(root, backends, task, run_dir, deadline, env=None, stage="", extra=""):
+    """Теневая приёмка (план `ночь-без-опуса-план.md`, П1): тот же промпт и то же дерево,
+    что у настоящего приёмщика, но вердикт только пишется в журнал.
+
+    Никогда не бросает исключений: тень, которая остановила бы ночь или забраковала задачу,
+    перестала бы быть тенью. Отказ провайдера, непригодный ответ, таймаут — строка
+    `error` в журнале. В пик DeepSeek при режиме ночи `pause` тень не зовётся вовсе:
+    замер не стоит двойной цены.
+    """
+    backend = backends[SHADOW_ROLE]
+    started = time.monotonic()
+    record = {"backend": backend.name, "model": backend.options.get("model")}
+    prefix = run_dir / f'{task["id"]}{stage}-review-shadow'
+    try:
+        if backend.name == "deepseek":
+            # Импорт здесь, а не наверху: копию контроллера запускают из каталога прогона,
+            # где лежат только модули, которые нужны ночи без тени (codex-night-watch.py).
+            import deepseek_tariff
+            mode_file = next((d / deepseek_tariff.MODE_FILE for d in (run_dir, run_dir.parent)
+                              if (d / deepseek_tariff.MODE_FILE).is_file()), None)
+            if (deepseek_tariff.peak(deepseek_tariff.utc_now())
+                    and deepseek_tariff.read_mode(mode_file) == "pause"):
+                return {**record, "skipped": "пик DeepSeek, режим ночи pause"}
+        result = ask_agent_once(root, {"review": backend}, task, "review", run_dir, deadline,
+                                env=env, stage=stage, extra=extra, tag="-shadow")
+        record.update(status=result["status"], summary=result["summary"], findings=result["findings"])
+    except Exception as error:  # noqa: BLE001 — см. докстринг
+        record["error"] = f"{type(error).__name__}: {error}"[:500]
+    record["seconds"] = round(time.monotonic() - started)
+    if hasattr(backend, "cost"):
+        try:
+            record["cost_usd"] = backend.cost(prefix)
+        except Exception:  # noqa: BLE001
+            pass
+    return record
+
+
 def ask_agent(root, backends, task, role, run_dir, deadline, env=None, stage="", extra=""):
     # A review has no write effects and can safely start a fresh session after
     # a recognized service failure. Never replay the author or alter access settings.
@@ -867,7 +973,8 @@ def ask_agent(root, backends, task, role, run_dir, deadline, env=None, stage="",
             prefix = run_dir / f'{name}{suffix}'
             if isinstance(error, CommandFailed):
                 kind = (service_error_kind(prefix.with_suffix(".stdout.log"))
-                        if backends[role].supports_service_retry else None)
+                        if backends[role].supports_service_retry
+                        else backends[role].failure_kind(prefix))
             else:
                 # Вышел с кодом 0 и не напечатал НИЧЕГО — это не суждение приёмщика, а
                 # сбой среды, у любого бэкенда. Ночь 2026-09-28-0022: приёмщик Opus по
@@ -910,8 +1017,10 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
     shutil.copyfile(Path(__file__).resolve(), run_dir / "controller.py")
     shutil.copyfile(HERE / "headless_backends.py", run_dir / "headless_backends.py")
     shutil.copyfile(HERE / "refs_shift.py", run_dir / "refs_shift.py")
+    shutil.copyfile(HERE / "doc_claims.py", run_dir / "doc_claims.py")
     (run_dir / "backends.json").write_text(json.dumps(
-        {role: {"backend": backends[role].name, **backends[role].options} for role in ROLES},
+        {role: {"backend": backends[role].name, **backends[role].options}
+         for role in (*ROLES, SHADOW_ROLE) if role in backends},
         ensure_ascii=False, indent=2))
     (run_dir / "schema.json").write_text(json.dumps(SCHEMA))
     (run_dir / "schema-review.json").write_text(json.dumps(REVIEW_SCHEMA))
@@ -1106,6 +1215,14 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                 stream.write(json.dumps({"time": time.time(), "task": task["id"], "round": rnd,
                                          "status": review["status"], "summary": review["summary"],
                                          "findings": review["findings"]}, ensure_ascii=False) + "\n")
+
+        def note_shadow(task, rnd, stage, review, shadow):
+            """Журнал теневой приёмки: вердикт настоящего приёмщика рядом с вердиктом тени."""
+            with (run_dir / "shadow-reviews.jsonl").open("a") as stream:
+                stream.write(json.dumps({"time": time.time(), "task": task["id"], "round": rnd, "stage": stage,
+                                         "review": {"status": review["status"], "summary": review["summary"],
+                                                    "findings": review.get("findings", [])},
+                                         "shadow": shadow}, ensure_ascii=False) + "\n")
 
         widened = set()   # id задач, чьи границы уже расширялись: раз на задачу
 
@@ -1316,6 +1433,13 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                             raise CommandFailed(f"{doc}: битых ссылок стало больше — было "
                                                 f"{links_before[doc]}, стало {after}; см. "
                                                 f'{task["id"]}{stage}-check-links-{n}')
+                    # Утверждения о кодах отказа в тронутых документах — против кода (doc_claims.py):
+                    # «ошибок нет» при throw в целевых строках и код на чужой строке. Класс,
+                    # который пропустили и проверки, и тень DeepSeek (повтор 2026-12-04, 05bh).
+                    claim_docs = sorted(d for d in changed(root) if d.endswith(".md"))
+                    if claim_docs:
+                        execute([sys.executable, str(HERE / "doc_claims.py"), "--root", str(root), *claim_docs],
+                                root, run_dir / f'{task["id"]}{stage}-check-claims', deadline)
                 except CommandFailed as exc:
                     check_failure = {"summary": str(exc), "evidence": [str(p) for p in
                                      sorted(run_dir.glob(f'{task["id"]}{stage}-check*.log'))]}
@@ -1340,6 +1464,14 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                              "верни в findings с той же линзой. Если автор опроверг находку в своём "
                              "отчёте — суди по доказательствам, а не по тому, кто прав.\n"
                              + findings_text(review["findings"]))
+                shadow = None
+                if SHADOW_ROLE in backends:
+                    # Тень стартует раньше настоящего приёмщика и идёт одновременно с ним: оба
+                    # только читают одно и то же дерево, а ждать её сверх приёмки — время ночи.
+                    pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+                    shadow = pool.submit(shadow_review, root, backends, task, run_dir, deadline,
+                                         databases.env_for(task["id"]), stage, extra)
+                    pool.shutdown(wait=False)
                 try:
                     review = while_waiting(lambda: ask_agent(root, backends, task, "review", run_dir, deadline,
                                                              databases.env_for(task["id"]), stage, extra), between)
@@ -1354,6 +1486,10 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                               "summary": f"Ответ приёмщика непригоден: {error}"[:500],
                               "evidence": [str(run_dir / f'{task["id"]}{stage}-review.stdout.log')],
                               "findings": []}
+                if shadow is not None:
+                    # Дождаться тени ДО проверки неизменности checkout и до доработки: следующий
+                    # раунд меняет дерево, и тень судила бы уже не то, что судил приёмщик.
+                    note_shadow(task, rnd, stage, review, while_waiting(shadow.result, between))
                 if (git_state(root) != expected_git or git(root, "diff", "HEAD") != before_review
                         or file_snapshot(root) != files_before):
                     raise RuntimeError("Проверяющий изменил checkout")

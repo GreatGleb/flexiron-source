@@ -518,7 +518,7 @@ class LiveProbeTest(NightFixture):
         workflows = self.root / "roo_code/workflows"
         workflows.mkdir(parents=True)
         for name in ("night-run.sh", "night-supervisor.py", "codex-night.py", "headless_backends.py",
-                     "night_db.py", "refs_shift.py", "night-report.py", "night-watchdog.py"):
+                     "night_db.py", "refs_shift.py", "doc_claims.py", "night-report.py", "night-watchdog.py"):
             shutil.copy(HERE / name, workflows / name)
         # Скрипты импортируют друг друга, и __pycache__ иначе испачкал бы дерево ночи.
         (self.root / ".gitignore").write_text("__pycache__/\n")
