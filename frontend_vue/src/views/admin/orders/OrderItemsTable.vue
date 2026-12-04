@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useSettings } from '@/composables/useSettings'
 import { useUnitLabel } from '@/composables/useUnitLabel'
 import GlassPanel from '@/components/admin/GlassPanel.vue'
 import SvgIcon from '@/components/admin/SvgIcon.vue'
@@ -23,6 +24,9 @@ import {
   lineMargin,
   lineStateLabel,
   lineWeightText,
+  marginClass,
+  marginPerWeightText,
+  marginWeightUom,
   priceInPriceUomText,
   visibleLineCells,
   type CellField,
@@ -55,6 +59,15 @@ import '@styles/admin/orders_card.css'
  * `priceIn` and nothing else; the caption carries no currency sign, because no cell
  * of this table does and the goods line has no currency field of its own.
  *
+ * The margin now takes two columns instead of one. Beside the money
+ * (`line-margin`) stands the same margin per unit of weight
+ * (`line-margin-per-weight`) — in the product's price unit when that unit
+ * weighs, in kilograms otherwise, which is the number a metal trader actually
+ * compares between lines. Both carry the same threshold highlight (Р8):
+ * `marginClass` decides it once, from the ACTUAL margin left after the discount
+ * and the tenant's `constants.lowMarginPercent`, and the old `margin-negative`
+ * of this table is gone with it.
+ *
  * Everything else is unchanged markup, classes and data-test, because the create
  * page renders this table too and the e2e suite reaches into it by `data-test`.
  *
@@ -85,6 +98,20 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const unitLabel = useUnitLabel()
+const { settings } = useSettings()
+
+/**
+ * Порог маржи арендатора (Р8). Приносится сюда тем же способом, что и справочник
+ * единиц у `useUnitLabel`, — композаблом, а не новым пропсом: это настройка,
+ * одна на всё приложение, и прокидывать её через карточку значило бы заводить
+ * второй путь к тому же числу.
+ */
+const lowMarginPercent = computed(() => settings.constants.lowMarginPercent)
+
+/** Класс подсветки обеих денежных клеток маржи — правило одно, живёт в домене клеток. */
+function marginClassFor(line: OrderLine): string {
+  return marginClass(line, lowMarginPercent.value)
+}
 
 /** Who is reading, as one value — the same shape the services table passes. */
 const rights = computed<CellRights>(() => ({
@@ -265,6 +292,7 @@ function requiresCut(item: OrderItem): boolean {
             </th>
             <th class="num">{{ t('orders.col_weight_kg') }}</th>
             <th v-if="canSeeCost" class="num">{{ t('orders.col_margin_amount') }}</th>
+            <th v-if="canSeeCost" class="num">{{ t('orders.col_margin_per_weight') }}</th>
             <th>{{ t('orders.col_state') }}</th>
             <th></th>
           </tr>
@@ -409,13 +437,21 @@ function requiresCut(item: OrderItem): boolean {
               >
             </td>
             <td class="num" data-test="line-weight">{{ lineWeightText(item) }}</td>
+            <td v-if="canSeeCost" class="num" :class="marginClassFor(item)" data-test="line-margin">
+              {{ lineMargin(item).toFixed(2) }}
+            </td>
             <td
               v-if="canSeeCost"
               class="num"
-              :class="{ 'margin-negative': lineMargin(item) < 0 }"
-              data-test="line-margin"
+              :class="marginClassFor(item)"
+              data-test="line-margin-per-weight"
             >
-              {{ lineMargin(item).toFixed(2) }}
+              <span class="cell-wrap">
+                <span class="cell-static">{{ marginPerWeightText(item) }}</span>
+                <span v-if="marginPerWeightText(item) !== '—'" class="cell-suffix">{{
+                  unitLabel(marginWeightUom(item))
+                }}</span>
+              </span>
             </td>
             <td class="line-state" data-test="line-state">{{ lineStateText(item) }}</td>
             <td class="line-actions">

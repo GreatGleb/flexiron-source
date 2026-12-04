@@ -23,6 +23,7 @@ import OrderItemsTable from './OrderItemsTable.vue'
 import { getCurrencies } from '@/services/settingsService'
 import type { Currency } from '@/types/settings'
 import { useFeatureFlag } from '@/composables/useFeatureFlag'
+import { useSettings } from '@/composables/useSettings'
 import { useOrderPermissions } from '@/composables/useOrderPermissions'
 import { type LineKind } from '@/services/orderLineEdits'
 import {
@@ -33,6 +34,7 @@ import {
   isFrozenLine,
   lineMargin,
   lineStateLabel,
+  marginClass,
   visibleLineCells,
   type CellField,
   type CellRights,
@@ -72,7 +74,16 @@ const router = useRouter()
 const { t } = useI18n()
 const unitLabel = useUnitLabel()
 const toast = useToast()
+const { settings } = useSettings()
 const id = route.params.id as string
+
+/**
+ * Порог маржи арендатора (Р8) — то же число и тем же путём, каким его берёт
+ * таблица товаров. Подсветку обеих таблиц карточки решает одна `marginClass`:
+ * иначе на одном экране жили бы два разных ответа на вопрос «когда маржа
+ * красная», и расходились бы они молча.
+ */
+const lowMarginPercent = computed(() => settings.constants.lowMarginPercent)
 
 const {
   form,
@@ -1596,7 +1607,7 @@ onMounted(loadShipments)
                   <td
                     v-if="canSeeCost"
                     class="num"
-                    :class="{ 'margin-negative': lineMargin(svc) < 0 }"
+                    :class="marginClass(svc, lowMarginPercent)"
                     data-test="line-margin"
                   >
                     {{ lineMargin(svc).toFixed(2) }}

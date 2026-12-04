@@ -5,14 +5,19 @@ import {
   cellValue,
   commitCellText,
   commitPriceInPriceUom,
+  lineMargin,
   lineWeightText,
+  marginClass,
+  marginPerWeightText,
+  marginWeightUom,
   opFor,
   priceInPriceUomText,
   visibleLineCells,
   type CellField,
 } from './orderLineCells'
 import type { LineEditOp, LineKind } from './orderLineEdits'
-import { buildOrderItem } from './orderLines'
+import { buildOrderItem, buildOrderService, toPricingLine } from './orderLines'
+import { calcLine } from '@/domain/orderPricing'
 import { priceIn, productMeasure, type LineMeasure } from '@/domain/measure'
 import type { OrderItem } from '@/types/order'
 import type { UomConversion } from '@/types/settings'
@@ -326,6 +331,189 @@ describe('цена в единице цены товара (Р1)', () => {
       commitCellText('12', item, 'item', 'unitPrice', apply)
       commitPriceInPriceUom('900', item, apply)
       expect(ops).toHaveLength(2)
+    })
+  })
+})
+
+/**
+ * Колонка «маржа на единицу веса» и подсветка порога Р8 (задача 8, последний
+ * пункт). Два правила, и оба здесь, потому что оба про одну строку таблицы:
+ * сколько маржи на тонне (или на килограмме) и красить ли её.
+ */
+describe('маржа на единицу веса и порог Р8', () => {
+  /**
+   * Труба: склад и продажа в метрах, метр весит 11,71 кг. Коэффициенты заданы
+   * прямо — проверяется маржа, а не постройка графа меры.
+   */
+  const beam: LineMeasure = {
+    baseUomId: 'uom-m',
+    perBase: { 'uom-m': 1, 'uom-kg': 11.71, 'uom-t': 0.01171 },
+    source: 'product',
+  }
+
+  /**
+   * Десять метров по себестоимости 100 и наценке 20 %: выручка 1200,
+   * себестоимость 1000, маржа 200 евро. Вес — 117,1 кг, он же 0,1171 т.
+   */
+  function weighed(over: Partial<Parameters<typeof buildOrderItem>[0]> = {}): OrderItem {
+    return line({
+      quantity: 10,
+      unit: 'm',
+      unitCost: 100,
+      marginPercent: 20,
+      measure: beam,
+      priceUomId: 'uom-t',
+      ...over,
+    })
+  }
+
+  describe('marginWeightUom', () => {
+    it('единица цены весит — маржа называется в ней', () => {
+      expect(marginWeightUom(weighed())).toBe('uom-t')
+      expect(marginWeightUom(weighed({ priceUomId: 'uom-kg' }))).toBe('uom-kg')
+    })
+
+    // Цена за метр или за штуку веса не выражает, а сравнивают металл всё равно
+    // по весу — значит килограмм, а не единица цены.
+    it('единица цены не весит или её нет вовсе — килограмм', () => {
+      expect(marginWeightUom(weighed({ priceUomId: 'uom-m' }))).toBe('uom-kg')
+      expect(marginWeightUom(weighed({ priceUomId: 'uom-pcs' }))).toBe('uom-kg')
+      expect(marginWeightUom(weighed({ priceUomId: null }))).toBe('uom-kg')
+    })
+  })
+
+  describe('marginPerWeightText', () => {
+    it('весовая единица цены: 200 евро на 0,1171 т — это 1707.94 за тонну', () => {
+      expect(marginPerWeightText(weighed())).toBe('1707.94')
+      // На килограмм вышло бы 1.71 — число той же формы и в тысячу раз меньше.
+      expect(marginPerWeightText(weighed())).not.toBe('1.71')
+    })
+
+    it('невесовая единица цены: те же 200 евро на 117,1 кг — это 1.71 за килограмм', () => {
+      expect(marginPerWeightText(weighed({ priceUomId: 'uom-m' }))).toBe('1.71')
+      expect(marginPerWeightText(weighed({ priceUomId: null }))).toBe('1.71')
+    })
+
+    // Ноль сказал бы «маржа ровно нулевая» про строку, у которой она неизвестна.
+    it('строка без меры — прочерк, а не ноль', () => {
+      expect(marginPerWeightText(weighed({ measure: null }))).toBe('—')
+      expect(marginPerWeightText(weighed({ measure: null }))).not.toBe('0.00')
+    })
+
+    it('мера без пути до веса — прочерк', () => {
+      const noWeight: LineMeasure = {
+        baseUomId: 'uom-m',
+        perBase: { 'uom-m': 1, 'uom-pcs': 1 / 6 },
+        source: 'product',
+      }
+      expect(marginPerWeightText(weighed({ measure: noWeight }))).toBe('—')
+    })
+
+    it('строка без известной себестоимости — прочерк, а не ноль', () => {
+      expect(marginPerWeightText(weighed({ unitCost: 0 }))).toBe('—')
+      expect(marginPerWeightText(weighed({ unitCost: 0 }))).not.toBe('0.00')
+    })
+
+    it('нулевое количество — вес нулевой, делить не на что', () => {
+      expect(marginPerWeightText(weighed({ quantity: 0 }))).toBe('—')
+    })
+  })
+
+  /**
+   * Ловушка задания: вес берётся через вес ОДНОЙ единицы строки, а не через вес
+   * хлыста. Числа настоящие — мера арматуры `prod-107` (склад и продажа в
+   * метрах, 0,888 кг/м, хлыст 12 м), построенная `productMeasure`.
+   */
+  describe('вес одной единицы, а не хлыста (prod-107)', () => {
+    const CONVERSIONS: UomConversion[] = [
+      { id: 'conv-ton-kg', fromUomId: 'uom-t', toUomId: 'uom-kg', type: 'static', factor: 1000 },
+    ]
+    const rebar = productMeasure(
+      {
+        warehouseUomId: 'uom-m',
+        saleUomId: 'uom-m',
+        warehouseToSaleFactor: null,
+        weightPerWarehouseUnitKg: 0.888,
+        pieceLengthM: 12,
+        pieceAreaM2: null,
+      },
+      CONVERSIONS,
+    )
+
+    it('200 евро на 0,00888 т — это 22522.52 за тонну, а не 1876.88 (счёт по хлысту)', () => {
+      const item = weighed({ measure: rebar })
+      // Десять метров весят 8,88 кг = 0,00888 т. Счёт по хлысту взял бы вес
+      // одного двенадцатиметрового хлыста, 10,656 кг, и дал бы 0,10656 т —
+      // ровно в двенадцать раз больше, то есть маржу в двенадцать раз меньше.
+      expect(marginPerWeightText(item)).toBe('22522.52')
+      expect(marginPerWeightText(item)).not.toBe('1876.88')
+      expect(22522.52 / 1876.88).toBeCloseTo(12, 4)
+    })
+  })
+
+  describe('marginClass', () => {
+    const LOW = 5
+
+    it('маржа выше порога — класса нет', () => {
+      // 10 м по 120 при себестоимости 100: маржа 200 из выручки 1200, 16.67 %.
+      expect(marginClass(weighed(), LOW)).toBe('')
+    })
+
+    // Строка, на которой расходятся плановая наценка и фактическая маржа:
+    // наценка 20 % (выше порога), скидка 14 %, и после неё от выручки остаётся
+    // 3.1 % — ниже порога. Подсветка обязана смотреть на второе число.
+    it('фактическая маржа ниже порога — жёлтый, хотя плановая наценка выше', () => {
+      const discounted = weighed({ discountPercent: 14 })
+      expect(marginClass(discounted, LOW)).toBe('is-margin-low')
+      expect(discounted.marginPercent).toBeGreaterThan(LOW)
+      expect(calcLine(toPricingLine(discounted)).actualMarginPercent).toBeCloseTo(3.1008, 4)
+    })
+
+    it('маржа ушла в минус — красный, а не жёлтый', () => {
+      const underwater = weighed({ discountPercent: 30 })
+      expect(marginClass(underwater, LOW)).toBe('is-margin-negative')
+      expect(marginClass(underwater, LOW)).not.toBe('is-margin-low')
+      expect(lineMargin(underwater)).toBeLessThan(0)
+    })
+
+    // Товар, отданный даром при известной себестоимости: выручка ноль, и доли
+    // от неё не существует — `calcLine` отдаёт `actualMarginPercent: 0`
+    // сторожем от деления на ноль. Читать этот ноль как «маржа в порядке»
+    // значило бы погасить предупреждение в худшем из случаев.
+    it('выручка ноль при известной себестоимости — красный, а не жёлтый', () => {
+      const free = weighed({ marginPercent: 0, manualUnitPrice: 0 })
+      expect(lineMargin(free)).toBe(-1000)
+      expect(calcLine(toPricingLine(free)).actualMarginPercent).toBe(0)
+      expect(marginClass(free, LOW)).toBe('is-margin-negative')
+    })
+
+    // Без себестоимости маржи нет — ни жёлтой, ни красной. Та же клетка наценки
+    // показывает здесь прочерк, и предикат у них один.
+    it('себестоимость не известна — подсветки нет вовсе', () => {
+      const noCost = weighed({ unitCost: 0 })
+      expect(marginClass(noCost, LOW)).toBe('')
+      expect(cellValue(noCost, 'marginPercent')).toBe('—')
+    })
+
+    it('порог — именно аргумент: та же строка краснеет при пороге выше её маржи', () => {
+      const item = weighed()
+      expect(marginClass(item, 5)).toBe('')
+      expect(marginClass(item, 20)).toBe('is-margin-low')
+    })
+
+    // Услуге веса не нужно: у неё нет ни меры, ни складской единицы — а
+    // подсветка у неё та же, одна на обе таблицы карточки.
+    it('услуга красится тем же правилом, что и товар', () => {
+      const svc = buildOrderService({
+        id: 'svc-1',
+        serviceId: 'srv-1',
+        serviceName: 'Cutting',
+        quantity: 1,
+        unitCost: 100,
+        marginPercent: 20,
+        discountPercent: 30,
+      })
+      expect(marginClass(svc, LOW)).toBe('is-margin-negative')
     })
   })
 })

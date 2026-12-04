@@ -17,7 +17,7 @@
  */
 import { canDeleteLine, canEditLineField, type LineEditOp, type LineKind } from './orderLineEdits'
 import { lineWeightIn, toPricingLine } from './orderLines'
-import { priceIn, priceText } from '@/domain/measure'
+import { isWeightUom, priceIn, priceText } from '@/domain/measure'
 import { calcLine, formatCents as money } from '@/domain/orderPricing'
 import { uomIdFromOrderLineUnit } from '@/domain/uom'
 import type { OrderItem, OrderService } from '@/types/order'
@@ -73,6 +73,23 @@ export function visibleLineCells(rights: CellRights): ReadonlyArray<LineCell> {
     : ALL_LINE_CELLS.filter((c) => c.field !== 'unitCost' && c.field !== 'marginPercent')
 }
 
+/**
+ * Известна ли себестоимость строки.
+ *
+ * Один вопрос — один ответ: его задают клетка наценки (без себестоимости
+ * наценки нет) и подсветка порога Р8 (без себестоимости подсветки нет вовсе).
+ * Записанный у каждой из них отдельно, этот допуск разошёлся бы на первой же
+ * правке — клетка показывала бы прочерк там, где строка уже покрашена, или
+ * наоборот (Л5).
+ *
+ * Ноль здесь значит «не знаем», а не «досталось даром»: себестоимость строки
+ * приходит с партии либо называется руками, и пока ни того, ни другого не
+ * было, она стоит нулём.
+ */
+function hasKnownCost(line: OrderLine): boolean {
+  return line.unitCost > 0
+}
+
 /** What the cell shows — and what it goes back to after any commit. */
 export function cellValue(line: OrderLine, field: CellField): string {
   switch (field) {
@@ -82,7 +99,7 @@ export function cellValue(line: OrderLine, field: CellField): string {
       return money(line.unitCost)
     case 'marginPercent':
       // No cost, no markup — 0.00 here would read as "sold at cost".
-      return line.unitCost > 0 ? money(line.marginPercent) : '—'
+      return hasKnownCost(line) ? money(line.marginPercent) : '—'
     case 'discountPercent':
       return money(line.discountPercent)
     case 'unitPrice':
@@ -305,6 +322,81 @@ export function lineWeightText(line: OrderItem): string {
 /** Actual margin — the money left after the discount, not the planned markup. */
 export function lineMargin(line: OrderLine): number {
   return calcLine(toPricingLine(line)).marginAmount
+}
+
+/**
+ * В какой единице веса названа маржа строки: единица ЦЕНЫ товара, если она
+ * весит, иначе килограмм.
+ *
+ * Весит ли единица, отвечает домен (`isWeightUom` поверх таблицы категорий в
+ * `domain/measure.ts`), а не список весовых единиц, заведённый здесь: таблица
+ * категорий в проекте одна, и вторая её копия рядом с первой — это Л5.
+ *
+ * Килограмм как запасной вариант назван здесь по той же причине, по которой он
+ * назван у колонки веса (`lineWeightText`) и у `weightOfLines`: металл меряют
+ * весом, и когда цена названа за метр или за штуку, маржа всё равно спрашивается
+ * «сколько с килограмма».
+ */
+export function marginWeightUom(line: OrderItem): string {
+  const priceUomId = line.priceUomId
+  return priceUomId !== null && isWeightUom(priceUomId) ? priceUomId : 'uom-kg'
+}
+
+/**
+ * Маржа строки на единицу веса: евро, делённые на вес строки в той единице,
+ * которую назвала `marginWeightUom`.
+ *
+ * Вес берётся ТОЛЬКО вызовом `lineWeightIn` — тем же, которым считается колонка
+ * веса строки и сумма `weightOfLines` (Р10). Своей арифметики по `perBase`
+ * здесь нет и быть не может: `lineWeightIn` знает вес ОДНОЙ единицы строки, а
+ * счёт по весу хлыста у `prod-107` (арматура, 0,888 кг/м, хлыст 12 м) дал бы
+ * ровно двенадцатикратное число — правдоподобное на вид и молча неверное.
+ *
+ * Прочерк — три случая, и все три значат «неизвестно», а не «ноль»:
+ * себестоимость не известна (делить нечего — маржи ещё нет), мера не знает
+ * веса (`lineWeightIn` вернул `null`) и вес нулевой (делить не на что). Ноль
+ * вместо любого из них прочитался бы как «маржа ровно нулевая».
+ */
+export function marginPerWeightText(line: OrderItem): string {
+  if (!hasKnownCost(line)) return '—'
+  const weight = lineWeightIn(line, marginWeightUom(line))
+  if (weight === null || weight === 0) return '—'
+  return money(lineMargin(line) / weight)
+}
+
+/**
+ * Подсветка порога Р8 — одно правило на обе денежные клетки маржи и на обе
+ * таблицы карточки (товары и услуги).
+ *
+ * Порог приходит числом (`constants.lowMarginPercent`, по умолчанию 5), а не
+ * композаблом: модуль остаётся без Vue, как сказано в его шапке, — настройки
+ * приносит страница.
+ *
+ * Сравнивается ФАКТИЧЕСКАЯ маржа строки — то, что осталось после скидки, — а не
+ * плановая наценка `marginPercent`: у строки со скидкой это разные числа, и
+ * наценка 20 % при скидке 14 % оставляет фактическую маржу 3,1 % — то есть
+ * выше порога по наценке и ниже него по факту. Оба числа берутся из ОДНОГО
+ * вызова `calcLine`.
+ *
+ * Красное решается знаком маржи в евро (`marginAmount`), а жёлтое — долей
+ * выручки (`actualMarginPercent`), и это не два правила, а одно: пока выручка
+ * строки не ноль, знаки у них совпадают по построению
+ * (`actualMarginPercent = marginAmount / lineNet × 100`). Расходятся они ровно
+ * там, где доли не существует: при нулевой выручке `calcLine` отдаёт
+ * `actualMarginPercent: 0` сторожем от деления на ноль, а не утверждением, что
+ * маржа нулевая. Товар, отданный даром при известной себестоимости, — худший
+ * случай, который эта подсветка и заведена показывать; читать сторож деления
+ * как «маржа в порядке» значило бы погасить предупреждение именно там.
+ *
+ * Себестоимость не известна — подсветки нет вовсе (ни жёлтой, ни красной):
+ * предупреждать не о чем, пока не о чем считать маржу. Предикат тот же
+ * `hasKnownCost`, что у клетки наценки.
+ */
+export function marginClass(line: OrderLine, lowMarginPercent: number): string {
+  if (!hasKnownCost(line)) return ''
+  const totals = calcLine(toPricingLine(line))
+  if (totals.marginAmount < 0) return 'is-margin-negative'
+  return totals.actualMarginPercent < lowMarginPercent ? 'is-margin-low' : ''
 }
 
 /** Anything that has left the warehouse, or is named by a document, is frozen. */

@@ -183,9 +183,9 @@
 > — `data-test="return-confirm"` в [`OrderCardPage.vue`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue) —
 > читает те же два условия в том же порядке, разойтись с подсказкой им негде. Ключи есть во
 > всех трёх языках:
-> [`i18n/admin/orders.ts:494-495`](../../../frontend_vue/src/i18n/admin/orders.ts#L489-L490) (ru),
-> [`i18n/admin/orders.ts:1026-1027`](../../../frontend_vue/src/i18n/admin/orders.ts#L1003-L1004) (en),
-> [`i18n/admin/orders.ts:1560-1561`](../../../frontend_vue/src/i18n/admin/orders.ts#L1518-L1519) (lt).
+> [`i18n/admin/orders.ts:495-496`](../../../frontend_vue/src/i18n/admin/orders.ts#L489-L490) (ru),
+> [`i18n/admin/orders.ts:1028-1029`](../../../frontend_vue/src/i18n/admin/orders.ts#L1003-L1004) (en),
+> [`i18n/admin/orders.ts:1563-1564`](../../../frontend_vue/src/i18n/admin/orders.ts#L1518-L1519) (lt).
 
 **Где видно:** `/admin/orders/ORD-099`, кнопка подтверждения возврата серая даже после
 отгрузки, и на экране ничто не объясняет причину.
@@ -374,7 +374,7 @@
 Почему заметили только сейчас: обычно пилюля стоит одна в узком столбце «Состояние». Здесь
 она впервые делит ячейку с названием товара.
 
-**Второе:** [`orders_card.css:149`](../../../frontend_vue/src/styles/admin/orders_card.css#L142)
+**Второе:** [`orders_card.css:152`](../../../frontend_vue/src/styles/admin/orders_card.css#L142)
 уменьшает ей шрифт до `0.68rem` — больше нигде такого нет, отсюда «пилюли у нас выглядят
 по-другому».
 
@@ -429,7 +429,7 @@
 
 1. **Отступы.** [`orders_list.css:169`](../../../frontend_vue/src/styles/admin/orders_list.css#L169)
    — `padding: 11px 16px` на каждой ячейке, это 32 px по горизонтали × 12 столбцов = **384 px**.
-2. **Поля фиксированной ширины.** [`orders_card.css:176`](../../../frontend_vue/src/styles/admin/orders_card.css#L169)
+2. **Поля фиксированной ширины.** [`orders_card.css:179`](../../../frontend_vue/src/styles/admin/orders_card.css#L169)
    — `.cell-input { width: 74px }` одинаково для «100» и для «0.00», шесть таких столбцов
    = **444 px**.
 3. **Шапка шире данных.** У числовых столбцов `white-space: nowrap`, а подписи капсом с

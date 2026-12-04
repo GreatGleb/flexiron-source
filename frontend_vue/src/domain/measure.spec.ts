@@ -4,6 +4,7 @@ import {
   withBatchActuals,
   convertQuantity,
   convertibleUnits,
+  isWeightUom,
   priceIn,
   priceText,
   wholePieces,
@@ -434,6 +435,38 @@ describe('withBatchActuals', () => {
         }
       }
     }
+  })
+})
+
+describe('isWeightUom', () => {
+  // Та же таблица категорий, по которой `convertibleUnits` решает, что строке
+  // вообще предлагать. Второго списка весовых единиц рядом с ней нет — и эта
+  // спека существует ровно для того, чтобы он не появился незаметно.
+  it('килограмм и тонна — весовые', () => {
+    expect(isWeightUom('uom-kg')).toBe(true)
+    expect(isWeightUom('uom-t')).toBe(true)
+  })
+
+  it('метр, штука и квадратный метр — не весовые', () => {
+    expect(isWeightUom('uom-m')).toBe(false)
+    expect(isWeightUom('uom-pcs')).toBe(false)
+    expect(isWeightUom('uom-m2')).toBe(false)
+  })
+
+  // Миллиметр у справочника — толщина, а не длина и тем более не вес; час
+  // услуги таблице категорий не известен вовсе. Оба обязаны ответить «нет», а
+  // не упасть: отсутствие ключа и есть ответ.
+  it('единица вне таблицы категорий не весовая и исключения не бросает', () => {
+    expect(isWeightUom('uom-mm')).toBe(false)
+    expect(isWeightUom('uom-h')).toBe(false)
+    expect(isWeightUom('')).toBe(false)
+  })
+
+  // Инверсия самой спеки: вес есть ровно у тех единиц, которые `convertibleUnits`
+  // относит к весовой категории, и ни у одной другой из того же перечня.
+  it('весовых единиц среди перечисленных ровно две', () => {
+    const all = ['uom-kg', 'uom-t', 'uom-m', 'uom-m2', 'uom-pcs', 'uom-mm', 'uom-h']
+    expect(all.filter(isWeightUom)).toEqual(['uom-kg', 'uom-t'])
   })
 })
 
