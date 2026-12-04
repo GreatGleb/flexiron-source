@@ -802,6 +802,61 @@ class PilotTest(unittest.TestCase):
         self.assertEqual(self.invoke(previous=previous).returncode, 2)
         self.assertFalse(self.logs.exists())
 
+    def repair_commit(self, name="roo_code/workflows/night-watchdog.py", text="починка\n"):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        self.git("add", name)
+        self.git("commit", "-m", f"fix(ночь): {name}")
+
+    def test_retry_survives_a_repair_commit_in_the_run_code(self):
+        """Ночь 2026-12-04-1529: ремонтник сторожа починил код прогона и закоммитил,
+        пока работа задачи лежала в checkout, — повтор отказал, и задача погибла."""
+        self.assertEqual(self.invoke("review-cli-error").returncode, 1)
+        previous = self.logs
+        (self.root / "plan.md").write_text("corrected after review\n")
+        self.repair_commit()
+        self.logs = self.base / "retry"
+        result = self.invoke("must-not-repeat-author", previous=previous)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.state()["status"], "completed")
+        self.assertEqual((self.root / "plan.md").read_text(), "corrected after review\n")
+        # Работа задачи легла поверх ремонта, а не вместо него.
+        self.assertEqual(self.git("show", "--name-only", "--format=", "HEAD"), "plan.md")
+
+    def test_retry_rejects_a_commit_outside_the_run_code(self):
+        """Чужой коммит в исходники — неизвестный хозяин checkout, а не ремонт."""
+        self.assertEqual(self.invoke("review-cli-error").returncode, 1)
+        previous = self.logs
+        (self.root / "plan.md").write_text("corrected after review\n")
+        self.repair_commit(name="src/other.txt", text="чужая правка\n")
+        self.logs = self.base / "retry"
+        self.assertEqual(self.invoke(previous=previous).returncode, 2)
+        self.assertFalse(self.logs.exists())
+
+    def test_repair_commits_only_admits_nothing_but_repair(self):
+        """Что именно прощается сдвинутому HEAD — по случаю на каждое условие правила."""
+        spec = importlib.util.spec_from_file_location("night_test_module", RUNNER)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        stop = self.git("rev-parse", "HEAD")
+        self.repair_commit()
+        self.assertTrue(module.repair_commits_only(self.root, stop, {"plan.md"}))
+        # Тот же ремонт, но он трогает файл сохранённой работы — работа больше не та.
+        self.assertFalse(module.repair_commits_only(
+            self.root, stop, {"roo_code/workflows/night-watchdog.py"}))
+        # Ремонт плюс чужая правка в исходниках — хозяин checkout неизвестен.
+        self.repair_commit(name="src/other.txt", text="чужая правка\n")
+        self.assertFalse(module.repair_commits_only(self.root, stop, set()))
+        # Пустой коммит ничего не чинит: это просто сдвинутый HEAD.
+        after = self.git("rev-parse", "HEAD")
+        self.git("commit", "--allow-empty", "-m", "пустой")
+        self.assertFalse(module.repair_commits_only(self.root, after, set()))
+        # Ветку переписали — точка остановки больше не предок HEAD.
+        self.git("checkout", "-q", "-B", "auto/pilot", stop)
+        self.repair_commit(text="другая починка\n")
+        self.assertFalse(module.repair_commits_only(self.root, after, set()))
+
     def tasks(self, *specs):
         tasks = [{"id": name, "sources": [], "outputs": [name + ".md"], "task": "prepare",
                   **extra} for name, extra in specs]

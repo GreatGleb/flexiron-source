@@ -169,6 +169,24 @@ class World:
                 found.append(int(entry.name))
         return found
 
+    def core_processes(self, workspace):
+        """Живые ядра ночи на этом checkout — единственный хозяин его git.
+
+        Авторы работают в отдельных worktree и HEAD корня не двигают; ядро — двигает,
+        и пока оно живо, коммит в checkout обязан подождать.
+        """
+        found = []
+        for entry in Path("/proc").iterdir():
+            if not entry.name.isdigit() or int(entry.name) == os.getpid():
+                continue
+            try:
+                args = entry.joinpath("cmdline").read_bytes().decode(errors="replace").split("\0")
+            except OSError:
+                continue
+            if any(a.endswith("codex-night.py") for a in args) and str(workspace) in args:
+                found.append(int(entry.name))
+        return found
+
     def tree_dirty(self, workspace):
         return bool(subprocess.check_output(["git", "-C", str(workspace), "status", "--porcelain"],
                                             text=True).strip())
@@ -242,7 +260,7 @@ class World:
         prefix = night / f"watchdog-claude-{number}"
         workspace = Path(meta["workspace"])
         argv = backend.build("work", workspace, night, prefix.with_suffix(".json")) + ["--add-dir", str(night)]
-        prompt = claude_prompt(night, meta, saw, detail)
+        prompt = claude_prompt(night, meta, saw, detail, self.core_processes(workspace))
         prefix.with_suffix(".prompt.txt").write_text(prompt)
         with prefix.with_suffix(".stdout.log").open("wb") as out, \
                 prefix.with_suffix(".stderr.log").open("wb") as err:
@@ -254,12 +272,23 @@ class World:
         return claude_verdict(prefix.with_suffix(".stdout.log"))
 
 
-def claude_prompt(night, meta, saw, detail):
+def claude_prompt(night, meta, saw, detail, core=()):
+    # Ядро живо — checkout чужой. Коммит сдвигает HEAD, и ядро валит всю ночь с
+    # «Исполнитель изменил Git» (ночь 2026-12-04-1529). Правка файлов без коммита не
+    # лучше: следующая приёмка забракует задачу за «файлы вне задачи».
+    busy = (f"\nВ checkout ПРЯМО СЕЙЧАС работает ядро ночи (PID {sorted(core)}): git и файлы "
+            "checkout заняты им. Пока эти процессы живы — не коммить и не меняй в checkout "
+            "ни одного файла: коммит сдвигает HEAD, и ядро валит всю ночь с «Исполнитель "
+            "изменил Git». Если они повисли — сначала погаси их по PID (шаг 3), и только "
+            "после этого checkout твой. Если гасить нечего, правку оставь патчем в каталоге "
+            "ночи и напиши её путь в summary — ночь её подхватит, когда ядро освободится.\n"
+            if core else "")
     return (
         "Ты — ремонтник ночного автономного прогона Flexiron. Человека нет, спрашивать некого.\n"
         f"Беда: {saw}.\nПодробности: {detail}\n"
         f"Каталог ночи (логи, state.json, journal.jsonl прогонов run-N): {night}\n"
         f"Checkout ночи: {meta['workspace']} (ветка {meta['branch']}).\n"
+        f"{busy}"
         "Сделай:\n"
         "1. Найди причину по логам и коду roo_code/workflows/.\n"
         "2. Если причина — дефект кода прогона: исправь его в checkout ночи, добавь тест, "
@@ -333,6 +362,16 @@ def check(night, world):
                            key=f"тишина:{int(newest)}", live="тишина")
         streak = idle_streak(report)
         if streak >= IDLE_BATCHES:
+            # Холостые порции — не пожар: ночь работает, просто ничего не принимает.
+            # Ремонтник же чинит коммитом, а коммит посреди задачи сдвигает HEAD, и ядро
+            # валит ВСЮ ночь («Исполнитель изменил Git»). Так умерла ночь
+            # 2026-12-04-1529: сторож позвал разбор через 15 секунд после старта run-3,
+            # ремонтник закоммитил правку в 17:53, ядро упало на приёмке в 18:17.
+            # Ждём, пока ядро отпустит checkout: обход через 15 минут, полоса никуда
+            # не денется, а случай к тому времени будет виден даже лучше.
+            busy = world.core_processes(workspace)
+            if busy:
+                return f"ядро работает ({sorted(busy)}) — разбор холостых порций отложен"
             # Ключ — первая порция полосы: растущая полоса — всё тот же случай.
             batches = report.get("batches", [])
             return unknown(night, meta, world, journal, f"порций подряд без принятых задач: {streak}",

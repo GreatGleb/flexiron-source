@@ -170,6 +170,10 @@ BACKTICKED_PATH = re.compile(r"`([\w./-]+\.\w+)`")
 WIDEN_FORBIDDEN = ("roo_code/workflows/", ".git/", ".claude/", "roo_code/plans/local-llm/", "node_modules/")
 WIDEN_FORBIDDEN_NAMES = ("package.json", "package-lock.json", "00-решения-владельца.md")
 WIDEN_LIMIT = 6
+# Код самого прогона: задаче его трогать нельзя (он же первый в WIDEN_FORBIDDEN), а
+# ремонтнику сторожа — только его и можно. Коммит сюда между остановкой и повтором
+# приёмки чужим хозяином checkout не делает — см. repair_commits_only.
+REPAIR_AREA = "roo_code/workflows/"
 FAILURE_LINE = re.compile(r"×|✗|\bFAIL\b|error TS\d+|AssertionError|Error:|битых ссылок стало больше"
                           r"|Command failed|exit code|ERR!")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
@@ -567,6 +571,31 @@ def renumbered_before(previous, task_id):
     return {item["документ"] for item in json.loads(refs.read_text())["перенумеровано"]}
 
 
+def repair_commits_only(root, expected_head, protected):
+    """Сдвинулся ли HEAD после остановки одним лишь ремонтом кода прогона.
+
+    Между остановкой ядра и повтором приёмки в ветку законно ложится чужой коммит:
+    сторож на неизвестной поломке зовёт ремонтника, а тот чинит код прогона коммитом —
+    это его прямое предписание, и чинить ему позволено только `roo_code/workflows/`.
+    Ночь 2026-12-04-1529 потеряла так целую задачу: 05cl-seed-price-line-unit лежала в
+    checkout готовой (`done`, всё внутри outputs), но повтор отказал «HEAD или индекс
+    изменились после остановки», потому что ремонтник починил deepseek-review.py и
+    закоммитил.
+
+    Признаётся только ремонт и ничего больше: коммиты лежат ПОВЕРХ точки остановки
+    (ветку не переписали), меняют хотя бы один файл и ни одного — вне кода прогона и
+    вне разрешённой области. Пустой коммит, коммит в исходники, переписанная ветка —
+    это неизвестный хозяин checkout: прогон больше не знает, на чём стоит, и повтор
+    обязан отказать.
+    """
+    ahead = subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", expected_head, "HEAD"],
+                           capture_output=True, text=True)
+    if ahead.returncode != 0:
+        return False
+    touched = set(filter(None, git(root, "diff", "--name-only", "-z", expected_head, "HEAD").split("\0")))
+    return bool(touched) and all(name.startswith(REPAIR_AREA) for name in touched) and not touched & set(protected)
+
+
 def retry_checkpoint(root, queue, previous):
     state = json.loads((previous / "state.json").read_text())
     if state["status"] != "stopped" or Path(state["workspace"]).resolve() != root:
@@ -584,9 +613,12 @@ def retry_checkpoint(root, queue, previous):
     if len(set(completed)) != len(completed) or not set(completed) <= {t["id"] for t in tasks}:
         raise ValueError("Завершённые задачи не соответствуют очереди")
     expected_head = state["completed"][-1]["commit"] if completed else state["baseline"]
-    if git(root, "rev-parse", "HEAD").strip() != expected_head or git(root, "diff", "--cached").strip():
-        raise ValueError("HEAD или индекс изменились после остановки")
     task = next(t for t in remaining if t["id"] == state["current"])
+    if git(root, "diff", "--cached").strip():
+        raise ValueError("HEAD или индекс изменились после остановки")
+    if git(root, "rev-parse", "HEAD").strip() != expected_head and not repair_commits_only(
+            root, expected_head, set(task["outputs"]) | changed(root)):
+        raise ValueError("HEAD или индекс изменились после остановки")
     if not changed(root) or changed(root) - set(task["outputs"]) - renumbered_before(previous, task["id"]):
         raise ValueError("Изменения для повторной приёмки выходят за область задачи")
     work = json.loads((previous / f'{task["id"]}-work.json').read_text())

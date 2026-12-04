@@ -34,6 +34,7 @@ class FakeWorld:
         self.clock = now
         self.alive = False
         self.processes = []
+        self.cores = []
         self.dirty = False
         self.retry = [(False, "HEAD или индекс изменились")]
         self.verdict = {"status": "failed", "summary": "не нашёл"}
@@ -47,6 +48,9 @@ class FakeWorld:
 
     def night_processes(self, workspace, night):
         return list(self.processes)
+
+    def core_processes(self, workspace):
+        return list(self.cores)
 
     def tree_dirty(self, workspace):
         return self.dirty
@@ -233,6 +237,30 @@ class DecisionTest(unittest.TestCase):
         self.assertEqual(self.tick(), "холостые порции разобраны")
         self.assertEqual(len(self.world.claude_calls), 2)
 
+    def test_idle_batches_wait_for_the_core_to_release_the_checkout(self):
+        """Ночь 2026-12-04-1529: разбор холостых порций позвали через 15 секунд после
+        старта run-3, ремонтник закоммитил правку в код прогона, и ядро убило всю ночь
+        на приёмке — «Исполнитель изменил Git». Холостые порции ждать умеют."""
+        self.report(batches=[{"batch": 1, "completed": 0}, {"batch": 2, "completed": 0}])
+        self.world.alive = True
+        self.world.cores = [7001]
+        self.assertEqual(self.tick(), "ядро работает ([7001]) — разбор холостых порций отложен")
+        self.assertEqual(self.world.claude_calls, [])
+        self.assertEqual(self.journal(), [], "отложенный разбор не съедает случай")
+        # Ядро отпустило checkout — тот же случай разбирается без потери.
+        self.world.cores = []
+        self.assertEqual(self.tick(), "холостые порции разобраны")
+        self.assertEqual(len(self.world.claude_calls), 1)
+
+    def test_live_core_is_named_in_the_prompt_as_the_owner_of_git(self):
+        plain = wd.claude_prompt(self.night, self.meta, "тишина 50 мин", "подробно")
+        self.assertNotIn("ПРЯМО СЕЙЧАС", plain)
+        self.assertIn("закоммить ТОЛЬКО свои файлы", plain)
+        busy = wd.claude_prompt(self.night, self.meta, "тишина 50 мин", "подробно", [5002, 5001])
+        self.assertIn("PID [5001, 5002]", busy)
+        self.assertIn("не коммить", busy)
+        self.assertIn("Исполнитель изменил Git", busy)
+
     def test_one_idle_batch_is_not_an_alarm(self):
         self.report(batches=[{"batch": 1, "completed": 1}, {"batch": 2, "completed": 0}])
         self.world.alive = True
@@ -366,8 +394,8 @@ class RealWorldTest(unittest.TestCase):
         self.git("stash", "pop")
         self.assertEqual((self.repo / "новое.md").read_text(), "новый файл\n")
 
-    def sleeper(self, marker):
-        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", marker])
+    def sleeper(self, marker, *more):
+        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", marker, *more])
         self.addCleanup(proc.kill)
         # Между fork и exec в /proc/<pid>/cmdline ещё командная строка родителя.
         stop = time.monotonic() + 10
@@ -390,6 +418,17 @@ class RealWorldTest(unittest.TestCase):
         fake.kill()
         fake.wait()
         self.assertFalse(world.supervisor_alive(fake.pid))
+
+    def test_core_processes_name_only_the_core_of_this_checkout(self):
+        """Хозяин git checkout — ядро. Авторы сидят в своих worktree и HEAD не двигают."""
+        world = wd.World()
+        core = self.sleeper("/любой/roo_code/workflows/codex-night.py", str(self.repo))
+        foreign = self.sleeper("/любой/roo_code/workflows/codex-night.py", "/чужой/checkout")
+        author = self.sleeper(str(self.night / "run-1"))
+        found = world.core_processes(self.repo)
+        self.assertIn(core.pid, found)
+        self.assertNotIn(foreign.pid, found)
+        self.assertNotIn(author.pid, found)
 
     def test_ask_claude_runs_a_writing_session_with_the_night_logs(self):
         claude = self.base / "claude"
