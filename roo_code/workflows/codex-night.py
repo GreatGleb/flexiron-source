@@ -835,6 +835,11 @@ def ask_agent_once(root, backends, task, role, run_dir, deadline, attempt=1, env
             "твоих outputs на строки, которые ИЗМЕНИЛИСЬ, контроллер не трогает: их "
             "исправляешь ты, и рядом с номером в том же предложении должен стоять токен в "
             "бэктиках с целевой строки. "
+            "Коды отказа в документах проверяет машина (doc_claims.py): код рядом со ссылкой "
+            "`файл:строка` обязан стоять в целевых строках, в теле функции, на которую она указывает, "
+            "или в теле вызванного там хелпера; «ошибок нет», «ни одного кода», «не бросает», "
+            "«пустой массив» рядом со ссылкой на строки с throw/refuse(/deny( — красное. Красным "
+            "считается только то, что стало ложью в этой задаче. "
             "НЕ запускай refs_shift.py — ни с --fix, ни без: он правит документы, которых "
             "нет в твоих outputs, и задача будет забракована за выход за границы. "
             "Замер 2026-09-26: так погибла ночь на первой же задаче.\n"
@@ -1426,6 +1431,13 @@ def run(root, queue, backends, run_dir, minutes, max_tasks, retry=None, previous
                             raise CommandFailed(f"{doc}: битых ссылок стало больше — было "
                                                 f"{links_before[doc]}, стало {after}; см. "
                                                 f'{task["id"]}{stage}-check-links-{n}')
+                    # Утверждения о кодах отказа в тронутых документах — против кода (doc_claims.py):
+                    # «ошибок нет» при throw в целевых строках и код на чужой строке. Класс,
+                    # который пропустили и проверки, и тень DeepSeek (повтор 2026-12-04, 05bh).
+                    claim_docs = sorted(d for d in changed(root) if d.endswith(".md"))
+                    if claim_docs:
+                        execute([sys.executable, str(HERE / "doc_claims.py"), "--root", str(root), *claim_docs],
+                                root, run_dir / f'{task["id"]}{stage}-check-claims', deadline)
                 except CommandFailed as exc:
                     check_failure = {"summary": str(exc), "evidence": [str(p) for p in
                                      sorted(run_dir.glob(f'{task["id"]}{stage}-check*.log'))]}
