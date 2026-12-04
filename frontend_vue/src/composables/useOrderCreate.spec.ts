@@ -186,6 +186,45 @@ describe('useOrderCreate — what is saved is what is on screen', () => {
  * server while the admin was told nothing had been created — and pressing the
  * button again made a second one.
  */
+describe('useOrderCreate — вес местного заказа (Р10)', () => {
+  /**
+   * Итоги страницы создания считаются тем же, чем считает сервер: деньги —
+   * `rollupOrder`, вес — `weightOfLines`. Раньше на месте веса стояло его же
+   * прежнее значение с подписью «вычислить не из чего», то есть ноль навсегда.
+   *
+   * Снимок меры строке даёт сервер при её создании (задача 5в), а модалка
+   * подбора его пока не передаёт — поэтому до сохранения строки приходят без
+   * меры. Это и проверяется: строка с мерой вес даёт, строка без неё — нет, и
+   * ноль у второй не выдаётся за взвешенный ноль.
+   */
+  it('складывает вес строк с мерой и не выдумывает его у строк без меры', () => {
+    const page = useOrderCreate()
+    page.form.value.clientId = 'cli-1'
+
+    page.addItem(PIPE)
+    page.addItem(COPPER)
+    // Обе строки пришли без меры — взвешивать нечем.
+    expect(page.totalWeight.value).toBe(0)
+
+    // Мера появляется у одной: 0,888 кг на метр, а в строке один метр.
+    page.localOrder.value.items[0]!.measure = {
+      baseUomId: 'uom-m',
+      perBase: { 'uom-m': 1, 'uom-kg': 0.888 },
+      source: 'product',
+    }
+
+    // Добавление строки — обычный путь пересчёта. Новая строка меры не несёт,
+    // поэтому в сумму идёт только первая.
+    page.addItem(PIPE)
+    expect(page.totalWeight.value).toBe(0.888)
+
+    // И пересчёт не «запоминает» вес: строку с мерой убрали — вес ушёл с ней,
+    // а не остался последним показанным числом.
+    page.removeItem(page.localOrder.value.items[0]!.id)
+    expect(page.totalWeight.value).toBe(0)
+  })
+})
+
 describe('useOrderCreate — a save that failed half-way is resumed, not restarted', () => {
   it('creates the order once and re-sends only the lines that did not land', async () => {
     const page = useOrderCreate()

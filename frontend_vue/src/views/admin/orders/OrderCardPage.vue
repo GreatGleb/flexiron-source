@@ -119,6 +119,7 @@ const {
   onFilesUploaded,
   removeFile,
   totals,
+  weight,
   allocationPreview,
   allocating,
   previewTotal,
@@ -1569,15 +1570,22 @@ onMounted(loadShipments)
                 <InputGroup :label="t('orders.field_total_weight')">
                   <div class="input-with-suffix">
                     <input
-                      v-model.number="form.totalWeight"
                       class="glass-input"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      data-test="field-total-weight"
+                      type="text"
+                      :value="weight.kg"
+                      readonly
+                      data-test="order-total-weight"
                     />
                     <span class="input-suffix static-suffix">kg</span>
                   </div>
+                  <span class="field-hint">{{ t('orders.field_total_weight_hint') }}</span>
+                  <span
+                    v-if="weight.withoutWeight > 0"
+                    class="field-hint"
+                    data-test="order-weight-missing"
+                  >
+                    {{ t('orders.weight_missing_lines', { count: weight.withoutWeight }) }}
+                  </span>
                 </InputGroup>
               </template>
             </GlassPanel>

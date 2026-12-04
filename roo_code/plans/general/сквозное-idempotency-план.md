@@ -152,17 +152,17 @@
 
 ### 2.4. Версия записи — один домен из семнадцати
 
-- Тип несёт поле: `frontend_vue/src/types/order.ts:577-589` — `version`, необязательное, и
+- Тип несёт поле: `frontend_vue/src/types/order.ts:579-591` — `version`, необязательное, и
   отсутствие означает «клиент версии не видел», а не «версия ноль».
 - Заголовок ставит `ifMatch` (`frontend_vue/src/services/ordersService.ts:41-43`); шлют его шесть
   удалений заказа — `:116`, `:168`, `:190`, `:198`, `:214`, `:398`.
 - Мок читает заголовок в `ifMatchVersion` (`frontend_vue/src/services/mocks/index.ts:1555-1560`) и
   подставляет его в разбор `DELETE` (`:1548`); **нет заголовка — проверки нет**.
-- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2012`),
+- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2009`),
   переводит `frontend_vue/src/services/orderLineEdits.ts:626`, обрабатывает карточка
-  (`frontend_vue/src/composables/useOrderCard.ts:544`): тост, сброс очереди, перезагрузка.
+  (`frontend_vue/src/composables/useOrderCard.ts:550`): тост, сброс очереди, перезагрузка.
 - **У одного из шести удалений версия не шлётся, и это не дефект.** Удаление записи истории
-  вызывают двое: карточка заказа — с версией (`frontend_vue/src/composables/useOrderCard.ts:344`,
+  вызывают двое: карточка заказа — с версией (`frontend_vue/src/composables/useOrderCard.ts:340`,
   `deleteOrderAuditEntry(id, entryId, atVersion())`), общая лента — без неё
   (`frontend_vue/src/services/auditFeedService.ts:52`, та же функция двумя аргументами против
   трёх у объявления `frontend_vue/src/services/ordersService.ts:210-216`). §11 соглашений называет
@@ -176,7 +176,7 @@
 
 | домен | Save сегодня | где |
 |---|---|---|
-| orders | `1 + N + M + K + L` последовательных запросов, начиная с `saveFormFields` | `frontend_vue/src/composables/useOrderCard.ts:421-534` |
+| orders | `1 + N + M + K + L` последовательных запросов, начиная с `saveFormFields` | `frontend_vue/src/composables/useOrderCard.ts:427-540` |
 | warehouse | два запроса без общей границы: `patchBatch` (`frontend_vue/src/composables/useWarehouseBatch.ts:262`), следом `createMovement` (`:269`) | там же |
 | clients | `1 + N + M`, начиная с `clientDelta` | `frontend_vue/src/composables/useClientCard.ts:273-304` |
 | settings | до десятка параллельных — `Promise.all` | `frontend_vue/src/composables/useSettings.ts:525` |
@@ -634,7 +634,7 @@ cd frontend_vue && npm run test:unit
 П43 требует, чтобы Save у `orders` и `warehouse` приходил **одним запросом**. Что в этом запросе
 лежит — какие поля, позиции, услуги, файлы, движения и в каком виде — описывается в контракте этих
 двух доменов, а не здесь: сегодня Save размазан на `1 + N + M + K + L` вызовов
-(`frontend_vue/src/composables/useOrderCard.ts:421-534`) и на два вызова склада
+(`frontend_vue/src/composables/useOrderCard.ts:427-540`) и на два вызова склада
 (`frontend_vue/src/composables/useWarehouseBatch.ts:262`, `:269`), и свести их в одно тело —
 работа доменного плана.
 

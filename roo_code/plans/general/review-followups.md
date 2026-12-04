@@ -173,25 +173,25 @@
 ## 10. В модалке возврата непонятно, чего не хватает — ✅ СДЕЛАНО (вердикт 2026-09-23)
 
 > **Вердикт по коду (2026-09-23): сделано, ровно как предписано.** Звёздочка у метки —
-> [`OrderCardPage.vue:2589-2591`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2589-L2591).
+> [`OrderCardPage.vue:2597-2599`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2589-L2591).
 > Строка серым под формой, над кнопками, считает `returnBlockReason` —
-> [`OrderCardPage.vue:698-702`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L698-L702) —
+> [`OrderCardPage.vue:699-703`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L698-L702) —
 > и рендерится по `v-if` в
-> [`OrderCardPage.vue:2605-2607`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2605-L2607):
+> [`OrderCardPage.vue:2613-2615`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2605-L2607):
 > ничего не заполнено → `orders.return_need_qty`, количество есть, причины нет →
 > `orders.return_need_reason`, всё готово → пустая строка, `v-if` её убирает. Условие кнопки
-> — [`OrderCardPage.vue:2620`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2620) —
+> — [`OrderCardPage.vue:2628`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2620) —
 > читает те же два условия в том же порядке, разойтись с подсказкой им негде. Ключи есть во
 > всех трёх языках:
-> [`i18n/admin/orders.ts:488-489`](../../../frontend_vue/src/i18n/admin/orders.ts#L489-L490) (ru),
-> [`i18n/admin/orders.ts:1014-1015`](../../../frontend_vue/src/i18n/admin/orders.ts#L1003-L1004) (en),
-> [`i18n/admin/orders.ts:1542-1543`](../../../frontend_vue/src/i18n/admin/orders.ts#L1518-L1519) (lt).
+> [`i18n/admin/orders.ts:490-491`](../../../frontend_vue/src/i18n/admin/orders.ts#L489-L490) (ru),
+> [`i18n/admin/orders.ts:1018-1019`](../../../frontend_vue/src/i18n/admin/orders.ts#L1003-L1004) (en),
+> [`i18n/admin/orders.ts:1548-1549`](../../../frontend_vue/src/i18n/admin/orders.ts#L1518-L1519) (lt).
 
 **Где видно:** `/admin/orders/ORD-099`, кнопка подтверждения возврата серая даже после
 отгрузки, и на экране ничто не объясняет причину.
 
 **Причина.** Условие блокировки —
-[`OrderCardPage.vue:2559`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2559):
+[`OrderCardPage.vue:2567`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2559):
 `returnsLoading || returnSelection.length === 0 || !returnReason.trim()`. То есть нужны и
 количество хотя бы по одной позиции, и причина. Это верно по сути — не говорит об этом
 только интерфейс.
@@ -199,7 +199,7 @@
 **Как чинить — решение владельца, менять не нужно:**
 
 1. Звёздочка у метки поля «Причина возврата» —
-   [`OrderCardPage.vue:2540`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2540).
+   [`OrderCardPage.vue:2548`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2540).
 2. Строка серым мелким под формой, над кнопками, называющая недостающее:
    - ничего не заполнено → «Укажите количество хотя бы по одной позиции»
    - количество есть, причины нет → «Заполните причину возврата»
@@ -319,7 +319,7 @@
 **Где видно:** `/admin/orders/ORD-101` → «Возврат товара».
 
 **Причина.**
-[`OrderCardPage.vue:2541`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2541)
+[`OrderCardPage.vue:2549`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2541)
 — `AutoResizeTextarea` без `class="glass-input"`. Сам компонент базового класса не несёт:
 его корень — голая `<textarea>`, оформление обязан дописать каждый вызывающий.
 
@@ -500,7 +500,7 @@
 [`achievableGross`](../../../frontend_vue/src/domain/orderPricing.ts#L584) в домене
 разбирает ровно этот случай, и в комментарии к ней сказано: «администратор должен быть
 предупреждён, а не получить сумму на копейку мимо набранной». Применена она только к итогу
-заказа ([`useOrderCard.ts:1693`](../../../frontend_vue/src/composables/useOrderCard.ts#L1682))
+заказа ([`useOrderCard.ts:1699`](../../../frontend_vue/src/composables/useOrderCard.ts#L1682))
 и не применена к счёту.
 
 **Развилка, которую решает исполнитель по коду, а не гаданием.** Для авансового счёта

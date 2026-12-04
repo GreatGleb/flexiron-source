@@ -183,7 +183,7 @@ $ npx vite build    → ✓ built in 8.14s, exit 0   (питфолл #67: шаб
 | **Л2** i18n | скрипт-счётчик по `src/i18n/admin/orders.ts` | все 15 ключей ровно по 3 вхождения (ru/en/lt), `@` в новых значениях нет | чисто |
 | **Л3** контракт и HTTP | новая спека `offcut-offers-route.spec.ts` через сервисный слой + `test:audit` | 2 passed; conformance-спека сверяет §6 с тем, что бросает мок | чисто после правки контракта |
 | **Л4** мок = правда | чтение `mockGetOffcutOffers` / `mockOffcutAllocations` | возвращают новые объекты, а не ссылку на `offcutStore`; русских строк в данные не добавлено | чисто |
-| **Л5** один источник | `grep -rn "offcutId:" src/ \| grep -v null` и `grep -rn resolveOffcutMaterial src/` | аллокацию из обрезка строит ровно одно место — `orderLines.ts:422`; обе функции мока зовут его | чисто |
+| **Л5** один источник | `grep -rn "offcutId:" src/ \| grep -v null` и `grep -rn resolveOffcutMaterial src/` | аллокацию из обрезка строит ровно одно место — `orderLines.ts:484`; обе функции мока зовут его | чисто |
 | **Л6** UI и CSS | чтение шаблона + `npx vite build` | `name-link` определён локально (#63), пустое состояние внутри карточки и не мигает при загрузке (#30, #52), брейкпоинт 600px (#29), `@click` однооператорный (#67), HTML-комментариев в шаблоне нет (#9) | чисто |
 | **Л7** права, флаги, роутинг | `grep -n "admin-warehouse-cutting\|admin-warehouse-batch" src/router/index.ts` | обе строки есть; ссылка на резку под флагом `warehouseCutting`; новых флагов не заведено | чисто |
 | **Л8** сохранение | чтение `save()` в `useOrderCard` | ошибка добавления строки идёт через `lineEditErrorKey`, невыведенная строка остаётся в `pendingItems`; clean-slate не нарушен — выбор кусков живёт локально до Save | чисто |
@@ -307,11 +307,11 @@ cannot leave one» — и записывает её в `shortage`. Ни одно
 **2. Хуже: СМЕШАННАЯ строка (кусок 2 + партия 5 из FIFO, `quantity` 7) не отгружает
 ВООБЩЕ НИЧЕГО**, хотя партийная половина на полке лежит. `mockPlanOrderShipment` обещает
 `shippable = 5`, а `mockCreateShipment` на этих же 5 бросает `SHIPMENT_EXCEEDS_STOCK`
-(`orders.ts:3114`): `splitAllocations` (`orderLines.ts:362`) отдаёт первыми 2 куска — их
+(`orders.ts:3114`): `splitAllocations` (`orderLines.ts:424`) отдаёт первыми 2 куска — их
 пропускают — плюс 3 партии, `missing = 2`. Сломан заявленный в докблоке `planShipment`
 (`orders.ts:3073-3074`) инвариант «Same planner as the shipment itself, so the dialog cannot
 offer a quantity the write-off would then refuse». Путь пользовательский:
-`OrderCardPage.vue:557` подставляет в поле именно `line.shippable` и ограничивает
+`OrderCardPage.vue:558` подставляет в поле именно `line.shippable` и ограничивает
 `:max` им же (`:2344`) — менеджеру предлагают то количество, которое запись гарантированно
 отклонит. Контроль: та же строка без куска (`quantity` 7) — план 7, отгрузка 7 проходит.
 
@@ -345,7 +345,7 @@ offer a quantity the write-off would then refuse». Путь пользоват�
 
 ### Причина отклонения: регрессия в ОБЫЧНОЙ отгрузке
 
-Новая `offerableQuantity` (`src/services/mocks/orders.ts:3543-3558`) перестала считать
+Новая `offerableQuantity` (`src/services/mocks/orders.ts:3540-3555`) перестала считать
 `остаток − недостача` и вместо этого перебирает только ГРАНИЦЫ АЛЛОКАЦИЙ — накопительные
 суммы `quantity` по разбивке. Если ни одна граница не принята планировщиком, функция отдаёт 0.
 Но настоящий максимум почти никогда не лежит на границе: частично занятая партия обрезает его
@@ -359,7 +359,7 @@ offer a quantity the write-off would then refuse». Путь пользоват�
 - при этом `mockCreateShipment(orderB, [{ quantity: 793 }])` тем же планировщиком проходит
   (ORD-101-SHP-1).
 
-Последствие в UI прямое: `OrderCardPage.vue:557` `shipQty()` берёт `line.shippable` (0),
+Последствие в UI прямое: `OrderCardPage.vue:558` `shipQty()` берёт `line.shippable` (0),
 `:max="line.shippable"` = 0, `shipSelection` отфильтровывает нули, кнопка отгрузки погашена
 через `:disabled="… || shipSelection.length === 0"`. Строку нельзя отгрузить ВООБЩЕ, хотя
 793 из 801 свободны. До коммита та же проба даёт 798 — число тоже неверное, но менеджер мог
@@ -510,7 +510,7 @@ $ npm run deadcode   → Unused exports (56), Unused exported types (24)
 Последняя строка записана как есть, а не спрятана. Ветка защитная и в живом приложении
 недостижима: `takenOffcuts` не даёт второй строке назвать занятый кусок, а резерв на кусок
 возникает только из разбивки, которая его назвала. Единственный путь развести две строки на
-один кусок — `mockSplitOrderItem`, а его единственный вызов (`useOrderCard.ts:1570`) передаёт
+один кусок — `mockSplitOrderItem`, а его единственный вызов (`useOrderCard.ts:1576`) передаёт
 `line.shippedQuantity`, то есть количество, которое отгрузка уже приняла, — а она куска не
 режет. Ветка оставлена симметрии ради (у партии проверка чужого хвата есть) и помечена здесь
 как непокрытая, а не объявлена проверенной.

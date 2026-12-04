@@ -134,8 +134,8 @@
   **Привязка к сущности — отдельная фаза и она уже clean-slate:** страница держит `fileId` в
   локальном состоянии и отправляет массив по Save. Два накопителя названы прямо:
   `fileIdsToAttach` (`useWarehouseBatch.ts:174`, наполняется `:186`) и
-  `useWarehouseOffcutCard.ts:149`; у заказа — `pendingFileAdds` (`useOrderCard.ts:186`, наполняется `:1617`).
-  Страница создания копит и того меньше: `useOrderCreate.ts:323-341` кладёт файл прямо в
+  `useWarehouseOffcutCard.ts:149`; у заказа — `pendingFileAdds` (`useOrderCard.ts:183`, наполняется `:1617`).
+  Страница создания копит и того меньше: `useOrderCreate.ts:324-342` кладёт файл прямо в
   `localOrder.files`, ничего не отправляя. Исключения из clean-slate два, оба quick-action:
   карта склада — `PUT /api/settings/warehouse-map` сразу после подтверждения замены
   (`useWarehouseMap.ts:51-58`, подтверждение — `WarehouseMapPage.vue:34-43`), и логотип компании,
@@ -189,7 +189,7 @@
   10. «Endpoints, принимающие `fileIds`: `PATCH /api/suppliers/:id`, `POST /api/bcc/send`,
       `POST /api/bcc/log`» (`:189-191`) — список **устарел по составу**: `fileIds` копят ещё
       склад (`useWarehouseBatch.ts:174`, `useWarehouseOffcutCard.ts:149`), заказы
-      (`useOrderCard.ts:186`, наполняется `:1617`), финансы (`OutgoingPaymentCardPage.vue:104-115`) и товары
+      (`useOrderCard.ts:183`, наполняется `:1617`), финансы (`OutgoingPaymentCardPage.vue:104-115`) и товары
       (`ProductCardPage.vue:333-336`). Это чужие домены — здесь только фиксируем, что перечень
       неполон.
   **Чего нет ни в контракте, ни в коде** (и потому уходит владельцу, а не в контракт):
@@ -291,7 +291,7 @@
   Во фронте прав на загрузку тоже нет: матрица `PermissionMatrix` (`src/types/config.ts:37-57`)
   файлов не упоминает, `grep -rin "upload" src/types/config.ts` → пусто, и ни одна из двенадцати
   дропзон не спрятана за правом — `DropZone` во всех двенадцати шаблонах стоит без `v-if` по
-  праву (например `OrderCardPage.vue:2176-2181`, `SupplierCardPage.vue:265-270`).
+  праву (например `OrderCardPage.vue:2184-2189`, `SupplierCardPage.vue:265-270`).
   Кто имеет право загружать файл и должен ли это быть отдельное право → владельцу.
 - Транзакционность и идемпотентность: **обе не обеспечены, и обе видны в одном месте.**
   Порядок операций: файл пишется на диск (`core/uploads/action.py:123`, `file_path.write_bytes(contents)`),
@@ -327,16 +327,16 @@
 1. **Загрузка и привязка — две независимые фазы, и вторая может не наступить никогда.** Файл
    уходит на сервер по drop (`DropZone.vue:33-38`), а `fileId` копится в локальном массиве и
    уходит только по Save (`useWarehouseBatch.ts:170,182`, `useWarehouseOffcutCard.ts:149`,
-   `useOrderCard.ts:186`, наполняется `:1628`). Пользователь, закрывший вкладку до Save, оставляет на сервере файл,
+   `useOrderCard.ts:183`, наполняется `:1634`). Пользователь, закрывший вкладку до Save, оставляет на сервере файл,
    на который никто не сошлётся: `is_draft=False` (`core/uploads/action.py:136`) и `expires_at` пуст, значит
    для системы он неотличим от привязанного.
-2. **Отмена страницы не отменяет загрузку.** `useOrderCreate.ts:323-341` кладёт файл в
+2. **Отмена страницы не отменяет загрузку.** `useOrderCreate.ts:324-342` кладёт файл в
    `localOrder.files`, ничего не отправляя; сам файл при этом уже на сервере. Cancel формы
    откатывает только состояние (общее правило clean-slate, `03-api-contract.md:274-281`) —
    серверный файл остаётся.
 3. **Удаление файла из карточки — это удаление ссылки, а не файла.** Все `removeFile` работают с
    массивом в памяти: `SupplierCardPage.vue:54-57`, `useWarehouseBatch.ts:191`, `useWarehouseOffcutCard.ts:154`,
-   `OrderCardPage.vue:2173` (`@delete="removeFile(f.fileId)"`). Ни один не зовёт сервер.
+   `OrderCardPage.vue:2181` (`@delete="removeFile(f.fileId)"`). Ни один не зовёт сервер.
    На стороне БД удаление файла вообще запрещено, пока на него ссылается документ:
    `ondelete="RESTRICT"` в трёх местах (`a8dd7d7ba74b:88`, `b2619dfeb90f:53`, `:67`).
 4. **Карта склада — единственное место, где загрузка требует подтверждения, и подтверждение

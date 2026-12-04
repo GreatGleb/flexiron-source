@@ -16,8 +16,8 @@
 
 В коде связь оплаты со счётом необязательна и по умолчанию НЕ ставится:
 
-- `OrderCardPage.vue:734` — `paymentInvoiceId.value = ''` при открытии модалки регистрации оплаты
-- `OrderCardPage.vue:755` — `invoiceId: paymentInvoiceId.value || null`
+- `OrderCardPage.vue:735` — `paymentInvoiceId.value = ''` при открытии модалки регистрации оплаты
+- `OrderCardPage.vue:756` — `invoiceId: paymentInvoiceId.value || null`
 - `orders.ts:3778` — `invoiceId: data.invoiceId ?? null`, никакой подстановки открытого счёта
 - реестр (`orders.ts:4302`) считает оплаченным только `p.invoiceId === invoice.id`
 

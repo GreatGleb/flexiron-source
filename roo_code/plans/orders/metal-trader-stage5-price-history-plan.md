@@ -44,7 +44,7 @@
 |---|---|---|
 | З1 | Средняя цена продажи считается при чтении, а не хранится: `avgSalePriceFor` = `net ÷ quantity` из ответа реестра продаж; до регистрации — `null` | `frontend_vue/src/services/mocks/products.ts:13928-13932`; реестр `salesLookup` `:13877`, регистратор `registerProductSalesLookup` `:13897-13901`, форма ответа `ShippedSalesView` `:13869-13874` |
 | З2 | Обе средние висят на товаре геттерами (`defineDerivedAverages`), запись в них — no-op; применяются ко всему хранилищу | `products.ts:13906-13919`, цикл `:13921` |
-| З3 | Ответ на «что продано» даёт модуль заказов регистрацией: по заказам `countsAsSale(order.status)`, слагаемое `shippedQuantity − returnedQuantity` строки, нетто — `calcLine({...toPricingLine(item), quantity: sold}).lineNet`. **Валюта заказа в цикле не упоминается ни разу** — заказы в разных валютах складываются в одно число (против П94) | `frontend_vue/src/services/mocks/orders.ts:1364-1378`; `countsAsSale` — `src/domain/orderStatus.ts:121-123` |
+| З3 | Ответ на «что продано» даёт модуль заказов регистрацией: по заказам `countsAsSale(order.status)`, слагаемое `shippedQuantity − returnedQuantity` строки, нетто — `calcLine({...toPricingLine(item), quantity: sold}).lineNet`. **Валюта заказа в цикле не упоминается ни разу** — заказы в разных валютах складываются в одно число (против П94) | `frontend_vue/src/services/mocks/orders.ts:1365-1379`; `countsAsSale` — `src/domain/orderStatus.ts:121-123` |
 | З4 | Заказ может быть не в евро: `mockCreateOrder` принимает `currency`, умолчание `'EUR'`; сид ставит `'EUR'` всем — поэтому З3 на демо-данных не виден, а на созданном в USD заказе воспроизводится | `orders.ts:1616-1620`, `:1648`; сид `:595` |
 | З5 | Агрегирование идёт по **строке**, а не по отгрузке: даты продажи у слагаемого нет. Дата есть у отгрузки (`Shipment.shippedAt`), отменённая отгрузка помечается `cancelled: true` и уменьшает `shippedQuantity` строки | `src/types/order.ts:323-334`; отмена — `orders.ts:3435`, `:3439`; создание — `orders.ts:3272`, `:3317`, `:3333` |
 | З6 | Возврат ссылается на **строку**, а не на отгрузку: `OrderReturnLine` = `lineId`, `quantity`, `condition`, `compensated`, `restored`. П130 («обеспечить связь возврата с исходной отгрузкой») в коде не исполнено | `types/order.ts:347-363`; `returnedAt` — `orders.ts:3757`; `returnedQuantity` растёт — `orders.ts:3817` |
@@ -60,15 +60,15 @@
 | З15а | Этап 2 **уже назначил** оба чтения, которые нужны задаче 8: `list_sales_lines(db, *, tenant_id, product_id, client_id \| None, since)` — «отгруженное минус возвращённое, с валютой строки, мерой и ценой в единице цены», задача 22, и `get_client_snapshot(db, *, tenant_id, client_id) -> ClientSnapshot \| None`, задача 6. Второй функции «что продано» этап 5 не заводит | `orders-backend-plan.md`, «Задача 22 — чтение для этапов 3 и 5» и «Задача 6 — снимок клиента через интерфейс»; строка зависимостей «5 (К3, история цен) … \| 22» (греп — в шапке) |
 | З15б | `products/internal_api.get_product_by_id(db, product_id)` — без `tenant_id` (несужённый ре-экспорт); сужение назначено планом бэкенда товаров. Колонок средних на `Product` сервера нет; их заводит С11 того же плана (П72) | `backend/app/modules/products/internal_api/interface.py:21-30`; `products-backend-plan.md`, строки таблиц «`internal_api.get_product_by_id` … ре-экспорт несужённой» и «**С11** \| копии производных»; `grep -n "avg" backend/app/modules/products/shared/models.py` → пусто |
 | З16 | Роутеры бэкенда регистрируются обходом `app/**/action.py`; роутер без `{param}` в путях идёт раньше роутера с `{param}` (`has_param_path`, сортировка). Значит литеральный `/api/orders/sales-history` из отдельного слайса не перехватится будущим `/api/orders/{order_id}` | `backend/app/main.py:20-48` (сортировка `:47`), подключение `:107-108`; `backend/tests/test_router_registry.py` |
-| З16а | Каталог кодов заказов (§6) сверяется спекой: каждый код, брошенный `throw new Error(…)` в `mocks/orders.ts` (и ещё четырёх файлах), обязан быть в §6, каждый код §6 — в `ERROR_KEYS` (`orderLineEdits.ts`), ни один не подстрока другого. Коды параметров списка у заказов свои: `INVALID_PAGE`, `INVALID_DATE_FILTER` (422), а не общий `VALIDATION_ERROR`; `CLIENT_NOT_FOUND` и `CATALOG_PRODUCT_NOT_FOUND` (404) в §6 и `ERROR_KEYS` уже есть | `src/services/mocks/order-audit-contract-conformance.spec.ts:14-20`, `:57-80`; `orders-backend-contract.md:429`, `:422`, `:428`; `orderLineEdits.ts:617-618`, `:379-380`; статусы — `mocks/orders.ts:5269-5274`, `:4811-4812`; бросок `INVALID_PAGE` — `orders.ts:1468` |
+| З16а | Каталог кодов заказов (§6) сверяется спекой: каждый код, брошенный `throw new Error(…)` в `mocks/orders.ts` (и ещё четырёх файлах), обязан быть в §6, каждый код §6 — в `ERROR_KEYS` (`orderLineEdits.ts`), ни один не подстрока другого. Коды параметров списка у заказов свои: `INVALID_PAGE`, `INVALID_DATE_FILTER` (422), а не общий `VALIDATION_ERROR`; `CLIENT_NOT_FOUND` и `CATALOG_PRODUCT_NOT_FOUND` (404) в §6 и `ERROR_KEYS` уже есть | `src/services/mocks/order-audit-contract-conformance.spec.ts:14-20`, `:57-80`; `orders-backend-contract.md:429`, `:422`, `:428`; `orderLineEdits.ts:617-618`, `:379-380`; статусы — `mocks/orders.ts:5266-5271`, `:4811-4812`; бросок `INVALID_PAGE` — `orders.ts:1468` |
 | З17 | Этап 1 не сделан: `src/domain/measure.ts` нет, у товара нет `priceUomId`, у строки нет `measure` | `ls frontend_vue/src/domain` (нет `measure.ts`); `grep -n priceUomId src/types/product.ts` → только `LinkedSupplier` (`:32`) |
 | З18 | Похожего готового «поповера» нет. Закрытие кликом снаружи (`function onClickOutside` + `document.addEventListener('click', …)` на монтировании и снятие на размонтировании) написано **в пяти** компонентах `src/components/admin/ui/` одинаково по правилу; общего композабла нет (`grep -rn "useDismiss\|useClickOutside" src` → пусто, `@vueuse` в `package.json` нет). Закрытия по `Escape` нет ни в одном из пяти; `Escape` слушает только `AppModal.vue:29` | `CustomSelect.vue:43-50`, `RatingSelect.vue:34-41`, `TagInput.vue:62-69`, `DatePicker.vue:121-134`, `MultiSelect.vue:178-183`, `:220`, `:238`; `grep -n Escape` по пяти файлам → пусто |
-| З19 | Модалка добавления не знает ни клиента, ни валюты заказа; цена выбранной позиции — текст, не поле | `src/views/admin/orders/AddOrderItemsModal.vue:41-51` (пропсы), `:755` (`price-display`); зовут её `OrderCreatePage.vue:570` и `OrderCardPage.vue:3164` |
+| З19 | Модалка добавления не знает ни клиента, ни валюты заказа; цена выбранной позиции — текст, не поле | `src/views/admin/orders/AddOrderItemsModal.vue:41-51` (пропсы), `:755` (`price-display`); зовут её `OrderCreatePage.vue:570` и `OrderCardPage.vue:3172` |
 | З20 | Правка цены строки — операция `{ field: 'unitPrice'; value }` (вниз — скидка, вверх — наценка, `applyPriceEdit`) | `src/services/orderLineEdits.ts:57-89`; `src/domain/orderPricing.ts:275` |
 | З21 | Полная точность цены за единицу — приватная `rawUnitPrice`; наружу `calcLine` отдаёт `unitPrice` через `round4` | `orderPricing.ts:162`, `:247-264` |
 | З22 | Код единицы строки ↔ id справочника — пара `orderLineUnit` / `uomIdFromOrderLineUnit` | `src/domain/uom.ts:69`, `:82` |
 | З23 | Демо-даты заказов — полгода, кончаются днём открытия демо (`shiftDemoDate`), отгрузка сида датируется `updatedAt` | `orders.ts:507-531`, `:680-694`; `src/services/mocks/demoClock.ts:48` |
-| З24 | В e2e нет способа сменить роль: ни помощника, ни экрана прав (`grep -rn "seeCost\|orderPermissions" tests/e2e` → пусто; `orderPermissions` читают только `useSettings.ts` и `useOrderPermissions.ts`). В юнит-спеке роль меняют через `mockSaveSettings` | `src/services/mocks/orders.spec.ts:2613-2618` |
+| З24 | В e2e нет способа сменить роль: ни помощника, ни экрана прав (`grep -rn "seeCost\|orderPermissions" tests/e2e` → пусто; `orderPermissions` читают только `useSettings.ts` и `useOrderPermissions.ts`). В юнит-спеке роль меняют через `mockSaveSettings` | `src/services/mocks/orders.spec.ts:2637-2642` |
 | З25 | Флаг раздела регистрируется в трёх файлах | `src/config/featureFlags.ts:70` (пример `orderReturns`), `src/types/features.ts:61`, `tests/e2e/helpers/flags.ts:51` |
 | З26 | `priceHistory` уже занято: история цен **поставщика** | `src/types/supplier.ts:52`, `SupplierCardPage.vue:208` |
 
@@ -78,7 +78,7 @@
 |---|---|
 | «Возврат вычитает количество из своей отгрузки (П130)» — как готовое правило | у строки возврата нет ссылки на отгрузку (З6); нужно правило приписки — Р5-2 |
 | «Маржа — по праву, как себестоимость в заказе — `api/orders.md` §5» | права описаны в `orders-backend-contract.md` §5; себестоимость в заказе сегодня занавеска (З10) — повторять занавеску в новом эндпоинте нельзя, Р5-9 |
-| «`CLIENT_NOT_FOUND` (есть)» | есть в каталоге заказов (`orders-backend-contract.md:451`) и бросается моком заказов (`mocks/orders.ts:1673`); раз эндпоинт принадлежит заказам (Р5-17), код берётся оттуда, нового не заводится |
+| «`CLIENT_NOT_FOUND` (есть)» | есть в каталоге заказов (`orders-backend-contract.md:451`) и бросается моком заказов (`mocks/orders.ts:1674`); раз эндпоинт принадлежит заказам (Р5-17), код берётся оттуда, нового не заводится |
 | Эндпоинт `/api/products/:id/sales-history`, слайс в `products`, читает заказы и склад при чтении (первая редакция этого плана) | противоречит П72: производное из **чужого** модуля считается при чтении только для своих данных (П68), иначе — колонка-копия по событию; П137 закрывает открытые вопросы, а не вырезает исключения из решённых. Факты продажи — данные **заказов**, поэтому эндпоинт и слайс переезжают в `orders` (Р5-17) |
 | Задача 8 заводила `orders/internal_api.list_product_sale_facts` и пересчёт единиц в `products` | этап 2 уже назначил то же чтение под именем `list_sales_lines` с ценой в единице цены (З15а) — вторая функция дала бы два правила «что продано» (Л5, против Р5-1). Задача 8 берёт функцию этапа 2 и при нехватке полей **дополняет её**, а не пишет вторую |
 | Задача 8 обещала `CLIENT_NOT_FOUND`, но шага проверки клиента и теста на него не было | клиента проверяет `get_client_snapshot` этапа 2 (З15а): `None` → `CLIENT_NOT_FOUND`; тест на это — в задаче 8 |
@@ -450,7 +450,7 @@ npm run verify`; трогавшие моки заказов или товаро�
 - `mockPatchConstants` (`mocks/settings.ts:515-517`): `salesHistoryDays` не целое или вне 1–3650 —
   отказ `CONSTANT_OUT_OF_RANGE` 422 (тот же код, что у сервера; границы остальных констант мок не
   проверял и до этого — не расширять, записать в журнал как наблюдение).
-- `maySeeCost` (`mocks/orders.ts:1444-1447`) не трогается — Р5-18.
+- `maySeeCost` (`mocks/orders.ts:1445-1448`) не трогается — Р5-18.
 
 Правила типов: без `any`, `T | null` вместо `undefined`, строковые объединения вместо `enum`.
 Спеки у `mockPatchConstants` сегодня нет (`grep -rln mockPatchConstants src` → только
@@ -465,7 +465,7 @@ npm run verify`; трогавшие моки заказов или товаро�
 Зависит от: 2. Файлы: `src/domain/salesHistory.ts` (новый), `src/domain/salesHistory.spec.ts`
 (новый), `src/domain/salesHistory.cases.json` (новый — общие случаи для фронта и бэкенда),
 `src/domain/orderPricing.ts` (только `export` у `rawUnitPrice`, если этап 1 не вынес полную цену
-своей функцией — сначала греп), `src/services/mocks/orders.ts` (регистрация, `:1364-1378`),
+своей функцией — сначала греп), `src/services/mocks/orders.ts` (регистрация, `:1365-1379`),
 `src/services/mocks/products.ts` (реестр `:13869-13932`, геттеры `:13942-13955`, `toListItem`
 `:13923-13941`), `src/types/product.ts` (`avgSalePrice` → `avgSalePrices`),
 `src/views/admin/products/ProductCardPage.vue` (`:288-294`, `:502-528`),
@@ -476,10 +476,10 @@ npm run verify`; трогавшие моки заказов или товаро�
    этапа 1 и `uomIdFromOrderLineUnit` (`domain/uom.ts:82`), ни одного своего коэффициента
    (`grep -n "1000" src/domain/salesHistory.ts` → пусто); `summarizeSales`/`averageSalePrices` —
    Р5-5, Р5-6.
-2. **Регистрация заказов** (`registerProductSalesLookup`, `mocks/orders.ts:1364`): реестр отвечает `SaleFact[]` вместо
+2. **Регистрация заказов** (`registerProductSalesLookup`, `mocks/orders.ts:1365`): реестр отвечает `SaleFact[]` вместо
    `ShippedSalesView` — по неотменённым отгрузкам, нетто после `attributeReturns`, `lineNet` —
    `calcLine({...toPricingLine(item), quantity}).lineNet`, `unitPrice` — полная точность,
-   `lineCost` — `null`, если `order.currency !== baseCurrencyOf(settings)` (`baseCurrencyOf` — `services/orderLines.ts:165`).
+   `lineCost` — `null`, если `order.currency !== baseCurrencyOf(settings)` (`baseCurrencyOf` — `services/orderLines.ts:167`).
 3. **Товары**: `ShippedSalesView` и `avgSalePriceFor` заменяются на `saleFactsFor(productId)` и
    `avgSalePricesFor(productId)` = `averageSalePrices(facts, priceUomOf(product))` (`priceUomOf` —
    п. 1, Р5-4); геттер и
@@ -633,14 +633,14 @@ npm run verify`; трогавшие моки заказов или товаро�
   отдаёт ручной ввод цены** (Р5-13): этап 1 выносит таблицу в `OrderItemsTable.vue` с событием
   `edit(lineId, op)` и переносит туда `opFor`/`onCellCommit` (`metal-trader-stage1-plan.md`, задача
   выноса таблицы товаров: «События: `edit(lineId, op)`»); сегодня ручной ввод — `onCellCommit` →
-  `opFor('unitPrice', value)` = `{ field: 'unitPrice', value }` (`OrderCardPage.vue:358`, `:336-347`).
+  `opFor('unitPrice', value)` = `{ field: 'unitPrice', value }` (`OrderCardPage.vue:359`, `:337-348`).
   Значит, `take` эмитит `edit(lineId, { field: 'unitPrice', value })`, а страницы обрабатывают его
   так же, как ручной ввод, — обе сразу, потому что таблица общая. В начале задачи — греп
   `grep -n "edit" frontend_vue/src/views/admin/orders/OrderItemsTable.vue | grep -i "emit"`; пусто или
   файла нет — задача **падает** с текстом «этап 1 не вынес таблицу строк». `canTakePrice` — строка правится (`canEdit` этапа 1), иначе кнопки нет.
 - **Модалка добавления:** новые пропсы `clientId: string | null`, `orderCurrency: string`; значок у
   выбранной позиции, поповер с `canTakePrice = false`. Оба вызова модалки (`OrderCreatePage.vue:570`,
-  `OrderCardPage.vue:3164`) передают клиента и валюту.
+  `OrderCardPage.vue:3172`) передают клиента и валюту.
 - После успешного сохранения заказа — `invalidate()` кэша (Р5-14).
 
 Приёмка: `npm run verify`; `npx vitest run src/composables/useOrderCard.spec.ts
@@ -728,7 +728,7 @@ src/composables/useOrderCreate.spec.ts` — дополнить: «взять ц�
 ### Задача 9 — e2e и финальный свип
 Зависит от: 7 (и 8, если она сделана в этом прогоне).
 
-Сначала прочитать `tests/e2e/admin/orders/orders.spec.ts` (отгрузка — тест `:1468`) и
+Сначала прочитать `tests/e2e/admin/orders/orders.spec.ts` (отгрузка — тест `:1493`) и
 `tests/e2e/helpers/` (`openAdminCard`, `SNAPSHOT_OPTIONS` — `visual.ts:47`). Новый файл
 `tests/e2e/admin/orders/order-sales-history.spec.ts`:
 - данные создаются тестом, а не берутся из сида (#15): заказ клиенту на товар, отгрузка; затем

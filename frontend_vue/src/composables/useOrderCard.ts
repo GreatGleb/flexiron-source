@@ -30,6 +30,7 @@ import {
   stockCostFor,
   takeFromLadder,
   toPricingLine,
+  weightOfLines,
 } from '@/services/orderLines'
 import {
   applyLineEdit,
@@ -107,7 +108,6 @@ import type { UploadedFile } from '@/services/uploadsService'
  * existing lines keep what was agreed on them.
  */
 interface OrderFormFields {
-  totalWeight: number
   notes: Order['notes']
   documentType: Order['documentType']
   currency: string
@@ -126,8 +126,6 @@ const SAVABLE_FIELDS = [
   'vatPercent',
   'defaultMarginPercent',
   'defaultDiscountPercent',
-  // Hand-entered until products carry a weight of their own.
-  'totalWeight',
 ] as const satisfies ReadonlyArray<keyof OrderFormFields>
 
 export function useOrderCard(id: string) {
@@ -142,7 +140,6 @@ export function useOrderCard(id: string) {
 
   // ─── Form state (editable fields, source for dirty check) ──────────────
   const form = ref<OrderFormFields>({
-    totalWeight: 0,
     notes: null,
     documentType: 'local',
     currency: settings.constants.defaultCurrency,
@@ -288,7 +285,6 @@ export function useOrderCard(id: string) {
       if (Number.isNaN(val.vatPercent)) val.vatPercent = 0
       if (Number.isNaN(val.defaultMarginPercent)) val.defaultMarginPercent = 0
       if (Number.isNaN(val.defaultDiscountPercent)) val.defaultDiscountPercent = 0
-      if (Number.isNaN(val.totalWeight)) val.totalWeight = 0
     },
     { deep: true },
   )
@@ -361,6 +357,17 @@ export function useOrderCard(id: string) {
 
   const totals = computed(() => rollupOrder(lines.value, form.value.vatMode, form.value.vatPercent))
 
+  /**
+   * Вес заказа и счёт строк без веса (Р10) — производные, как и деньги выше, и
+   * считает их та же `weightOfLines`, что зовёт мок-сервер. Берутся они из
+   * `order.value.items` — ровно из того, что показывает таблица, — поэтому
+   * строка, добавленная до сохранения, меняет вес сразу, а не после ответа
+   * сервера. Руками это поле больше не вводится: число, введённое руками,
+   * расходилось со строками после первой же их правки и никому об этом не
+   * сообщало.
+   */
+  const weight = computed(() => weightOfLines(order.value?.items ?? []))
+
   /** Refreshes the locally held order so the table and the summary agree. */
   function recalcLocalTotals() {
     if (!order.value) return
@@ -389,7 +396,6 @@ export function useOrderCard(id: string) {
       // payment warning is about the difference between the two.
       savedTotalGross.value = order.value.totalWithVat
       form.value = {
-        totalWeight: order.value.totalWeight,
         notes: order.value.notes,
         documentType: order.value.documentType,
         currency: order.value.currency,
@@ -1982,6 +1988,7 @@ export function useOrderCard(id: string) {
     tf,
     // Totals — all derived, all read-only for the template
     totals,
+    weight,
     // Manual total
     allocationPreview,
     allocating,

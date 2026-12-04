@@ -75,6 +75,8 @@ vi.mock('@/services/warehouseService', async () => {
 })
 
 import { useOrderCard } from './useOrderCard'
+import * as ordersService from '@/services/ordersService'
+import type { Order } from '@/types/order'
 import {
   mockGetOrder,
   mockCreateOrder,
@@ -122,20 +124,55 @@ describe('a number field the admin cleared', () => {
     card.form.value.vatPercent = Number.NaN
     card.form.value.defaultMarginPercent = Number.NaN
     card.form.value.defaultDiscountPercent = Number.NaN
-    card.form.value.totalWeight = Number.NaN
     await nextTick()
 
     expect(Number.isFinite(card.form.value.vatPercent)).toBe(true)
     expect(Number.isFinite(card.form.value.defaultMarginPercent)).toBe(true)
     expect(Number.isFinite(card.form.value.defaultDiscountPercent)).toBe(true)
-    expect(Number.isFinite(card.form.value.totalWeight)).toBe(true)
+    // Веса среди этих полей больше нет: карточка его не хранит и очистить
+    // нечего (Р10). Утверждение о том, что форма его не держит, стоит ниже —
+    // оно и есть то, что заменило здешнюю проверку на NaN.
+    expect('totalWeight' in card.form.value).toBe(false)
+  })
+
+  /**
+   * Вес ушёл из формы целиком (Р10): его больше не вводят, а выводят из мер
+   * строк. Поэтому проверять тут нечего в смысле NaN — но есть что проверять в
+   * смысле «форма его не хранит и не шлёт»: пока ключ лежал в `SAVABLE_FIELDS`,
+   * карточка могла отправить вес, который со строками уже не сходится.
+   */
+  it('does not keep the order weight in the form, and never sends it', async () => {
+    const orderId = freshOrder()
+    const card = await cardFor(orderId)
+
+    expect(Object.keys(card.form.value)).not.toContain('totalWeight')
+
+    // Грязной карточку делает только то, чем админ владеет. Вес не из них:
+    // меняем заметку, сохраняем — и смотрим, что ушло.
+    const patched: Array<Record<string, unknown>> = []
+    const spy = vi
+      .spyOn(ordersService, 'patchOrder')
+      .mockImplementation(async (id: string, delta: Partial<Order>) => {
+        patched.push(delta as Record<string, unknown>)
+        return mockPatchOrder(id, delta)
+      })
+    try {
+      card.form.value.notes = 'weight is derived now'
+      await nextTick()
+      await card.save()
+    } finally {
+      spy.mockRestore()
+    }
+
+    expect(patched.length).toBe(1)
+    expect(patched[0]).not.toHaveProperty('totalWeight')
   })
 
   it('never sends NaN to the server', async () => {
     const orderId = freshOrder()
     const card = await cardFor(orderId)
 
-    card.form.value.totalWeight = Number.NaN
+    card.form.value.vatPercent = Number.NaN
     card.form.value.defaultMarginPercent = Number.NaN
     await nextTick()
     await card.save()
@@ -144,7 +181,7 @@ describe('a number field the admin cleared', () => {
     // is nothing wrong with clearing a box.
     expect(toasts.error).not.toHaveBeenCalled()
     const stored = mockGetOrder(orderId)!
-    expect(Number.isFinite(stored.totalWeight)).toBe(true)
+    expect(Number.isFinite(stored.vatPercent)).toBe(true)
     expect(Number.isFinite(stored.defaultMarginPercent!)).toBe(true)
   })
 })

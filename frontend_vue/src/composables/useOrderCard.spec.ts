@@ -8,6 +8,7 @@
  * all while an unsaved line was on screen.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { nextTick } from 'vue'
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key: string) => key }),
@@ -183,6 +184,52 @@ beforeEach(() => {
   toasts.error.mockClear()
   toasts.success.mockClear()
   stored = savedOrder()
+})
+
+describe('вес заказа после Р10', () => {
+  /**
+   * Вес перестал быть полем формы: раньше `totalWeight` лежал в
+   * `OrderFormFields` и в `SAVABLE_FIELDS`, то есть карточка хранила его
+   * рядом с заметкой и отправляла вместе с ней. Число, введённое руками,
+   * расходилось со строками на первой же их правке, и узнать об этом было
+   * неоткуда.
+   */
+  it('форма его не хранит и не шлёт', async () => {
+    const card = await loadedCard()
+
+    expect(Object.keys(card.form.value)).not.toContain('totalWeight')
+
+    // Правка того, чем админ действительно владеет, — чтобы запрос вообще
+    // состоялся: пустое тело карточка не отправляет.
+    card.form.value.notes = 'derived now'
+    await nextTick()
+    await card.save()
+
+    const patches = calls.filter((c) => c.fn === 'patchOrder')
+    expect(patches).toHaveLength(1)
+    expect(Object.keys(patches[0]!.payload!)).toContain('notes')
+    expect(Object.keys(patches[0]!.payload!)).not.toContain('totalWeight')
+  })
+
+  /**
+   * И он не выдумывается на показ: карточка берёт его из тех же строк, что
+   * показывает таблица, одной общей функцией `weightOfLines`. Строка без меры
+   * в сумму не идёт — она попадает в счётчик.
+   */
+  it('показывается производным от строк, а строка без меры идёт в счётчик', async () => {
+    const card = await loadedCard()
+
+    // Строка стенда — `prod-alu`, 10 м, меры у неё нет вовсе.
+    expect(card.weight.value).toEqual({ kg: 0, withoutWeight: 1 })
+
+    // Та же строка, но с мерой: 10 м по 0,888 кг/м — 8,88 кг.
+    card.order.value!.items[0]!.measure = {
+      baseUomId: 'uom-m',
+      perBase: { 'uom-m': 1, 'uom-kg': 0.888 },
+      source: 'product',
+    }
+    expect(card.weight.value).toEqual({ kg: 8.88, withoutWeight: 0 })
+  })
 })
 
 describe('applying the order percentages to every line', () => {

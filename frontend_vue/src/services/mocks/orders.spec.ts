@@ -51,8 +51,10 @@ import { calcLine, round2, validateLine, netToGross, grossToNet } from '@/domain
 import { invoiceBalances } from '@/domain/receivable'
 import { countsAsSale } from '@/domain/orderStatus'
 import { uomIdFromOrderLineUnit } from '@/domain/uom'
+import { convertQuantity } from '@/domain/measure'
+import { roundQuantity } from '@/domain/quantity'
 import { toPricingLine } from '@/services/orderLines'
-import type { Order } from '@/types/order'
+import type { Order, OrderItem } from '@/types/order'
 import type { UserProfile } from '@/types/settings'
 
 // ─── The shelf these tests price against ────────────────────────────────────
@@ -96,6 +98,18 @@ function shelve(batchId: string, quantity: number, unitCost = STOCK_UNIT_COST): 
   batch.unitPrice = unitCost
   batch.quantityRemaining = round2(mockReservedQuantity(batchId) + quantity)
   return () => Object.assign(batch, stashed)
+}
+
+/**
+ * Килограммы одной строки, посчитанные здесь ЗАНОВО — примитивом пересчёта, а
+ * не той же `weightOfLines`, которой считает мок. Иначе утверждение сверяло бы
+ * функцию саму с собой и проходило бы при любом её поведении.
+ *
+ * `null` — мера строки килограммов не знает. Ноль таким ответом быть не может:
+ * ноль значил бы «строка невесома».
+ */
+function lineKg(item: OrderItem): number | null {
+  return convertQuantity(item.quantity, uomIdFromOrderLineUnit(item.unit), 'uom-kg', item.measure)
 }
 
 function allOrders(): Order[] {
@@ -274,13 +288,23 @@ describe('the generated store', () => {
     }
   })
 
-  it('invents no weight — the value stays hand-entered while products have none', () => {
-    // Вес остаётся введённым руками: мера знает НЕСКОЛЬКО единиц — килограммы,
-    // метры, штуки, — а не один вес, и выводить из неё `totalWeight` будет
-    // отдельная задача (Р10). Утверждение поэтому дословно прежнее.
+  it('weighs itself by its lines, and counts apart the lines it cannot weigh', () => {
+    // Вес заказа — производное (Р10): сумма килограммов тех строк, чья мера их
+    // знает. Строка без веса в сумму не входит и нулём не подставляется.
+    let weighed = 0
+    let skipped = 0
     for (const order of orders) {
-      expect(order.totalWeight).toBe(0)
+      const known = order.items.map(lineKg).filter((kg): kg is number => kg !== null)
+      weighed += known.length
+      skipped += order.items.length - known.length
+      expect(order.totalWeight).toBe(roundQuantity(known.reduce((sum, kg) => sum + kg, 0)))
     }
+    // И это не «всё по нулям»: демо-каталог держит и весовые товары, и
+    // штучные без веса, поэтому в магазине есть и то, и другое. Без этих двух
+    // строк утверждение выше прошло бы на складе, где взвесить нечего.
+    expect(weighed).toBeGreaterThan(0)
+    expect(skipped).toBeGreaterThan(0)
+    expect(orders.filter((o) => o.totalWeight > 0).length).toBeGreaterThan(0)
   })
 
   it('gives each line the measure of its own product, not one value for the store', () => {
@@ -3667,8 +3691,14 @@ describe('the showcase order', () => {
       0,
     )
     expect(order.totalAmount).toBe(sum)
-    // And no hand-written weight — products carry none, so neither does this.
-    expect(order.totalWeight).toBe(0)
+    // И вес — тем же порядком: он выведен из строк, а не записан рядом с ними.
+    // У этого заказа взвесить можно не всё, и показанное число относится
+    // ровно к тем строкам, чья мера килограммы знает.
+    const known = order.items.map(lineKg).filter((kg): kg is number => kg !== null)
+    expect(known.length).toBeGreaterThan(0)
+    expect(order.items.length - known.length).toBeGreaterThan(0)
+    expect(order.totalWeight).toBe(roundQuantity(known.reduce((s2, kg) => s2 + kg, 0)))
+    expect(order.totalWeight).toBeGreaterThan(0)
   })
 })
 

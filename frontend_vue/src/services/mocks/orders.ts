@@ -77,6 +77,7 @@ import {
   batchPickShares,
   costFromAllocations,
   settleStockCost,
+  weightOfLines,
   wholePieceRanges,
 } from '@/services/orderLines'
 import {
@@ -235,13 +236,13 @@ function recalcOrder(order: StoreOrder): void {
   order.paidPercent = paidPercent(order.totalWithVat, amounts)
   order.outstandingAmount = outstandingAmount(order.totalWithVat, amounts)
 
-  // The order's `totalWeight` is NOT derived here. It was, from a per-line weight
-  // every line carried as null, so the block never ran and the hand-entered figure
-  // survived unchanged. That field is gone: a line now carries
-  // a whole measure (`OrderItem.measure`, Р3), and a measure knows several units —
-  // grams, metres, pieces — not one weight. Deriving the total from it is task 5
-  // of the stage plan (Р10) and a product decision of its own; until then the
-  // figure stays what was recorded on the order, exactly as before this edit.
+  // Вес заказа — производное (Р10), ровно как `totalAmount` и `totalVat` выше:
+  // сумма весов тех строк, чья мера знает килограммы. Считает его общая
+  // `weightOfLines` — та же, что зовут карточка и страница создания (Л5).
+  // Услуга веса не имеет — у неё нет ни меры, ни складской единицы. Строка,
+  // чья мера килограммов не знает, в сумму не входит и нулём не подставляется;
+  // сколько таких строк, спрашивают у той же функции там, где это показывают.
+  order.totalWeight = weightOfLines(order.items).kg
 }
 
 /**
@@ -530,7 +531,7 @@ function generateOrders(): StoreOrder[] {
       )
     }
 
-    // Weight is entered by hand until products carry one — see recalcOrder.
+    // Заготовка поля: вес выводит `recalcOrder` ниже, из мер строк (Р10).
     const totalWeight = 0
 
     // Half a year of trading, ending on the day the demo is opened — see
@@ -1761,7 +1762,6 @@ export function mockPatchOrder(
     vatPercent: delta.vatPercent,
     defaultMarginPercent: delta.defaultMarginPercent,
     defaultDiscountPercent: delta.defaultDiscountPercent,
-    totalWeight: delta.totalWeight,
     marginPercent: delta.marginPercent,
     orderDiscount: delta.orderDiscount,
   })
@@ -1775,9 +1775,6 @@ export function mockPatchOrder(
     order.defaultMarginPercent = delta.defaultMarginPercent
   if (delta.defaultDiscountPercent !== undefined)
     order.defaultDiscountPercent = delta.defaultDiscountPercent
-  // Hand-entered until products carry a weight.
-  if (delta.totalWeight !== undefined) order.totalWeight = delta.totalWeight
-
   if (delta.marginPercent !== undefined) order.defaultMarginPercent = delta.marginPercent
   if (delta.orderDiscount !== undefined) order.defaultDiscountPercent = delta.orderDiscount
 

@@ -16,6 +16,7 @@ import type {
   WholePieceRange,
 } from '@/types/order'
 import {
+  convertQuantity,
   fromWarehouseQuantity,
   priceIn,
   productMeasure,
@@ -23,6 +24,7 @@ import {
   type LineMeasure,
   type MeasureProductInput,
 } from '@/domain/measure'
+import { roundQuantity } from '@/domain/quantity'
 import { uomIdFromOrderLineUnit } from '@/domain/uom'
 import type { UomConversion } from '@/types/settings'
 import { resolveOffcutMaterial, type OffcutMaterialInput } from '@/domain/cutting'
@@ -331,6 +333,66 @@ export function batchQuantityInLineUnit(whQty: number, line: LineUnits): number 
  */
 export function lineQuantityInBatchUnit(lineQty: number, line: LineUnits): number {
   return toWarehouseQuantity(lineQty, uomIdFromOrderLineUnit(line.unit), line.measure)
+}
+
+/**
+ * Строка в том виде, в каком у неё можно спросить вес: количество и та же пара
+ * полей, которой она называет свою единицу. Услуге весить нечем — у неё нет ни
+ * меры, ни складской единицы, — поэтому тип называет строку товара, а не
+ * `OrderItem | OrderService`.
+ */
+export interface WeighedLine extends LineUnits {
+  quantity: number
+}
+
+/** Ответ `weightOfLines`: сумма и то, из-за чего сумма неполна. */
+export interface LinesWeight {
+  /** Килограммы тех строк, чья мера килограммы знает. */
+  kg: number
+  /** Сколько строк веса не знают. Их не сложили — их сосчитали. */
+  withoutWeight: number
+}
+
+/**
+ * Вес набора строк в килограммах — ЕДИНСТВЕННАЯ его реализация (Р10).
+ *
+ * Зовут её трое: `recalcOrder` мок-сервера (там рождается `Order.totalWeight`),
+ * карточка заказа и страница создания. Вторая формула веса строки рядом с этой
+ * разошлась бы с ней на первой же правке (Л5), поэтому счётчик «без веса»
+ * отдаётся тем же вызовом, а не считается заново у показа.
+ *
+ * Килограммы строки выводятся через вес ОДНОЙ её единицы — `convertQuantity`
+ * по снимку меры строки. Не через вес хлыста: у `prod-107` (арматура, хлыст 12 м,
+ * 0,888 кг/м) вес одного хлыста — 10,656 кг, и умножение количества в метрах на
+ * него дало бы двенадцатикратный вес. Мера для того и снята, что знает обе
+ * величины и не путает их.
+ *
+ * `null` от `convertQuantity` означает «строка веса не знает» — нет меры вовсе
+ * или в ней нет пути до килограммов. Такая строка не складывается и нулём не
+ * подменяется: ноль читается как «невесомо», а не как «неизвестно», и заказ из
+ * одних только таких строк показал бы честный с виду вес 0 кг.
+ */
+export function weightOfLines(lines: readonly WeighedLine[]): LinesWeight {
+  let kg = 0
+  let withoutWeight = 0
+  for (const line of lines) {
+    const inKg = convertQuantity(
+      line.quantity,
+      uomIdFromOrderLineUnit(line.unit),
+      // Килограмм — та единица, к которой привязано само поле `totalWeight`;
+      // это уже зашито в его имени, а не вторая копия справочника единиц.
+      'uom-kg',
+      line.measure,
+    )
+    if (inKg === null) {
+      withoutWeight += 1
+      continue
+    }
+    kg += inKg
+  }
+  // Складское правило округления, то же, что у самих количеств: сумма шести
+  // знаков в плавающей точке иначе однажды покажет 106.55999999999999.
+  return { kg: roundQuantity(kg), withoutWeight }
 }
 
 /**

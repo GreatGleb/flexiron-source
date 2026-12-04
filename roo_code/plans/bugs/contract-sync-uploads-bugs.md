@@ -107,7 +107,7 @@ grep -rn "upload-error\|uploadError" frontend_vue/src/views frontend_vue/src/com
 ```
 → пусто, при двенадцати использованиях `DropZone` (`SupplierCardPage.vue:265`,
 `OutgoingPaymentCardPage.vue:301`, `BccRequestPage.vue:858`, `CompanySettings.vue:72`,
-`WarehouseOffcutCreatePage.vue:945`, `ProductCardPage.vue:750`, `OrderCardPage.vue:2176`,
+`WarehouseOffcutCreatePage.vue:945`, `ProductCardPage.vue:750`, `OrderCardPage.vue:2184`,
 `WarehouseBatchCard.vue:1441`, `WarehouseMapPage.vue:158`, `WarehouseBatchCreatePage.vue:901`,
 `WarehouseOffcutCard.vue:875`, `OrderCreatePage.vue:561`).
 

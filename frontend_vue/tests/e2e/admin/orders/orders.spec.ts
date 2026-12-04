@@ -460,7 +460,9 @@ test.describe('Order Card › fields & structure', () => {
       'field-gross-total',
       'field-total-margin',
       'field-effective-discount',
-      'field-total-weight',
+      // Вес больше не поле ввода, а производное число на показ (Р10) —
+      // поэтому и `data-test` у него другой.
+      'order-total-weight',
       'field-notes',
     ]) {
       await expect(page.locator(`[data-test="${field}"]`)).toBeVisible()
@@ -758,11 +760,37 @@ test.describe('Order Card › fields & structure', () => {
     expect(Number(await lineCell(rows.last(), 'discountPercent'))).toBeCloseTo(5, 2)
   })
 
+  test('the order weight is derived from the lines, not typed in', async ({ page }) => {
+    // Р10: ручного поля веса больше нет. Проверяется не «что-то нарисовалось», а
+    // две вещи, каждая из которых ломается своей ошибкой: ввести туда ничего
+    // нельзя, и число переживает круг через сервер, оставаясь числом.
+    await openAdminCard(page, '/admin/orders/ORD-001', '[data-test="field-default-margin"]')
+
+    const weight = page.locator('[data-test="order-total-weight"]')
+    await expect(weight).toHaveJSProperty('readOnly', true, { timeout: DATA_READY_TIMEOUT })
+
+    // Вес в форме не лежит — значит сам по себе карточку грязной не делает, и
+    // сохранять тут нечего, пока не тронуто то, чем админ действительно владеет.
+    await expect(page.locator('[data-test="order-card-save-btn"]')).toBeDisabled({
+      timeout: DATA_READY_TIMEOUT,
+    })
+
+    await page.fill('[data-test="field-notes"]', 'derived weight check')
+    await page.click('[data-test="order-card-save-btn"]')
+    await expect(page.locator('[data-test="order-card-save-btn"]')).toBeDisabled({
+      timeout: DATA_READY_TIMEOUT,
+    })
+
+    // save() заканчивается перечитыванием заказа, поэтому число пришло с сервера.
+    const shown = await weight.inputValue()
+    expect(shown).not.toBe('')
+    expect(Number.isFinite(Number(shown))).toBe(true)
+  })
+
   test('saving stores the fields the admin owns', async ({ page }) => {
     await openAdminPage(page, '/admin/orders/ORD-005', '[data-test="field-default-margin"]')
 
     await page.fill('[data-test="field-default-margin"]', '33')
-    await page.fill('[data-test="field-total-weight"]', '1250')
     await page.fill('[data-test="field-notes"]', 'saved fields check')
     await expect(page.locator('[data-test="order-card-save-btn"]')).toBeEnabled({
       timeout: DATA_READY_TIMEOUT,
@@ -773,9 +801,6 @@ test.describe('Order Card › fields & structure', () => {
     // server. Note: a page reload would prove nothing — the mock store lives in
     // module memory and a reload regenerates it.
     await expect(page.locator('[data-test="field-default-margin"]')).toHaveValue('33', {
-      timeout: DATA_READY_TIMEOUT,
-    })
-    await expect(page.locator('[data-test="field-total-weight"]')).toHaveValue('1250', {
       timeout: DATA_READY_TIMEOUT,
     })
     await expect(page.locator('[data-test="field-notes"]')).toHaveValue('saved fields check', {

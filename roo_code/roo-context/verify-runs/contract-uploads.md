@@ -155,7 +155,7 @@
 именно имя файла заказа (`uploadedFiles.get(fileId)?.name` внутри ветки
 `/api/orders/:id/files`), `:1405` — именно резолвер документов платежа (`mockPatchPayment`,
 третий аргумент); `CompanySettings.vue:74` ↔ `image/svg+xml`, `WarehouseMapPage.vue:159` ↔
-`image/*`; `useOrderCard.ts:1636,1639,1640` ↔ `name`, `size`, `mime` построчно.
+`image/*`; `useOrderCard.ts:1642,1645,1646` ↔ `name`, `size`, `mime` построчно.
 
 ## Что ещё проверено помимо линз
 

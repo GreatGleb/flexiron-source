@@ -77,40 +77,40 @@ git) идёт только локально, в задаче 14; в журнал
 | # | Факт | Где |
 |---|---|---|
 | З1 | Цена строки строится только от себестоимости: `rawBasePrice` возвращает либо хранимую цену при `priceFollowsCost`, либо `unitCost × (1 + marginPercent/100)`. Цены «от прайса» нет | `frontend_vue/src/domain/orderPricing.ts:156-159` |
-| З2 | Хранимая цена бывает двух видов. `manualUnitPrice` — 🔒, итоговая цена, скидка поверх неё не применяется (`rawUnitPrice`, `:162-168`). `namedUnitPrice` — хранится и **следует за себестоимостью** (`priceFollowsCost`). Шов между ними — `toPricingLine` / `applyPricing` | `orderPricing.ts:162-172`; `services/orderLines.ts:48-80`; `types/order.ts:121-129` |
+| З2 | Хранимая цена бывает двух видов. `manualUnitPrice` — 🔒, итоговая цена, скидка поверх неё не применяется (`rawUnitPrice`, `:162-168`). `namedUnitPrice` — хранится и **следует за себестоимостью** (`priceFollowsCost`). Шов между ними — `toPricingLine` / `applyPricing` | `orderPricing.ts:162-172`; `services/orderLines.ts:50-82`; `types/order.ts:121-129` |
 | З3 | `applyCostChange` переоценивает цену только у строки с `priceFollowsCost`, у остальных меняется лишь себестоимость | `orderPricing.ts:397-417` |
 | З4 | `resetLinePrice` без себестоимости отказывает `NO_COST_TO_MARK_UP` — «вернуть к расчётной» умеет только себестоимость + наценку | `orderPricing.ts:472-485` |
 | З5 | `splitLine` строит остаток **явным литералом** полей, а не `...line`: новое поле `PricingLine` в остаток само не попадёт, а хранимая цена остатка пишется в `manualUnitPrice` с `priceFollowsCost = !locked` | `orderPricing.ts:739-799` (литерал остатка — `:780-797`) |
-| З6 | Ввод итога строки уже есть: `applyLineTotalEdit` (нетто) и операция `{ field: 'lineTotal' }`. Пересчёт брутто↔нетто и «достижимое брутто» тоже есть: `grossToNet`, `netToGross`, `achievableGross`. Ввода брутто в строке нет | `orderPricing.ts:322-325`, `:570-591`; `services/orderLineEdits.ts:60`; `OrderCardPage.vue:278` |
-| З7 | Каталожная цена приходит в `POST items` **от клиента** (`unitPrice`) и превращается в `namedUnitPrice` через `pricingSeedFor`. Сервер её не выводит. Модалка берёт `product.price` | `services/mocks/orders.ts:2276-2472` (`pricingSeedFor` — `:2180-2183`); `views/admin/orders/AddOrderItemsModal.vue:505-508` |
-| З8 | Себестоимость новой строки всегда идёт через один шов `stockCostFor`. Вызовов пять: модалка, карточка ×2, мок заказов, создание заказа | `services/orderLines.ts:191-199`; `AddOrderItemsModal.vue:530`; `composables/useOrderCard.ts:1191`, `:1519`; `services/mocks/orders.ts:3304`; `composables/useOrderCreate.ts:238` |
+| З6 | Ввод итога строки уже есть: `applyLineTotalEdit` (нетто) и операция `{ field: 'lineTotal' }`. Пересчёт брутто↔нетто и «достижимое брутто» тоже есть: `grossToNet`, `netToGross`, `achievableGross`. Ввода брутто в строке нет | `orderPricing.ts:322-325`, `:570-591`; `services/orderLineEdits.ts:60`; `OrderCardPage.vue:279` |
+| З7 | Каталожная цена приходит в `POST items` **от клиента** (`unitPrice`) и превращается в `namedUnitPrice` через `pricingSeedFor`. Сервер её не выводит. Модалка берёт `product.price` | `services/mocks/orders.ts:2273-2469` (`pricingSeedFor` — `:2180-2183`); `views/admin/orders/AddOrderItemsModal.vue:505-508` |
+| З8 | Себестоимость новой строки всегда идёт через один шов `stockCostFor`. Вызовов пять: модалка, карточка ×2, мок заказов, создание заказа | `services/orderLines.ts:193-201`; `AddOrderItemsModal.vue:530`; `composables/useOrderCard.ts:1197`, `:1519`; `services/mocks/orders.ts:3301`; `composables/useOrderCreate.ts:239` |
 | З9 | Ширина реза — решение П34: настройка арендатора `defaultKerfMm` в **константах**. Сервер её хранит (`default_kerf_mm`, умолчание 3), во фронте её нет. Начальное значение формы резки — литерал `kerfMm: 3`. Раздел контракта «Ширина реза по умолчанию» — «сделано наполовину» | `backend/app/modules/settings/shared/models.py:63`; `backend/app/modules/settings/features/crud/schemas.py:81`, `:103`; `frontend_vue/src/types/settings.ts:25-42` (поля нет); `composables/useWarehouseCutting.ts:172`; `roo_code/roo-context/api/settings.md:351-427` |
 | З10 | Пропил в списании: `computeCuttingConsumption` = куски + `cuts × kerf` + отход. `cutCount` — один рез на кусок, переоценка на один рез **сознательная** (комментарий — не чинить на N−1). `kerfInBatchUnit` — ноль у нелинейной единицы | `frontend_vue/src/domain/cutting.ts:398-474`, `:355-357`, `:131-134` |
 | З11 | Складская резка превращает **каждый вырезанный кусок в обрезок** (`mockCreateOffcut` на каждый кусок), пропил и отход списывает одним движением `write-off`. Остаток партии после реза обрезком не становится: он остаётся количеством партии. У обрезка есть поле `orderId`, но резка его не заполняет | `services/mocks/warehouse.ts:1588-1664`, `:889-958` (`orderId: null` — `:933`); `types/warehouse.ts:247-286` |
 | З12 | Страница резки умеет предвыбрать партию по `?batchId=`, другие параметры не читает | `views/admin/warehouse/WarehouseCuttingPage.vue:163` |
-| З13 | Обрезок в заказ выбирается руками (`offcutIds`). Предложение `OffcutOffer` несёт себестоимость (`unitCost`) — цены продажи обрезка нет | `types/warehouse.ts:323-344`; `services/mocks/warehouse.ts:1117-1147`; `services/orderLines.ts:420-438` |
+| З13 | Обрезок в заказ выбирается руками (`offcutIds`). Предложение `OffcutOffer` несёт себестоимость (`unitCost`) — цены продажи обрезка нет | `types/warehouse.ts:323-344`; `services/mocks/warehouse.ts:1117-1147`; `services/orderLines.ts:482-500` |
 | З14 | Геометрия и марка — **пользовательские поля категорий**: марка `f-1-1` (текст), плотность `f-1-3`, лист `f-2-1/3/4` (толщина, ширина, длина), труба `f-4-1/2` (диаметр, стенка), вес метра у профилей `f-4-7`, `f-7-7`, `f-8-6`, `f-9-6`, `f-10-4`, `f-11-6`, `f-12-5`. Плотность читается по id поля: `DENSITY_FIELD_ID = 'f-1-3'` | `services/mocks/categories.ts` (`cat-1`…`cat-13`); `domain/cutting.ts:223-235` |
 | З15 | В сиде 114 товаров. У 70 есть марка `f-1-1` и плотность `f-1-3`. Различных марок 29, у каждой ровно одна плотность (9 значений) — справочник марок строится из сида без конфликтов | скрипт по `services/mocks/products.ts` (python, этот замер) |
 | З16 | Читатели полей геометрии вне сидов: `cutting.ts` (`productDensityKgM3`), `offcutWeight.spec.ts`, `weightPerUnitCrossCheck.spec.ts` (по `fieldName.ru` «Диаметр (мм)», «Толщина стенки (мм)»), `category-fields-keep-locales.spec.ts` (`f-2-1`, `f-1-1`), e2e `products.spec.ts:621`, `:635` | `grep -rln "DENSITY_FIELD_ID\|'f-1-3'\|'f-2-1'\|Диаметр (мм)" src tests` |
 | З17 | Сверка «заявленный кг/м против независимой геометрии» с допуском 5 % — `TOLERANCE = 0.05`. Труба там считается как `π (D − t) t ρ / 1e6`, исключены `prod-025`, `prod-026` (вторая сторона профиля только в названии) | `domain/weightPerUnitCrossCheck.spec.ts:27`, `:47-50` |
 | З18 | Услуги — фиксированная цена за единицу (`costPrice`, `sellingPrice`, `uomId`), формул нет. В сиде: `svc-001` «Резка» — **за метр**, `svc-002` «Доставка» — за шт, `svc-004` «Гибка» — **за метр** | `types/service.ts:19-31`; `domain/servicePricing.ts:16` (единственный экспорт — подпись единицы); `src/mocks/services.ts:5-58` |
 | З19 | У клиента нет ценовой группы. Тарифов доставки и признака «без доставки» нет нигде. Греп `priceGroup\|PriceGroup` по `src` пуст | `types/client.ts:15-49` |
-| З20 | Снимок клиента в заказе (имя, код НДС, адрес, отсрочка) записан **дважды** — в генераторе сида и в `mockCreateOrder` | `services/mocks/orders.ts:610-614`, `:1684-1688` |
-| З21 | Права заказа — списки ролей `seeCost`, `manualCost`, `correction`; мок проверяет их `requireRight`. В настройках матрица только читается | `types/settings.ts:247-254`; `services/mocks/orders.ts:1926-1931`; `roo_code/roo-context/api/settings.md:1446-1451` |
+| З20 | Снимок клиента в заказе (имя, код НДС, адрес, отсрочка) записан **дважды** — в генераторе сида и в `mockCreateOrder` | `services/mocks/orders.ts:611-615`, `:1685-1689` |
+| З21 | Права заказа — списки ролей `seeCost`, `manualCost`, `correction`; мок проверяет их `requireRight`. В настройках матрица только читается | `types/settings.ts:247-254`; `services/mocks/orders.ts:1923-1928`; `roo_code/roo-context/api/settings.md:1446-1451` |
 | З22 | `PATCH` клиента в моке пишет дельту молча, журнал клиента не пополняется | `services/mocks/clients.ts:1144-1163` |
 | З23 | Флаг `orderCuttingTool` зарегистрирован в трёх местах и **нигде не читается** | `config/featureFlags.ts:60`; `types/features.ts:56`; `tests/e2e/helpers/flags.ts:78`; греп по `src/views`, `src/composables` пуст |
 | З24 | Настройки — вкладки `SETTINGS_TABS` в `SettingsLayout.vue`, дочерние роуты `admin-settings-*`, состояние через `provide/inject` и `useSettings` (clean-slate, сохранение по разделам, загрузка `fetchAllSections` одним `Promise.allSettled`) | `views/admin/settings/SettingsLayout.vue:62-107`; `router/index.ts:370-421`; `composables/useSettings.ts:251-304`, `:371` |
-| З25 | Коды отказов заказов: статус — `ORDERS_REFUSAL_STATUS`, сообщение — `ERROR_KEYS`, каталог — §6 `orders-backend-contract.md` | `services/mocks/orders.ts:5269`; `services/orderLineEdits.ts:560`; `roo_code/plans/orders/orders-backend-contract.md:429` |
-| З26 | Инвариант мока: сумма раскладки строки не больше её количества (`ALLOCATION_EXCEEDS_QUANTITY`, 500) | `services/mocks/orders.ts:206-223` |
+| З25 | Коды отказов заказов: статус — `ORDERS_REFUSAL_STATUS`, сообщение — `ERROR_KEYS`, каталог — §6 `orders-backend-contract.md` | `services/mocks/orders.ts:5266`; `services/orderLineEdits.ts:560`; `roo_code/plans/orders/orders-backend-contract.md:429` |
+| З26 | Инвариант мока: сумма раскладки строки не больше её количества (`ALLOCATION_EXCEEDS_QUANTITY`, 500) | `services/mocks/orders.ts:207-224` |
 | З27 | Бэкенд: у `settings` есть слайсы `crud` (компания, константы, валюты, единицы, пересчёты, статусы, `order-permissions`), `mail`, `profile`, `warehouse_map`; есть `internal_api/interface.py`. У `clients` — `read_clients`, `write_clients`. Ценовых групп, марок и `price_group` нет (греп по `backend/app` пуст). Эндпоинтов заказов нет | `backend/app/modules/settings/features/`; `.../settings/internal_api/interface.py`; `backend/app/modules/clients/features/` |
 | З28 | Этап 3 оставил этапу 4 две вещи. Первая — обратный расчёт «нужно получить EUR» как ввод цены строки. Вторая — «растворить резку в цене за кг», то есть **перенос сумм услуг резки и доставки в строки товара**: услуга к строке не привязана, привязку вводит калькулятор, поэтому перенос — этап 4. Сама печать «X кг × Y €/кг» — настройка этапа 3 `documents.lineStyle = 'as_sold' \| 'per_kg'`, кг там берутся из меры строки, и сумм услуг она не переносит. Шов `documentLineAttributes(product)` (марка и размеры строки) этап 3 оставляет пустым, наполняет его этап 4 | `roo_code/plans/orders/metal-trader-stage3-documents-plan.md:119-128` (Д6, перенос и обратный расчёт — `:125-128`), `:312-315` (Д24), `:1075-1076` («Связи»: перенос и обратный расчёт — этап 4) |
 | З29 | Этап 4а марку у партии **не заводит**: у партии только плавка и вид сертификата, марка — у товара, `profile.gradeId` (Р4-3 этого плана). Но **стык по данным есть — импорт товаров**: адаптер товаров этапа 4а принимает `profile.shape`, `profile.dimsMm`, `profile.weightSource` и `grade` (ссылка на марку **по имени в справочнике марок**, `ROW_REF_MISSING` / `ROW_REF_AMBIGUOUS`), обязательность размеров — по `PROFILE_DIMENSIONS` этого плана. Подключает тот этап, который сливается вторым: этап 4а слит раньше — подключение делает этап 4 (здесь — задача 7б) | `roo_code/plans/orders/metal-trader-stage4a-import-certificates-plan.md:229-235` (Р4а-9), `:35-38` (правило «кто вторым»), `:159-172` (поля адаптера), `:784-793` (условный шаг мока, файл `services/mocks/import-adapters/products.ts`), `:925-933` (условный шаг сервера) |
 | З30 | Сверка контракта с кодом. Метка `Статус: спроектировано` значит «**у эндпоинта нет вызывающего во фронте**», а не «нет бэкенда». Вызывающие ищутся только в коде приложения: моки и спеки исключены. Три проверки: (а) у эндпоинта, который код зовёт, раздел есть **и он не помечен** «спроектировано»; (б) метка стоит, а вызов в коде есть, — красный «метка устарела»; (в) раздел без метки, а вызова нет, — красный «мёртвый». Счётчик «спроектировано впрок» считает **ключи эндпоинтов** (`### МЕТОД /api/…`) с меткой, а не разделы о полях. Ключ эндпоинта — только заголовок `### МЕТОД /api/путь`. Строка `Бэкенд:` объявляет отсутствие роута тогда и только тогда, когда содержит «не реализован» или «модуля нет»; иначе она объявляет наличие и сверяется с роутами бэкенда | `frontend_vue/src/services/contract-conformance.spec.ts:96-103` (а), `:105-118` (б), `:120-126` (в), `:143-170` (`Бэкенд:`), `:192-194` (счётчик); `frontend_vue/src/services/contractInventory.ts:164-167` (скан кода), `:217-244` (заголовки), `:247-254` (метка), `:262-271` (`Бэкенд:`). `npm run verify` включает `test:unit` — `frontend_vue/package.json:25` |
 | З31 | Складская резка **штучной** партии: присланная ширина реза больше нуля — отказ `CUTTING_KERF_NOT_APPLICABLE`, потому что пропил в штуках не выражается (`kerfInBatchUnit` = 0). Расход — `sourcePieces` (сколько штук партии ушло), а не куски. Куски пишутся без списания (`batchDebit: 0`), ушедшие штуки — одним движением `offcut`. Материал обрезка в единице штучной партии — 1. У метровой партии каждый кусок списывает себя сам, пропил и отход идут одним `write-off` | `services/mocks/warehouse.ts:1605`, `:1548-1565`; `domain/cutting.ts:86` (`'uom-pcs': () => 1`), `:131-134`, `:459-463` |
-| З32 | `offcutAllocation` кладёт в раскладку **материал куска в единице партии** через `resolveOffcutMaterial`, себестоимость — цена партии за её единицу. У куска штучной партии это 1 шт, а не его длина | `services/orderLines.ts:420-438`; `domain/cutting.ts:198` |
+| З32 | `offcutAllocation` кладёт в раскладку **материал куска в единице партии** через `resolveOffcutMaterial`, себестоимость — цена партии за её единицу. У куска штучной партии это 1 шт, а не его длина | `services/orderLines.ts:482-500`; `domain/cutting.ts:198` |
 | З33 | Правка цены (`repriceUnchecked`) **всегда** ставит замок: `manualUnitPrice = новая цена`, `priceFollowsCost = false`. Ветки отличаются только тем, что ещё пишется: ниже базы — `discountPercent` от базы, выше базы при себестоимости > 0 — `discountPercent = 0` и `marginPercent` из цены, иначе `discountPercent = 0`. `isPriceLocked` = `manualUnitPrice !== null && !priceFollowsCost` — то есть после любой правки цены 🔒 | `domain/orderPricing.ts:289-318`, `:170-172` |
-| З34 | Проверка прав заказа — `requireRight(right: 'manualCost' \| 'correction')` и `actingUser()` в `mocks/orders.ts`. Обе функции **не экспортируются**, отказ собирается локальным `refuse` заказов. Мок клиентов отказывает своим `mockRefusal(status, ClientsRefusalCode, …)` по таблице `CLIENTS_REFUSAL_CODES`, кода права там нет. `mocks/orders.ts` импортирует `mocks/clients.ts` и `mocks/settings.ts`, а `mocks/settings.ts` из моков импортирует только `products` | `services/mocks/orders.ts:1919-1931`, `:4854-4859`, `:104-106`; `services/mocks/clients.ts:10-35`; `services/mocks/settings.ts:1-18` |
-| З35 | `PATCH /orders/:id` в моке принимает поля белым списком, `clientId` среди них нет. Назначение и смену клиента черновика вводит этап 6 (Р6-1: `PATCH` с `clientId` пересоздаёт снимок, только в `new`) | `services/mocks/orders.ts:1751-1783`; `roo_code/plans/orders/metal-trader-stage6-batch-to-order-plan.md:80-82` |
+| З34 | Проверка прав заказа — `requireRight(right: 'manualCost' \| 'correction')` и `actingUser()` в `mocks/orders.ts`. Обе функции **не экспортируются**, отказ собирается локальным `refuse` заказов. Мок клиентов отказывает своим `mockRefusal(status, ClientsRefusalCode, …)` по таблице `CLIENTS_REFUSAL_CODES`, кода права там нет. `mocks/orders.ts` импортирует `mocks/clients.ts` и `mocks/settings.ts`, а `mocks/settings.ts` из моков импортирует только `products` | `services/mocks/orders.ts:1916-1928`, `:4854-4859`, `:104-106`; `services/mocks/clients.ts:10-35`; `services/mocks/settings.ts:1-18` |
+| З35 | `PATCH /orders/:id` в моке принимает поля белым списком, `clientId` среди них нет. Назначение и смену клиента черновика вводит этап 6 (Р6-1: `PATCH` с `clientId` пересоздаёт снимок, только в `new`) | `services/mocks/orders.ts:1752-1780`; `roo_code/plans/orders/metal-trader-stage6-batch-to-order-plan.md:80-82` |
 
 ---
 
@@ -281,7 +281,7 @@ multiplier, isDefault }`. Группа по умолчанию ровно одн
 **Р4-10. Цена реза и гиба — цена услуги из справочника (П153).** Система цену реза не
 вычисляет: её назначает фирма ценой услуги (`Service.sellingPrice`, `types/service.ts:19-31`), как
 сегодня у любой услуги заказа (`mockAddOrderService` берёт цену из справочника,
-`services/mocks/orders.ts:2709-2710`). Калькулятор считает только **количество** услуг:
+`services/mocks/orders.ts:2706-2707`). Калькулятор считает только **количество** услуг:
 - резы = `cutCount` по кускам (общий с `cutting.ts`, Л5) + доп. резы, которые вводит менеджер;
 - услуга резов — `cutting.shearServiceId`, если кусок листовой (`widthMm !== null`), иначе
   `cutting.sawServiceId`;
@@ -431,7 +431,7 @@ multiplier, isDefault }`. Группа по умолчанию ровно одн
 
 **Раскладка строки после реза — в единице строки, а не партии.** Количество доли =
 `resolveOffcutMaterial(кусок, line.unit).material` (`domain/cutting.ts:198`): у строки в `uom-m`
-это длина куска в метрах, в `uom-m2` — площадь. `offcutAllocation` (`services/orderLines.ts:420`)
+это длина куска в метрах, в `uom-m2` — площадь. `offcutAllocation` (`services/orderLines.ts:482`)
 для этого **не годится**: она меряет кусок в единице партии, а у штучной партии это 1 шт (З32).
 `unitCost` доли — `unitCost` той доли раскладки, которую кусок заменил: после этапа 1 он уже в
 единице строки (Р4 этапа 1), и себестоимость строки от реза не меняется. Лишний рез остатка
@@ -932,9 +932,9 @@ src/domain/cuttingPrice.ts` — только через импорт из `cutti
 
 - `rawBasePrice`, `resetLinePrice`, `applyMarginEdit`, `splitLine` — по Р4-7. `applyCostChange`
   и `repriceUnchecked` не трогаются: проверить спекой, что они уже ведут себя как надо;
-- `toPricingLine` / `applyPricing` (`orderLines.ts:48-80`) переносят `listUnitPrice` ↔ `listPrice`.
+- `toPricingLine` / `applyPricing` (`orderLines.ts:50-82`) переносят `listUnitPrice` ↔ `listPrice`.
   `listPriceSource` — поле строки, в модуль цены не идёт;
-- `OrderItemSeed` / `OrderServiceSeed` (`orderLines.ts:652`, `:733`) `+ listUnitPrice?`,
+- `OrderItemSeed` / `OrderServiceSeed` (`orderLines.ts:714`, `:795`) `+ listUnitPrice?`,
   `listPriceSource?`, `cutSpec?`, `forItemId?`; `buildOrderItem` / `buildOrderService` их кладут;
 - `pricingSeedFor` не меняется: прайсовая цена — другой путь (`listPriceSeed(listUnitPrice,
   source)` → `{ marginPercent: 0, manualUnitPrice: null, listUnitPrice, listPriceSource }`).
@@ -1026,7 +1026,7 @@ src/domain/cuttingPrice.ts` — только через импорт из `cutti
 ### Задача 7 — мок и сервисы: настройки цены, группы, марки, клиент, товар
 Зависит от: 5, 6а, 6б. Файлы: `services/mocks/settings.ts`, `services/mocks/clients.ts`,
 `services/mocks/products.ts`, `services/mocks/index.ts`, `services/mocks/actingUser.ts` (новый),
-`services/mocks/orders.ts` (**только** блок прав `:1914-1931` — перенос, см. ниже),
+`services/mocks/orders.ts` (**только** блок прав `:1911-1928` — перенос, см. ниже),
 `services/settingsService.ts`, `services/clientsService.ts`, `services/productsService.ts`,
 `composables/useSettings.ts` (только `fetchAllSections` и `save` — новые разделы),
 `roo_code/roo-context/api/settings.md` (метки), `services/mocks/settings-pricing.spec.ts`,
@@ -1192,7 +1192,7 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
    frontend_vue/src/services/mocks/orders.ts` не пуст — сегодня пуст, З35), его место назначения
    клиента переводится на
    `clientSnapshot` + `repriceForGroup` в этой задаче; иначе этап 6 зовёт их сам (§7).
-2. **`price_list` в `mockAddOrderItem`** (`mocks/orders.ts:2276`): при `settings.pricing.model ===
+2. **`price_list` в `mockAddOrderItem`** (`mocks/orders.ts:2273`): при `settings.pricing.model ===
    'price_list'` цена = прайс × `orderGroupMultiplier(order, groups)` (если
    `materialApplyGroupMultiplier`), переведённая `priceIn` этапа 1 в единицу строки, →
    `listPriceSeed(…, 'price_list')`. Нет прайса — `LIST_PRICE_MISSING`. `unitPrice` запроса в этой
@@ -1209,7 +1209,7 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
    принимают `forItemId`; услуга резки или гиба без него — `CUT_SERVICE_NEEDS_ITEM`, чужой id —
    `ORDER_ITEM_NOT_FOUND`. `mockDeleteOrderItem` при привязанных услугах — `ITEM_HAS_LINKED_SERVICES`
    до первой записи. `splitLine` связь не трогает. **Сид:** в демо-заказе есть «Резка металла» ×6
-   без привязки (`services/mocks/orders.ts:1224`, `service('svc-001', 6, 45)`). Ей ставится
+   без привязки (`services/mocks/orders.ts:1225`, `service('svc-001', 6, 45)`). Ей ставится
    `forItemId` — строка этого заказа в метрах, найденная по признаку (единица `uom-m`), а не по
    индексу: так в демо видно, что резали (Л4 — мок = правда).
 4. **Пропил в себестоимости (Р4-1):** `stockCostFor(fifo, shortage, kerfShare = 0)` →

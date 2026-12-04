@@ -22,6 +22,7 @@ import {
   pricingSeedFor,
   stockCostFor,
   toPricingLine,
+  weightOfLines,
 } from '@/services/orderLines'
 import { rollupOrder, type VatMode } from '@/domain/orderPricing'
 import { suggestedDocumentType } from '@/domain/countries'
@@ -368,8 +369,11 @@ export function useOrderCreate() {
       totalAmount: rolled.totalNet,
       totalVat: rolled.totalVat,
       totalWithVat: rolled.totalGross,
-      // Nothing to compute it from while products carry no weight.
-      totalWeight: localOrder.value.totalWeight,
+      // Вес — производное (Р10), и считает его та же `weightOfLines`, что
+      // зовёт мок-сервер в `recalcOrder`: строка, добавленная здесь, обязана
+      // дать тот же вес, что покажет карточка после сохранения. Строки без
+      // меры в сумму не входят, и их счёт берётся из того же вызова.
+      totalWeight: weightOfLines(localOrder.value.items).kg,
     }
   }
 

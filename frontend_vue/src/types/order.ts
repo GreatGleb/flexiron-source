@@ -517,8 +517,10 @@ export interface Order {
   outstandingAmount: number
 
   /**
-   * Entered by hand: no product carries a weight, so nothing can compute it.
-   * Once products have weights it becomes derived like the money totals.
+   * Производное, как и денежные итоги (Р10): сумма весов тех строк, чья мера
+   * знает килограммы (`weightOfLines`). Из тела `PATCH /orders/:id` не
+   * принимается. Строки без веса сюда не попадают и нулём не подставляются —
+   * их считают отдельно там, где показывают.
    */
   totalWeight: number
 
