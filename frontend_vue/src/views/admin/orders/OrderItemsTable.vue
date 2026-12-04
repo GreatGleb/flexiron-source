@@ -81,6 +81,13 @@ import '@styles/admin/orders_card.css'
  * строка закрыта, нужно ровно так же. Что показать, решает `batchChipState`
  * (`services/orderLineCells.ts`); здесь только ключ перевода и модификатор.
  *
+ * Режим `'create'` (задача 10е плана этапа 1) гасит и кнопку, и чип. У
+ * несохранённого заказа нет ни `orderId`, ни `lineId`, без которых свободное на
+ * партии считается не для этой строки; нет ни одного удержания, нет и раскладки
+ * у местной строки. Кнопка, которая не может открыть диалог, хуже отсутствующей,
+ * а чип, который нечего показать, — то же самое. На карточке поведение прежнее:
+ * её строки существуют на сервере и раскладку называют.
+ *
  * Everything else is unchanged markup, classes and data-test, because the create
  * page renders this table too and the e2e suite reaches into it by `data-test`.
  *
@@ -500,14 +507,14 @@ function requiresCut(item: OrderItem): boolean {
             <td class="line-state" data-test="line-state">{{ lineStateText(item) }}</td>
             <td class="line-actions">
               <span
-                v-if="batchPickOn"
+                v-if="batchPickOn && mode !== 'create'"
                 class="line-batch-chip"
                 :class="batchChipClass(item)"
                 data-test="line-batch-chip"
                 >{{ batchChipText(item) }}</span
               >
               <button
-                v-if="batchPickOn && !isFrozenLine(item)"
+                v-if="batchPickOn && mode !== 'create' && !isFrozenLine(item)"
                 v-tooltip="t('orders.btn_batch_pick')"
                 class="action-icon-btn"
                 data-test="line-batch-pick-btn"

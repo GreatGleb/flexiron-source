@@ -28,7 +28,7 @@ async function lineCell(row: Locator, field: string): Promise<string> {
 
 /** Adds one product to the order being created, through the picker modal. */
 async function addProductOnCreatePage(page: Page, productName: string) {
-  await page.locator('[data-test="order-create-add-item-btn"]').click()
+  await page.locator('[data-test="order-add-item-btn"]').click()
   const modal = page.locator('[data-test="add-order-items-modal"]')
   await expect(modal).toBeVisible()
   await modal.locator('[data-test="add-items-filters"] input').fill(productName)
@@ -276,8 +276,8 @@ test.describe('Order Create', () => {
   })
 
   test('items section is visible with add button', async ({ page }) => {
-    await openAdminPage(page, '/admin/orders/new', '[data-test="order-create-items"]')
-    await expect(page.locator('[data-test="order-create-add-item-btn"]')).toBeVisible()
+    await openAdminPage(page, '/admin/orders/new', '[data-test="order-items"]')
+    await expect(page.locator('[data-test="order-add-item-btn"]')).toBeVisible()
   })
 
   test('services section is visible with add button', async ({ page }) => {
@@ -300,7 +300,7 @@ test.describe('Order Create', () => {
     await addProductOnCreatePage(page, 'Aluminium Pipe 25x2')
     await addProductOnCreatePage(page, 'Copper Pipe 15x1')
 
-    const rows = page.locator('[data-test="order-create-item-row"]')
+    const rows = page.locator('[data-test="order-item-row"]')
     await expect(rows).toHaveCount(3, { timeout: DATA_READY_TIMEOUT })
 
     await rows.nth(1).locator('button').click()
@@ -355,7 +355,7 @@ test.describe('Order Create', () => {
     }
 
     await navigateToAdmin(page, '/admin/orders/new')
-    await page.locator('[data-test="order-create-add-item-btn"]').click()
+    await page.locator('[data-test="order-add-item-btn"]').click()
     const createModal = page.locator('[data-test="add-order-items-modal"]')
     await expect(createModal).toBeVisible({ timeout: DATA_READY_TIMEOUT })
     const onCreate = await quotedPriceIn(createModal)
@@ -367,6 +367,31 @@ test.describe('Order Create', () => {
     const onCard = await quotedPriceIn(cardModal)
 
     expect(onCreate).toBe(onCard)
+  })
+
+  test('на создании выбор партии не предлагается, на карточке — есть', async ({ page }) => {
+    // У несохранённого заказа нет ни `orderId`, ни `lineId`, без которых
+    // свободное на партии считается не для этой строки; раскладки у местной
+    // строки тоже нет. Кнопка, которая не может открыть диалог, хуже
+    // отсутствующей, чип, который нечего показать, — то же самое.
+    await openAdminPage(page, '/admin/orders/new', '[data-test="order-add-item-btn"]')
+    await addProductOnCreatePage(page, 'Aluminium Pipe 25x2')
+    await expect(page.locator('[data-test="order-item-row"]')).toHaveCount(1, {
+      timeout: DATA_READY_TIMEOUT,
+    })
+    await expect(page.locator('[data-test="line-batch-pick-btn"]')).toHaveCount(0)
+    await expect(page.locator('[data-test="line-batch-chip"]')).toHaveCount(0)
+
+    // На карточке с тем же включённым флагом — обе на месте. Это вторая
+    // половина того же утверждения, без неё тест устраивало бы
+    // «спрятать везде».
+    await openAdminPage(page, '/admin/orders/ORD-001', '[data-test="order-item-row"]')
+    await expect(page.locator('[data-test="line-batch-pick-btn"]').first()).toBeVisible({
+      timeout: DATA_READY_TIMEOUT,
+    })
+    await expect(page.locator('[data-test="line-batch-chip"]').first()).toBeVisible({
+      timeout: DATA_READY_TIMEOUT,
+    })
   })
 })
 

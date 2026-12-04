@@ -63,7 +63,7 @@
 | З16а | Каталог кодов заказов (§6) сверяется спекой: каждый код, брошенный `throw new Error(…)` в `mocks/orders.ts` (и ещё четырёх файлах), обязан быть в §6, каждый код §6 — в `ERROR_KEYS` (`orderLineEdits.ts`), ни один не подстрока другого. Коды параметров списка у заказов свои: `INVALID_PAGE`, `INVALID_DATE_FILTER` (422), а не общий `VALIDATION_ERROR`; `CLIENT_NOT_FOUND` и `CATALOG_PRODUCT_NOT_FOUND` (404) в §6 и `ERROR_KEYS` уже есть | `src/services/mocks/order-audit-contract-conformance.spec.ts:14-20`, `:57-80`; `orders-backend-contract.md:433`, `:422`, `:428`; `orderLineEdits.ts:681-682`, `:379-380`; статусы — `mocks/orders.ts:5381-5386`, `:4811-4812`; бросок `INVALID_PAGE` — `orders.ts:1468` |
 | З17 | Этап 1 не сделан: `src/domain/measure.ts` нет, у товара нет `priceUomId`, у строки нет `measure` | `ls frontend_vue/src/domain` (нет `measure.ts`); `grep -n priceUomId src/types/product.ts` → только `LinkedSupplier` (`:32`) |
 | З18 | Похожего готового «поповера» нет. Закрытие кликом снаружи (`function onClickOutside` + `document.addEventListener('click', …)` на монтировании и снятие на размонтировании) написано **в пяти** компонентах `src/components/admin/ui/` одинаково по правилу; общего композабла нет (`grep -rn "useDismiss\|useClickOutside" src` → пусто, `@vueuse` в `package.json` нет). Закрытия по `Escape` нет ни в одном из пяти; `Escape` слушает только `AppModal.vue:29` | `CustomSelect.vue:43-50`, `RatingSelect.vue:34-41`, `TagInput.vue:62-69`, `DatePicker.vue:121-134`, `MultiSelect.vue:178-183`, `:220`, `:238`; `grep -n Escape` по пяти файлам → пусто |
-| З19 | Модалка добавления не знает ни клиента, ни валюты заказа; цена выбранной позиции — текст, не поле | `src/views/admin/orders/AddOrderItemsModal.vue:50-60` (пропсы), `:755` (`price-display`); зовут её `OrderCreatePage.vue:570` и `OrderCardPage.vue` (тег `<AddOrderItemsModal`) |
+| З19 | Модалка добавления не знает ни клиента, ни валюты заказа; цена выбранной позиции — текст, не поле | `src/views/admin/orders/AddOrderItemsModal.vue:50-60` (пропсы), `:755` (`price-display`); зовут её `OrderCreatePage.vue:538` и `OrderCardPage.vue` (тег `<AddOrderItemsModal`) |
 | З20 | Правка цены строки — операция `{ field: 'unitPrice'; value }` (вниз — скидка, вверх — наценка, `applyPriceEdit`) | `src/services/orderLineEdits.ts:67-99`; `src/domain/orderPricing.ts:275` |
 | З21 | Полная точность цены за единицу — приватная `rawUnitPrice`; наружу `calcLine` отдаёт `unitPrice` через `round4` | `orderPricing.ts:162`, `:247-264` |
 | З22 | Код единицы строки ↔ id справочника — пара `orderLineUnit` / `uomIdFromOrderLineUnit` | `src/domain/uom.ts:69`, `:82` |
@@ -639,7 +639,7 @@ npm run verify`; трогавшие моки заказов или товаро�
   `grep -n "edit" frontend_vue/src/views/admin/orders/OrderItemsTable.vue | grep -i "emit"`; пусто или
   файла нет — задача **падает** с текстом «этап 1 не вынес таблицу строк». `canTakePrice` — строка правится (`canEdit` этапа 1), иначе кнопки нет.
 - **Модалка добавления:** новые пропсы `clientId: string | null`, `orderCurrency: string`; значок у
-  выбранной позиции, поповер с `canTakePrice = false`. Оба вызова модалки (`OrderCreatePage.vue:570`,
+  выбранной позиции, поповер с `canTakePrice = false`. Оба вызова модалки (`OrderCreatePage.vue:538`,
   `OrderCardPage.vue` (тег `<AddOrderItemsModal`) передают клиента и валюту.
 - После успешного сохранения заказа — `invalidate()` кэша (Р5-14).
 
@@ -728,7 +728,7 @@ src/composables/useOrderCreate.spec.ts` — дополнить: «взять ц�
 ### Задача 9 — e2e и финальный свип
 Зависит от: 7 (и 8, если она сделана в этом прогоне).
 
-Сначала прочитать `tests/e2e/admin/orders/orders.spec.ts` (отгрузка — тест `:1493`) и
+Сначала прочитать `tests/e2e/admin/orders/orders.spec.ts` (отгрузка — тест `:1518`) и
 `tests/e2e/helpers/` (`openAdminCard`, `SNAPSHOT_OPTIONS` — `visual.ts:47`). Новый файл
 `tests/e2e/admin/orders/order-sales-history.spec.ts`:
 - данные создаются тестом, а не берутся из сида (#15): заказ клиенту на товар, отгрузка; затем

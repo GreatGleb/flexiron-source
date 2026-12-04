@@ -84,7 +84,7 @@
   форму: файлы бросают те же отказы через свой хелпер — `refuse(...)` (`mocks/orders.ts:5465`,
   `grep -c "throw refuse(" .../orders.ts` → 105) и `deny(...)` (`mocks/warehouse.ts:2079`, тот
   же `grep -c` с `deny(` → 52), оба возвращают `ApiRequestError`. Текст всё ещё доходит до
-  человека вместо перевода в заказах (`useOrderCreate.ts:506`, `error.value = String(e)`);
+  человека вместо перевода в заказах (`useOrderCreate.ts:567`, `error.value = String(e)`);
   склад починен — `useWarehouseOffcutCard.ts:220` уже читает код через `errorMessageKey`.
   Против настоящего API код лежит в `.code` (`types/api.ts:29`), а не в `message` — класс
   записан в баг-файлах пяти доменов.

@@ -152,7 +152,7 @@
   форматтер страницы: ``return `€ ${value.toFixed(2)}` `` (`SalesCrmPage.vue:43-45`), тогда как
   валютой владеют настройки (`constants.defaultCurrency`, `src/types/settings.ts:15-18`, сид
   `src/services/mocks/settings.ts:54-61`, справочник из трёх и более записей `:70-87`), и заказ её
-  у настроек уже спрашивает (`src/composables/useOrderCreate.ts:45`, применение
+  у настроек уже спрашивает (`src/composables/useOrderCreate.ts:52`, применение
   `mocks/orders.ts:1757` — `data.currency ?? 'EUR'`). Ту же константу на месте настройки сосед
   зафиксировал у трёх других доменов (см. аудит orders, графа «Значения по умолчанию» — литералы
   `0`, `21`, `'EUR'`; и `00-решения-владельца.md`, строка `finance · Значения по умолчанию`).

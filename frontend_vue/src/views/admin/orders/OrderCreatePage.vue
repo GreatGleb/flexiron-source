@@ -4,9 +4,9 @@ import { useRouter, onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useHead } from '@/composables/useHead'
 import { useOrderCreate } from '@/composables/useOrderCreate'
-import { useUnitLabel } from '@/composables/useUnitLabel'
 import { useOrderPermissions } from '@/composables/useOrderPermissions'
 import { formatCents as money } from '@/domain/orderPricing'
+import type { LineEditOp, LineKind } from '@/services/orderLineEdits'
 import GlassPanel from '@/components/admin/GlassPanel.vue'
 import Breadcrumb from '@/components/admin/Breadcrumb.vue'
 import InputGroup from '@/components/admin/ui/InputGroup.vue'
@@ -20,6 +20,7 @@ import DropZone from '@/components/admin/ui/DropZone.vue'
 import Pagination from '@/components/admin/ui/Pagination.vue'
 import AddOrderItemsModal from './AddOrderItemsModal.vue'
 import AddOrderServicesModal from './AddOrderServicesModal.vue'
+import OrderItemsTable from './OrderItemsTable.vue'
 import type { Client } from '@/types/client'
 
 import '@styles/admin/components/_entity-card-layout.css'
@@ -32,7 +33,6 @@ import '@styles/admin/orders_create.css'
 
 const router = useRouter()
 const { t } = useI18n()
-const unitLabel = useUnitLabel()
 
 useHead({
   title: () => `Flexiron — ${t('orders.create_title')}`,
@@ -60,6 +60,7 @@ const {
   removeService,
   onFilesUploaded,
   removeFile,
+  editLine,
   handleSave,
 } = useOrderCreate()
 
@@ -108,6 +109,18 @@ function onClientPicked(client: Client) {
 // ─── Items modals ──────────────────────────────────────────────
 const showAddItemsModal = ref(false)
 const showAddServicesModal = ref(false)
+
+/** На странице создания возвратов нет — таблице нужна пустая карта за линию. */
+const returnedByLine: Record<string, number> = {}
+
+/**
+ * Правка строки в таблице товаров: проброс к `editLine` из `useOrderCreate`.
+ * Ни счёта, ни проверок здесь — одна реализация правила правки на обе
+ * страницы, ровно как и таблица у них теперь одна.
+ */
+function onLineEdit(lineId: string, kind: LineKind, op: LineEditOp) {
+  editLine(lineId, kind, op)
+}
 
 // Named handlers rather than two statements inline: Prettier reformats an inline
 // "a = false; b($event)" onto separate lines, which Vue's expression parser
@@ -378,61 +391,16 @@ onMounted(loadClients)
         </div>
       </div>
 
-      <GlassPanel data-test="order-create-items">
-        <template #header>
-          <span class="panel-title">{{ t('orders.section_items') }}</span>
-          <button
-            class="btn btn-sm btn-primary"
-            data-test="order-create-add-item-btn"
-            @click="showAddItemsModal = true"
-          >
-            <SvgIcon name="plus-add" :width="14" :height="14" />
-            {{ t('orders.btn_add_item') }}
-          </button>
-        </template>
-        <div v-if="localOrder.items.length === 0" class="empty-state-inline">
-          <p>{{ t('orders.items_empty') }}</p>
-        </div>
-        <div v-else class="data-table-wrapper">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>{{ t('orders.col_line') }}</th>
-                <th>{{ t('orders.col_product') }}</th>
-                <th>{{ t('orders.col_quantity') }}</th>
-                <th>{{ t('orders.col_unit') }}</th>
-                <th>{{ t('orders.col_unit_price') }}</th>
-                <th>{{ t('orders.col_total_price') }}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="item in localOrder.items"
-                :key="item.id"
-                class="order-item-row"
-                data-test="order-create-item-row"
-              >
-                <td>{{ item.lineNumber }}</td>
-                <td>{{ item.productName }}</td>
-                <td>{{ item.quantity }}</td>
-                <td>{{ unitLabel(item.unit) }}</td>
-                <td>{{ money(item.unitPrice) }}</td>
-                <td>{{ money(item.totalPrice) }}</td>
-                <td>
-                  <button
-                    v-tooltip="t('orders.btn_remove_item')"
-                    class="action-icon-btn action-danger"
-                    @click="removeItem(item.id)"
-                  >
-                    <SvgIcon name="trash" :width="14" :height="14" />
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </GlassPanel>
+      <OrderItemsTable
+        :items="localOrder.items"
+        :can-see-cost="showCost"
+        :can-set-manual-cost="false"
+        :returned-by-line="returnedByLine"
+        mode="create"
+        @add="showAddItemsModal = true"
+        @edit="onLineEdit"
+        @remove="removeItem"
+      />
 
       <GlassPanel data-test="order-create-services">
         <template #header>

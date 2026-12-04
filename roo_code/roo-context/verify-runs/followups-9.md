@@ -357,7 +357,7 @@ e2e на карточку). Заказ, созданный тестом, сни�
 известно из того же прогона.
 
 Почему обход всех пяти клиентов, а не двух: список страницы создания заказа сортирован по
-имени (`useOrderCreate.ts:133`), размер страницы 5 (`usePagination(5)`), и первые пять по
+имени (`useOrderCreate.ts:140`), размер страницы 5 (`usePagination(5)`), и первые пять по
 сиду дают `30, 90, 60, 14, 30` — четыре разных значения:
 
 ```
@@ -377,7 +377,7 @@ $ node -e "…разбор src/services/mocks/clients.ts, сортировка �
 
 | № | Что сломано | Команда | Результат |
 |---|---|---|---|
-| 1 | `OrderCreatePage.vue:280`: `selectedClient.paymentTermsDays` → `0` | `-g "payment terms\|picked with"` | **2 failed** — `expect(new Set(shown.values()).size).toBeGreaterThan(1)` (2110) и `expect(days).toBeGreaterThan(0)` (2141). До правки этот же слом давал `1 passed` |
+| 1 | `OrderCreatePage.vue:293`: `selectedClient.paymentTermsDays` → `0` | `-g "payment terms\|picked with"` | **2 failed** — `expect(new Set(shown.values()).size).toBeGreaterThan(1)` (2110) и `expect(days).toBeGreaterThan(0)` (2141). До правки этот же слом давал `1 passed` |
 | 2 | там же: → `clients[0]!.paymentTermsDays` (чужие условия вместо условий выбранного) | `-g "own payment terms"` | **1 failed** — 2110: все клиенты получили одно число |
 | 3 | `OrderCardPage.vue`: `InputGroup` с условиями удалён целиком (строки 1130–1135) | `-g "picked with"` | **1 failed** — `element(s) not found` на `[data-test="field-payment-terms"]` (2146) |
 | 4 | `mocks/orders.ts:1664`: `clientPaymentTermsDays: client.paymentTermsDays` → `0` (снимок при создании) | `-g "picked with"` | **1 failed** — `Expected: "30 days"`, `Received: "0 days"` (2146) |

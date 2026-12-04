@@ -229,7 +229,7 @@ currency: data.currency ?? 'EUR',                                  // :1638 — 
 `defaultDiscountPercent` (`frontend_vue/src/types/settings.ts:15-18`, сид
 `frontend_vue/src/services/mocks/settings.ts:55-58`). Расхождение измеримо на месте: страница
 создания считает превью итога по `settings.constants.vatRate`
-(`frontend_vue/src/composables/useOrderCreate.ts:388`), а сервер запишет 21 — при ставке
+(`frontend_vue/src/composables/useOrderCreate.ts:441`), а сервер запишет 21 — при ставке
 арендатора, отличной от 21, показанный и сохранённый итог разойдутся. И валюта: форма
 подставляет `settings.constants.defaultCurrency` (`:43`), но если поле уедет пустым, сервер
 подставит `'EUR'`, тогда как функция «взять базовую валюту арендатора» в проекте уже есть и

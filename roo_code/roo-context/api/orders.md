@@ -163,12 +163,12 @@ Save-режим: только чтение, четыре вызывающих �
 `mocks/settings.ts:55-58`), а функция «взять базовую валюту» в домене уже есть и здесь не зовётся
 (`baseCurrencyOf`, `services/orderLines.ts:168-176`). Цена расхождения измерима на месте: страница
 создания считает превью итога по `settings.constants.vatRate`
-(`composables/useOrderCreate.ts:388`) и подставляет `settings.constants.defaultCurrency` в форму
+(`composables/useOrderCreate.ts:441`) и подставляет `settings.constants.defaultCurrency` в форму
 (`:43`), а сервер запишет `21` и `'EUR'`. **Сервер обязан брать все четыре из настроек арендатора.**
 
 Save-режим: quick-action страницы создания — один POST, затем `PATCH` заметок, затем по запросу на
 строку, услугу и файл, и в конце `GET /orders/:id`
-(`composables/useOrderCreate.ts:446-504`).
+(`composables/useOrderCreate.ts:499-565`).
 
 ---
 
@@ -404,7 +404,7 @@ batchPicks?, offcutIds?, version? }` (`addOrderItem`, `services/ordersService.ts
 Save-режим: clean-slate, **шаг 2** — новые строки уходят раньше своих правок, чтобы правке было на
 что лечь (`composables/useOrderCard.ts:447-467`); `discountPercent` шлётся **явно**, иначе сервер
 подставил бы своё умолчание и строка изменилась бы под админом (`:448-450`). Второй вызывающий —
-создание заказа (`composables/useOrderCreate.ts:467-478`).
+создание заказа (`composables/useOrderCreate.ts:520-539`).
 
 ---
 
@@ -646,7 +646,7 @@ Save-режим: quick-action; перед записью — превью тем
 
 Save-режим: clean-slate, **шаг 2**, сразу после товарных строк
 (`composables/useOrderCard.ts:467-482`); второй вызывающий — создание заказа
-(`composables/useOrderCreate.ts:485-492`).
+(`composables/useOrderCreate.ts:546-553`).
 
 ---
 
@@ -1223,7 +1223,7 @@ Save-режим: quick-action из двух мест — карточка зак
 (`types/settings.ts:15-18`, сид `mocks/settings.ts:55-58`). Разобрано в `POST /api/orders`; сервер
 обязан брать все четыре из настроек. `vatMode` выводится из `documentType` **дважды** — на сервере
 (`mocks/orders.ts:1755`) и вторым экземпляром в форме создания
-(`composables/useOrderCreate.ts:382-383`). Базовая валюта себестоимости строки берётся правильно,
+(`composables/useOrderCreate.ts:435-436`). Базовая валюта себестоимости строки берётся правильно,
 через одну функцию (`baseCurrencyOf`, `services/orderLines.ts:168-176`, применение
 `mocks/orders.ts:2556`). Прочие константы: статус нового заказа `'new'` (`mocks/orders.ts:1756`);
 размер страницы `25` — дважды, дефолтом `usePagination()` (`composables/usePagination.ts:3`) и
@@ -1466,7 +1466,7 @@ Save-режим: quick-action из двух мест — карточка зак
    Сегодня из четырёх констант одного литерала объекта настройку читает **одна**: маржа
    (`mocks/orders.ts:1752`) против литералов `0`, `21`, `'EUR'` (`:1750`, `:1753`, `:1754`) при
    том, что `GlobalConstants` владеет всеми четырьмя (`types/settings.ts:25-42`). Превью страницы
-   создания при этом считает по `settings.constants.vatRate` (`useOrderCreate.ts:388`), то есть
+   создания при этом считает по `settings.constants.vatRate` (`useOrderCreate.ts:441`), то есть
    список и превью уже расходятся между собой. Это работа по коду, не открытый вопрос.
 2. **Решено 2026-09-09 (П51): все три названы нужными типами** — заказ отгружен, счёт выставлен,
    возврат товара; корректировка выданного документа в перечень не вошла и уведомления не рождает

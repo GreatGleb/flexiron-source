@@ -173,7 +173,7 @@ interface SalesCrmStats {
   (`constants.defaultCurrency`, [`types/settings.ts:15-18`](../../../frontend_vue/src/types/settings.ts),
   справочник [`services/mocks/settings.ts:72-89`](../../../frontend_vue/src/services/mocks/settings.ts)),
   и заказ её у настроек уже спрашивает
-  ([`composables/useOrderCreate.ts:45`](../../../frontend_vue/src/composables/useOrderCreate.ts),
+  ([`composables/useOrderCreate.ts:52`](../../../frontend_vue/src/composables/useOrderCreate.ts),
   применение `mocks/orders.ts:1757`). Общее правило — §14 соглашений («справочник принадлежит
   серверу, во фронте его копии быть не должно»); здесь это БАГ-02;
 - **окно периода** — «этот месяц» жёстко: `setDate(1)` плюс `setHours(0,0,0,0)` от текущей даты

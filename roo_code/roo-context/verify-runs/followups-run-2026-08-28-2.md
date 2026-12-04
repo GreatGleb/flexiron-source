@@ -203,7 +203,7 @@ export function suggestedDocumentType(country: string | null | undefined): Order
 ```
 
 Две ветки, третьей нет, формулировка совпадает с планом дословно. Вызывается по-прежнему
-из одного места — `useOrderCreate.ts:186`, внутри `selectClient`, а не вотчером на
+из одного места — `useOrderCreate.ts:193`, внутри `selectClient`, а не вотчером на
 `clientId`: менеджер вправе предложение поменять, и последующие правки заказа его не
 затирают (ТЗ, Process 2.1 §2). `grep` подтверждает единственность вызова.
 

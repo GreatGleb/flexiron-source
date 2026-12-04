@@ -35,8 +35,8 @@ test.describe('Обрезки в добавлении позиции заказ�
   test('под выбранным товаром показываются его свободные куски', async ({ page }) => {
     const { productName, batchNumber } = await firstAvailableOffcut(page)
 
-    await openAdminPage(page, '/admin/orders/new', '[data-test="order-create-add-item-btn"]')
-    await page.locator('[data-test="order-create-add-item-btn"]').click()
+    await openAdminPage(page, '/admin/orders/new', '[data-test="order-add-item-btn"]')
+    await page.locator('[data-test="order-add-item-btn"]').click()
     const modal = page.locator('[data-test="add-order-items-modal"]')
     await expect(modal).toBeVisible({ timeout: DATA_READY_TIMEOUT })
 
@@ -65,8 +65,8 @@ test.describe('Обрезки в добавлении позиции заказ�
   test('выбор куска поднимает количество строки до его материала', async ({ page }) => {
     const { productName, batchNumber } = await firstAvailableOffcut(page)
 
-    await openAdminPage(page, '/admin/orders/new', '[data-test="order-create-add-item-btn"]')
-    await page.locator('[data-test="order-create-add-item-btn"]').click()
+    await openAdminPage(page, '/admin/orders/new', '[data-test="order-add-item-btn"]')
+    await page.locator('[data-test="order-add-item-btn"]').click()
     const modal = page.locator('[data-test="add-order-items-modal"]')
     await modal.locator('[data-test="add-items-filters"] input').fill(productName)
     await modal.locator('[data-test="add-items-product-row"]').first().click()
@@ -102,8 +102,8 @@ test.describe('Обрезки в добавлении позиции заказ�
   test('рядом стоит ссылка на экран резки', async ({ page }) => {
     const { productName } = await firstAvailableOffcut(page)
 
-    await openAdminPage(page, '/admin/orders/new', '[data-test="order-create-add-item-btn"]')
-    await page.locator('[data-test="order-create-add-item-btn"]').click()
+    await openAdminPage(page, '/admin/orders/new', '[data-test="order-add-item-btn"]')
+    await page.locator('[data-test="order-add-item-btn"]').click()
     const modal = page.locator('[data-test="add-order-items-modal"]')
     await modal.locator('[data-test="add-items-filters"] input').fill(productName)
     await modal.locator('[data-test="add-items-product-row"]').first().click()

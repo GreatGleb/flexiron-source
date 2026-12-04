@@ -109,7 +109,7 @@ INV2 exit=1
 cd frontend_vue && npx playwright test tests/e2e/admin/orders/ --reporter=line > /tmp/e2e-after.txt 2>&1
 exit=1
    1 failed
-    [chromium] › tests/e2e/admin/orders/orders.spec.ts:1691:5 › Order Card › ширина таблицы позиций › ни одно значение в поле ввода не обрезано (ORD-100)
+    [chromium] › tests/e2e/admin/orders/orders.spec.ts:1716:5 › Order Card › ширина таблицы позиций › ни одно значение в поле ввода не обрезано (ORD-100)
    133 passed (3.1m)
 ```
 

@@ -428,3 +428,123 @@ describe('useOrderCreate — тип документов предлагаетс�
     expect(page.form.value.documentType).toBe('local')
   })
 })
+
+/**
+ * Правка строки на странице создания (задача 10е плана этапа 1).
+ *
+ * Правка одна и та же для обеих страниц — `applyLineEdit`. Тест держит двери,
+ * которые проверяет приёмка: отказ не меняет строку, смена единицы не двигает
+ * сумму, наценка и цена двигают друг друга.
+ */
+describe('useOrderCreate — правка строки на создании', () => {
+  /**
+   * Мера метрового товара с весом: склад и продажа в метрах, 0,888 кг/м.
+   * Пересчёт м ↔ кг идёт через `weightPerWarehouseUnitKg`, а не через вес
+   * хлыста — ровно та мера, на которой держится смена единицы в `applyUnitChange`.
+   */
+  const REBAR_MEASURE = {
+    baseUomId: 'uom-m',
+    perBase: { 'uom-m': 1, 'uom-kg': 0.888 },
+    source: 'product' as const,
+  }
+
+  /** Строка с мерой — базовый случай для всех проверок ниже. */
+  function lineWithMeasure(
+    page: ReturnType<typeof useOrderCreate>,
+    over: Partial<typeof PIPE> = {},
+  ) {
+    page.addItem({
+      ...PIPE,
+      quantity: 10,
+      unitCost: 7.8,
+      unitPrice: 12,
+      measure: REBAR_MEASURE,
+      ...over,
+    })
+    return page.localOrder.value.items[0]!
+  }
+
+  it('отказ правки не меняет локальную строку ни одним полем', () => {
+    const page = useOrderCreate()
+    page.form.value.clientId = 'cli-1'
+    const line = lineWithMeasure(page)
+
+    const before = {
+      quantity: line.quantity,
+      unit: line.unit,
+      unitCost: line.unitCost,
+      unitPrice: line.unitPrice,
+      totalPrice: line.totalPrice,
+      marginPercent: line.marginPercent,
+      discountPercent: line.discountPercent,
+      manualUnitPrice: line.manualUnitPrice,
+      namedUnitPrice: line.namedUnitPrice,
+      allocations: JSON.stringify(line.allocations),
+    }
+
+    // ZERO_QUANTITY — тот же отказ, что даст и карточка; ловится он одним
+    // `applyLineEdit`, поэтому и фраза в тосте та же (`orders.error_zero_quantity`).
+    expect(page.editLine(line.id, 'item', { field: 'quantity', value: 0 })).toBe(false)
+
+    expect(line.quantity).toBe(before.quantity)
+    expect(line.unit).toBe(before.unit)
+    expect(line.unitCost).toBe(before.unitCost)
+    expect(line.unitPrice).toBe(before.unitPrice)
+    expect(line.totalPrice).toBe(before.totalPrice)
+    expect(line.marginPercent).toBe(before.marginPercent)
+    expect(line.discountPercent).toBe(before.discountPercent)
+    expect(line.manualUnitPrice).toBe(before.manualUnitPrice)
+    expect(line.namedUnitPrice).toBe(before.namedUnitPrice)
+    expect(JSON.stringify(line.allocations)).toBe(before.allocations)
+  })
+
+  it('смена единицы м → кг не двигает сумму строки до цента', () => {
+    const page = useOrderCreate()
+    page.form.value.clientId = 'cli-1'
+    const line = lineWithMeasure(page)
+    const totalBefore = line.totalPrice
+    const unitPriceBefore = line.unitPrice
+    const quantityBefore = line.quantity
+    expect(line.unit).toBe('m')
+    expect(totalBefore).toBeGreaterThan(0)
+    expect(unitPriceBefore).toBeGreaterThan(0)
+
+    expect(page.editLine(line.id, 'item', { field: 'unit', value: 'kg' })).toBe(true)
+
+    // Единица — новая; количество и цена пересчитаны вместе, а не переписаны
+    // по одному. Без пересчёта было бы `unit='kg'` при `quantity=10` — то есть
+    // та же десятка метров считалась бы килограммами.
+    expect(line.unit).toBe('kg')
+    expect(line.quantity).not.toBe(quantityBefore)
+    expect(line.unitPrice).not.toBe(unitPriceBefore)
+    // А сумма строки — прежняя: это и есть проверка приёмки.
+    expect(line.totalPrice).toBeCloseTo(totalBefore, 2)
+  })
+
+  it('правка маржи меняет цену строки', () => {
+    const page = useOrderCreate()
+    page.form.value.clientId = 'cli-1'
+    const line = lineWithMeasure(page, { quantity: 1, unitCost: 100, unitPrice: 120 })
+    expect(line.unitCost).toBe(100)
+    expect(line.unitPrice).toBeCloseTo(120, 2)
+
+    expect(page.editLine(line.id, 'item', { field: 'marginPercent', value: 50 })).toBe(true)
+
+    // Себестоимость — факт склада и не двигается; цена — правило наценки.
+    expect(line.unitCost).toBe(100)
+    expect(line.unitPrice).toBeCloseTo(150, 2)
+  })
+
+  it('правка цены меняет маржу строки', () => {
+    const page = useOrderCreate()
+    page.form.value.clientId = 'cli-1'
+    const line = lineWithMeasure(page, { quantity: 1, unitCost: 100, unitPrice: 120 })
+    expect(line.marginPercent).toBeCloseTo(20, 4)
+
+    expect(page.editLine(line.id, 'item', { field: 'unitPrice', value: 150 })).toBe(true)
+
+    // То же правило репрайсинга: назвали цену выше — наценка подстроилась.
+    expect(line.unitPrice).toBeCloseTo(150, 2)
+    expect(line.marginPercent).toBeCloseTo(50, 4)
+  })
+})

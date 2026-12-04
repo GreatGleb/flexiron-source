@@ -27,6 +27,13 @@ import {
 import { rollupOrder, type VatMode } from '@/domain/orderPricing'
 import { suggestedDocumentType } from '@/domain/countries'
 import type { LineMeasure } from '@/domain/measure'
+import {
+  applyLineEdit,
+  lineEditErrorKey,
+  type LineEditContext,
+  type LineEditOp,
+  type LineKind,
+} from '@/services/orderLineEdits'
 
 export function useOrderCreate() {
   const { t } = useI18n()
@@ -371,6 +378,52 @@ export function useOrderCreate() {
     }
   }
 
+  // ─── Line edits ────────────────────────────────────────────────────────
+  //
+  // The same function the card runs (`services/orderLineEdits.ts`) over the
+  // local line: one rule for what an edit does, whether the order exists on
+  // the server or not. A second way to reprice a line here — a price written
+  // into a field, a margin computed beside `applyLineEdit` — would drift from
+  // the card on the first change and store something the reader did not see.
+  //
+  // Refusal, not silence: `applyLineEdit` throws before writing anything, so a
+  // refused edit leaves the line untouched; the same `lineEditErrorKey` the
+  // card uses turns the code into a sentence the reader can act on, and this
+  // returns false so the caller can stop.
+  //
+  // Context — what a line edit cannot read off the line itself. Only the
+  // default discount is here, because that is the one field of the order the
+  // edits reference (`resetPrice` re-applies it). The ladder (`costTopUp`) and
+  // the batch offers (`batchOffers`) belong to a SAVED order — a line here has
+  // no server id and the warehouse has never been asked what to give it, so
+  // those fields are left out on purpose. That is the same "no word from the
+  // warehouse" state a row that has never been to the server is already in,
+  // not a second path that quietly answers differently.
+  function editLine(lineId: string, kind: LineKind, op: LineEditOp): boolean {
+    const line =
+      kind === 'item'
+        ? localOrder.value.items.find((i) => i.id === lineId)
+        : localOrder.value.services.find((s) => s.id === lineId)
+    if (!line) return false
+
+    const ctx: LineEditContext = {
+      // Умолчание скидки заказа — из настроек, а не из формы: на странице
+      // создания собственного поля скидки заказа нет (её задаёт модалка
+      // добавления позиции, `settings.constants.defaultDiscountPercent`).
+      // Второе число рядом разошлось бы с ним на первой правке.
+      defaultDiscountPercent: settings.constants.defaultDiscountPercent,
+    }
+
+    try {
+      applyLineEdit(line, op, ctx)
+    } catch (e) {
+      toast.error(t(lineEditErrorKey(e)))
+      return false
+    }
+    recalcLocalTotals()
+    return true
+  }
+
   // ─── Local totals ──────────────────────────────────────────────────────
   //
   // Same pricing module as everywhere else: no second VAT rate, no invented
@@ -475,6 +528,14 @@ export function useOrderCreate() {
           discountPercent: item.discountPercent,
           // Куски, выбранные руками: FIFO их не найдёт — он строится только из партий.
           offcutIds: offcutsByLine.value.get(item.id),
+          // `batchPicks` НЕ отправляется, и это решение, а не пропуск (задача
+          // 10е плана этапа 1, п. 5). Выбор партии — операция, которой нужны
+          // `orderId`, `lineId` и предложения `GET /warehouse/batches/offers`
+          // от склада; у несохранённого заказа нет ни того, ни другого, ни
+          // третьего. Писать ветку, которая никогда не выполняется, — это
+          // заводить второй путь к тому же полю, который придёт только на
+          // карточке (задача 9). Единица же шлётся: она уже выбрана на странице
+          // создания и обязана приехать ровно такой, какой была на экране.
         })
         savedLineIds.value.add(item.id)
       }
@@ -550,6 +611,7 @@ export function useOrderCreate() {
     removeService,
     onFilesUploaded,
     removeFile,
+    editLine,
     handleSave,
   }
 }

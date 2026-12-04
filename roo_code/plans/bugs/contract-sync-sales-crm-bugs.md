@@ -130,7 +130,7 @@ function formatCurrency(value: number): string {
    (`frontend_vue/src/services/mocks/orders.ts:1706`) — ни группировки, ни фильтра по
    `o.currency`. Валюта заказа берётся у настроек при создании
    (`data.currency ?? 'EUR'`, `frontend_vue/src/services/mocks/orders.ts:1757`; форма подставляет
-   `settings.constants.defaultCurrency`, `frontend_vue/src/composables/useOrderCreate.ts:45`), а
+   `settings.constants.defaultCurrency`, `frontend_vue/src/composables/useOrderCreate.ts:52`), а
    справочник настроек содержит не одну запись (`EUR`, `USD`, `GBP`, …,
    `frontend_vue/src/services/mocks/settings.ts:72-89`). Курса в проекте нет нигде, то есть
    сложить их и нельзя — валюта у суммы это подпись, а не множитель.

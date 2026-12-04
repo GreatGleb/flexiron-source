@@ -39,7 +39,7 @@ cd frontend_vue && grep -rn "margin-negative" src --include=*.css --include=*.sc
 src/styles/admin/orders_card.css:263:.order-lines-table .margin-negative {
 src/views/admin/orders/OrderCardPage.vue:1678:                    :class="{ 'margin-negative': lineMargin(svc) < 0 }"
 src/views/admin/orders/OrderCardPage.vue:2290:                :class="{ 'margin-negative': line.shippable < line.remaining }"
-src/views/admin/orders/OrderItemsTable.vue:459:              :class="{ 'margin-negative': lineMargin(item) < 0 }"
+src/views/admin/orders/OrderItemsTable.vue:466:              :class="{ 'margin-negative': lineMargin(item) < 0 }"
 ```
 
 Это состояние ДО правки: одно объявление и три читателя. Новые имена и новые символы
@@ -126,7 +126,7 @@ src/views/admin/settings/SettingsLayout.vue:372:  newUom.value = { code: '', nam
 ```
 cd frontend_vue && grep -rn "lineWeightIn(\|weightOfLines(" src --include=*.ts --include=*.vue | grep -v "\.spec\.ts" | sort
 src/composables/useOrderCard.ts:371:  const weight = computed(() => weightOfLines(order.value?.items ?? []))
-src/composables/useOrderCreate.ts:399:      totalWeight: weightOfLines(localOrder.value.items).kg,
+src/composables/useOrderCreate.ts:452:      totalWeight: weightOfLines(localOrder.value.items).kg,
 src/services/mocks/orders.ts:255:  order.totalWeight = weightOfLines(order.items).kg
 src/services/orderLineCells.ts:318:  const kg = lineWeightIn(line, 'uom-kg')
 src/services/orderLineCells.ts:362:  const weight = lineWeightIn(line, marginWeightUom(line))

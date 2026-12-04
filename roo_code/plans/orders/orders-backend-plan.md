@@ -887,8 +887,8 @@ print(sum(len(p.findall(open(f,encoding='utf8').read())) for f in sys.argv[1:]))
 | З21 | **Сторож §6 ослеп:** `thrownCodes()` ищет только `throw new Error\(` и видит 25 кодов вместо 87; зелёный (7 из 7) | `frontend_vue/src/services/mocks/order-audit-contract-conformance.spec.ts:27-41` (регулярка — `:32`); 87 — это Г2-1 ниже (отдельный скрипт, `refuse(` он уже видит); 25 — тот же скрипт с одной формой `throw new Error\(`; `npx vitest run --config vitest.audit.config.ts src/services/mocks/order-audit-contract-conformance.spec.ts` → `7 passed` |
 | З22 | Отказы общих слоёв (`orderPricing.ts` 30 бросков, `orderLineEdits.ts` 5) выходят из мока **голым `Error` без статуса** — обёртки на границе нет | `frontend_vue/src/services/mocks/orders.ts:2646` (`applyLineEdit` без `try`); `grep -c "throw new Error(" frontend_vue/src/domain/orderPricing.ts` → 30 |
 | З23 | `order-audit-*.spec.ts` исключены из `vitest run`: команда `npx vitest run src/services/mocks/order-audit-….spec.ts` отвечает `No test files found` и выходит **1** | `frontend_vue/vitest.config.ts:26`; запускаются только `--config vitest.audit.config.ts` (`frontend_vue/vitest.audit.config.ts:21`) или `npm run test:audit` (`frontend_vue/package.json:19`) |
-| З24 | Создание заказа — всё ещё цепочка `1 + N + M + K` запросов, а не одно тело (П104 в коде не исполнено) | `frontend_vue/src/composables/useOrderCreate.ts:446` (`createOrder`), `:440`, `:458`, `:470`; тело — `{ clientId: string, documentType, currency? }`, `frontend_vue/src/services/ordersService.ts:75-81` |
-| З25 | Без клиента заказ не создаётся нигде: мок — `CLIENT_NOT_FOUND`, страница — `orders.error_no_client`; `PATCH /orders/:id` клиента не принимает вовсе | `frontend_vue/src/services/mocks/orders.ts:1739`; `frontend_vue/src/composables/useOrderCreate.ts:193`; `mockPatchOrder` — `frontend_vue/src/services/mocks/orders.ts:1817` |
+| З24 | Создание заказа — всё ещё цепочка `1 + N + M + K` запросов, а не одно тело (П104 в коде не исполнено) | `frontend_vue/src/composables/useOrderCreate.ts:499` (`createOrder`), `:440`, `:458`, `:470`; тело — `{ clientId: string, documentType, currency? }`, `frontend_vue/src/services/ordersService.ts:75-81` |
+| З25 | Без клиента заказ не создаётся нигде: мок — `CLIENT_NOT_FOUND`, страница — `orders.error_no_client`; `PATCH /orders/:id` клиента не принимает вовсе | `frontend_vue/src/services/mocks/orders.ts:1739`; `frontend_vue/src/composables/useOrderCreate.ts:200`; `mockPatchOrder` — `frontend_vue/src/services/mocks/orders.ts:1817` |
 | З26 | Мост к статусам в моке — склейка `st-<status>` | `frontend_vue/src/services/mocks/orders.ts:1857`; 15 статусов — `frontend_vue/src/domain/orderStatus.ts:15-31` |
 | З27 | Пропил — списание склада, а не количество строки: «клиент купил 2500 мм — со склада ушло 2503 мм» | `frontend_vue/src/domain/cutting.ts:6`, `:131` (`kerfInBatchUnit`) |
 | З28 | Бэкенд-набор сейчас зелёный: `Ran 829 tests … OK` | `cd backend && python3 -m unittest discover -s tests -t .` |
@@ -1114,9 +1114,9 @@ backend/app/modules/warehouse/features/` находит только списк�
 **Р2-20. Фронт П151 (страница «Новый заказ» без клиента) — задача 5 этапа 6, не этого этапа;
 стык — задача 23.** П151 называет затронутыми «orders (страница создания, `useOrderCreate`)»
 (`roo_code/plans/api/audit/00-решения-владельца.md:2978`). Сегодня требование клиента живёт в трёх
-местах: проверка `clientId` (`frontend_vue/src/composables/useOrderCreate.ts:192-193`), тост в
-`handleSave` (`:408-409`), звёздочка `required-star` (`frontend_vue/src/views/admin/orders/OrderCreatePage.vue:248`);
-не-null утверждается `clientId: form.value.clientId!` (`useOrderCreate.ts:447`); тип `Order.clientId`
+местах: проверка `clientId` (`frontend_vue/src/composables/useOrderCreate.ts:199-200`), тост в
+`handleSave` (`:408-409`), звёздочка `required-star` (`frontend_vue/src/views/admin/orders/OrderCreatePage.vue:261`);
+не-null утверждается `clientId: form.value.clientId!` (`useOrderCreate.ts:500`); тип `Order.clientId`
 — `string` (`frontend_vue/src/types/order.ts:21`), мок отказывает без клиента
 (`frontend_vue/src/services/mocks/orders.ts:1738-1739`). План этапа 6, сверенный 2026-12-02, всё
 это берёт на себя: Р6-17 и его задача 5 («Задача 5 — «Новый заказ» без клиента (П151)») —
@@ -1465,7 +1465,7 @@ OK; линзы Б1–Б5, Л9 (инверсия на каждое утвержд
 (`createOrder`, `mockCreateOrder`, `useOrderCreate.ts` — Р2-20); порядок между ними любой. Скил `vue-rules.md`. Файлы: `frontend_vue/src/services/ordersService.ts`
 (`createOrder`, `:75-81`), `frontend_vue/src/services/mocks/orders.ts` (`mockCreateOrder`, `:1732`),
 `frontend_vue/src/services/mocks/index.ts` (ветка роута `POST /api/orders`, `:1117`),
-`frontend_vue/src/composables/useOrderCreate.ts` (`handleSave`, `:434-497`),
+`frontend_vue/src/composables/useOrderCreate.ts` (`handleSave`, `:487-558`),
 `frontend_vue/src/composables/useOrderCreate.spec.ts`, новая спека
 `frontend_vue/src/services/mocks/order-audit-create-atomic.spec.ts` (имя `order-audit-*` — её гоняет
 `test:audit`, З23).
@@ -1476,7 +1476,7 @@ OK; линзы Б1–Б5, Л9 (инверсия на каждое утвержд
    `frontend_vue/src/services/mocks/orders.ts:2632-2646`, `draft`): упала любая часть — в `STORE`
    нет ни заказа, ни частей, номер не израсходован.
 3. `handleSave` шлёт одно тело вместо цепочки `1 + N + M + K` (З24); ветка «возобновления»
-   (`createdOrderId`, `useOrderCreate.ts:418`, `:445-451`) остаётся только для случая, когда заказ уже есть.
+   (`createdOrderId`, `useOrderCreate.ts:471`, `:498-504`) остаётся только для случая, когда заказ уже есть.
 4. Требование клиента, звёздочку и `orders.error_no_client` эта задача не трогает (Р2-20).
 
 Приёмка: `cd frontend_vue && npx vitest run --config vitest.audit.config.ts src/services/mocks/order-audit-create-atomic.spec.ts`

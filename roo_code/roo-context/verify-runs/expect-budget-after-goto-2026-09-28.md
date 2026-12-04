@@ -3264,7 +3264,7 @@ roo_code/plans/api/audit/orders.md: ссылок 871, битых 18, глаза�
   roo_code/plans/api/audit/orders.md:223 → mocks/orders.ts:3205-3205 — нет токена в диапазоне: в 2816-2816 нет ни одного из: «ORDER_NOT_FOUND»
   roo_code/plans/api/audit/orders.md:277 → mocks/orders.ts:1965-1965 — нет токена в диапазоне: в 1841-1841 нет ни одного из: «ApiResponse<Order>»
   roo_code/plans/api/audit/orders.md:289 → mocks/orders.ts:1732-1732 — нет токена в диапазоне: в 1616-1616 нет ни одного из: «CLIENT_NOT_FOUND»
-  roo_code/plans/api/audit/orders.md:290 → src/composables/useOrderCreate.ts:446-504 — нет токена в диапазоне: в 419-477 нет ни одного из: «PATCH»
+  roo_code/plans/api/audit/orders.md:290 → src/composables/useOrderCreate.ts:499-565 — нет токена в диапазоне: в 419-477 нет ни одного из: «PATCH»
   roo_code/plans/api/audit/orders.md:332 → mocks/orders.ts:2566-2566 — нет токена в диапазоне: в 2208-2208 нет ни одного из: «ApiResponse<OrderItem>»
   roo_code/plans/api/audit/orders.md:357 → src/composables/useOrderCard.ts:1625-1625 — нет токена в диапазоне: в 1568-1568 нет ни одного из: «line.shippedQuantity»
   roo_code/plans/api/audit/orders.md:420 → src/services/ordersService.ts:322-327 — нет токена в диапазоне: в 305-310 нет ни одного из: «Idempotency-Key»
