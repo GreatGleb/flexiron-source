@@ -129,9 +129,9 @@
 
 | Вызов | Условие |
 |---|---|
-| `frontend_vue/src/services/mocks/orders.ts:1915` | `oldStatus !== status` |
-| `frontend_vue/src/services/mocks/orders.ts:4389` | `wasReady` был ложью, заказ стал целиком под резерв |
-| `frontend_vue/src/services/mocks/orders.ts:4461` | `payment` положительный — возврат денег не «поступление» |
+| `frontend_vue/src/services/mocks/orders.ts:1909` | `oldStatus !== status` |
+| `frontend_vue/src/services/mocks/orders.ts:4436` | `wasReady` был ложью, заказ стал целиком под резерв |
+| `frontend_vue/src/services/mocks/orders.ts:4508` | `payment` положительный — возврат денег не «поступление» |
 | `frontend_vue/src/services/mocks/warehouse.ts:857` | создание партии |
 | `frontend_vue/src/services/mocks/warehouse.ts:1807` | только вновь открытая нехватка |
 | `frontend_vue/src/services/mocks/finance.ts:70` | первое обнаружение просрочки |
@@ -140,7 +140,7 @@
 
 **Ловушка для доменной фазы: адреса вызывающих в §10 соглашений устарели.** §10
 `roo_code/roo-context/api/00-conventions.md` называет те же восемь вызовов по состоянию до
-последних правок моков — `mocks/orders.ts:1908`, `:3929`, `:4001`, `mocks/warehouse.ts:1710`,
+последних правок моков — `mocks/orders.ts:1902`, `:3929`, `:4001`, `mocks/warehouse.ts:1710`,
 `mocks/bcc.ts:368`. Верны адреса таблицы выше (замер 2026-09-13). Домен, скопировавший адрес из
 §10 вместо собственного замера, получит у резолвера «нет токена в диапазоне» — **адреса берутся
 командой `grep -n "notify" frontend_vue/src/services/mocks/<домен>.ts`, а не копированием.**
@@ -212,8 +212,8 @@
 | `permissions_changed` | правка матрицы прав | config |
 
 Владение событием назначено по тому, где в коде лежит переход:
-`frontend_vue/src/services/mocks/orders.ts:4714` (создание счёта),
-`frontend_vue/src/services/ordersService.ts:337-338` (возвраты),
+`frontend_vue/src/services/mocks/orders.ts:4761` (создание счёта),
+`frontend_vue/src/services/ordersService.ts:345-346` (возвраты),
 `frontend_vue/src/domain/orderStatus.ts:20` (`shipped` — значение статуса заказа),
 `frontend_vue/src/services/mocks/suppliers.ts:451` (смена статуса поставщика),
 `frontend_vue/src/types/supplier.ts:10` (`blocked`),

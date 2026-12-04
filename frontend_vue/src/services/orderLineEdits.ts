@@ -10,7 +10,8 @@
  * cannot express order, and order decides the outcome: margin-then-price keeps
  * the manual price, price-then-margin clears the lock and reprices.
  */
-import type { OrderItem, OrderService } from '@/types/order'
+import type { OrderItem, OrderLineAllocation, OrderService } from '@/types/order'
+import type { BatchOffer, BatchPick } from '@/types/warehouse'
 import { errorMessageKey } from './apiErrorCode'
 import { convertQuantity, convertibleUnits, priceIn, wholeInPieces } from '@/domain/measure'
 import { orderLineUnit, uomIdFromOrderLineUnit } from '@/domain/uom'
@@ -25,15 +26,20 @@ import {
   canEditQuantity,
   isCostFrozen,
   resetLinePrice,
+  round2,
   type PricingLine,
 } from '@/domain/orderPricing'
 import {
   allocatedUnitCost,
   applyPricing,
+  batchPickShares,
+  costFromAllocations,
   projectItem,
   projectService,
+  settleStockCost,
   splitAllocations,
   splitsWholePiece,
+  takeFromLadder,
   toPricingLine,
   wholePieceRanges,
 } from './orderLines'
@@ -66,6 +72,19 @@ export type LineEditOp =
    * строка после такой «смены» врала бы и о весе, и о цене.
    */
   | { field: 'unit'; value: string }
+  /**
+   * Партии, выбранные РУКАМИ, и сколько брать из каждой (Р9). Количество — в
+   * единице ПАРТИИ: заказ спрашивает партию в её собственной мере.
+   *
+   * `null` — не «пустой выбор», а отдельное решение: назад к чистому FIFO.
+   * Пустой массив выражает то же самое, но `null` говорит это явно, и карточке
+   * не приходится угадывать, означает ли `[]` «ничего не выбрано» или «выбор
+   * снят».
+   *
+   * Стоит ПОСЛЕ количества (`deltaToOps`): сколько долей помещается в строку,
+   * решает количество, а не наоборот.
+   */
+  | { field: 'batchPicks'; picks: BatchPick[] | null }
   | { field: 'resetPrice' }
   | { field: 'resetCost' }
 
@@ -82,6 +101,8 @@ export type LineEditOp =
 export type LineEditDelta = Partial<OrderItem & OrderService> & {
   lineTotal?: number
   resetPrice?: boolean
+  /** Выбор партий (Р9): массив — выбранное первым, `null` — назад к FIFO. */
+  batchPicks?: BatchPick[] | null
 }
 
 export type LineKind = 'item' | 'service'
@@ -89,6 +110,25 @@ export type LineKind = 'item' | 'service'
 export interface LineEditContext {
   /** What "reset to computed" re-applies. The order's default, not the line's. */
   defaultDiscountPercent: number
+  /**
+   * Предложения партий для товара ЭТОЙ строки — ответ `GET /warehouse/batches/offers`,
+   * запрошенный с `orderId` и `lineId` строки (Р9).
+   *
+   * У чистой функции склада нет, а правка `batchPicks` без него невозможна: в
+   * предложении лежат единица партии, её цена и свободное за вычетом ЧУЖИХ
+   * резервов. Поле этого же контекста, а не второй контекст рядом: вопрос один —
+   * «чего правке не хватает, кроме самой строки», — и ответ на него один.
+   */
+  batchOffers?: readonly BatchOffer[]
+  /**
+   * Лестница добора этой строки — `order.costTopUp[line.id]`, в единице СТРОКИ.
+   *
+   * Клиент FIFO не считает (комментарий к `costTopUp` в `types/order.ts`): какие
+   * партии и в каком порядке отдаст полка — знание склада, и оно приезжает
+   * лестницей. Здесь с неё снимается то, что не покрыли обрезки и выбранные
+   * партии. Лестница расходуется — см. `takeFromLadder`.
+   */
+  costTopUp?: OrderLineAllocation[]
 }
 
 function isGoods(line: OrderItem | OrderService): line is OrderItem {
@@ -251,6 +291,65 @@ function applyUnitChange(
 }
 
 /**
+ * Р9: выбор партий — пересборка раскладки, а не пометка на ней.
+ *
+ * Порядок покрытия строки один на весь проект: **обрезки, партии, FIFO**.
+ * Обрезки выбирают отдельным полем (`offcutIds`) и глазами по размеру — выбор
+ * партий ими не распоряжается и оставляет их на месте. Выбранные партии ложатся
+ * следом с отметкой `pinned: true`, остальное добирается с лестницы `costTopUp`.
+ * Отметка нужна не ради вида: уменьшение количества режет раскладку с конца
+ * (`splitAllocations`), и выбранное, стоящее ПЕРЕД FIFO, уходит последним.
+ *
+ * Отгруженные доли не трогаются вовсе: они названы накладной, и переписать их
+ * значило бы сказать, что с полки ушло другое железо. Поэтому выбор помещается в
+ * НЕотгруженный остаток строки — то же, что делает сервер.
+ *
+ * FIFO здесь не считается: его считает сервер и присылает лестницей
+ * (`ctx.costTopUp`). Своя очередь по полке была бы вторым экземпляром правила —
+ * того самого, из которого вырос каждый аудит заказа.
+ */
+function applyBatchPicks(
+  line: OrderItem | OrderService,
+  pricing: PricingLine,
+  picks: BatchPick[] | null,
+  ctx: LineEditContext,
+): PricingLine {
+  // Партия — это товар, а у услуги товара нет. Через `deltaToOps` такая операция
+  // не собирается никогда (она строится только для `kind === 'item'`), поэтому
+  // это инвариант сервера, а не ответ человеку, — §6 контракта домена.
+  if (!isGoods(line)) throw new Error('INVALID_LINE')
+
+  const { shipped, remainder } = splitAllocations(line.allocations, line.shippedQuantity)
+  const offcuts = remainder.filter((a) => a.offcutId !== null)
+  const offers = ctx.batchOffers ?? []
+  const picked =
+    picks === null
+      ? []
+      : batchPickShares({
+          picks,
+          offerOf: (batchId) => offers.find((offer) => offer.batchId === batchId),
+          // Единица строки — идентификатором справочника: снимок меры ключуется ими.
+          lineUomId: uomIdFromOrderLineUnit(line.unit),
+          measure: line.measure,
+          lineQuantity: round2(line.quantity - line.shippedQuantity),
+        })
+
+  // Дальше — только запись: всё, что могло отказать, уже отказало.
+  const chosen = [...shipped, ...offcuts, ...picked]
+  const missing = round2(line.quantity - chosen.reduce((sum, a) => sum + a.quantity, 0))
+  // Лестницы может не быть (строка, о которой сервер ещё не говорил) или в ней
+  // может не хватить ступенек. Тогда клиент показывает строку покрытой лишь
+  // настолько, насколько он ЗНАЕТ, — то есть с оценкой вместо складской
+  // себестоимости, — и не достраивает очередь по полке сам. Ответ сервера на
+  // сохранении заменит превью: гадать здесь значило бы завести вторую FIFO.
+  const topUp = missing > 0 ? takeFromLadder(ctx.costTopUp ?? [], missing) : []
+  line.allocations = [...chosen, ...topUp]
+  // Себестоимость переезжает вслед за выбором: строка покрыта другим железом, и
+  // цена держится, а разницу берёт наценка — то же правило, что у добора.
+  return settleStockCost(pricing, costFromAllocations(line.allocations, line.quantity))
+}
+
+/**
  * Applies one edit to a line in place, including the projection the older parts
  * of the UI read. Throws on anything the model refuses, and throws BEFORE
  * writing anything, so a rejected edit leaves the line exactly as it was.
@@ -311,6 +410,9 @@ export function applyLineEdit(
     case 'unit':
       pricing = applyUnitChange(line, before, op.value)
       break
+    case 'batchPicks':
+      pricing = applyBatchPicks(line, before, op.picks, ctx)
+      break
   }
 
   applyPricing(line, pricing)
@@ -341,6 +443,8 @@ export function lineEditDelta(op: LineEditOp, kind: LineKind): LineEditDelta {
       return { manualUnitCost: null }
     case 'unit':
       return { unit: op.value }
+    case 'batchPicks':
+      return { batchPicks: op.picks }
   }
 }
 
@@ -364,6 +468,14 @@ export function deltaToOps(delta: LineEditDelta, kind: LineKind): LineEditOp[] {
   const ops: LineEditOp[] = []
   if (kind === 'item' && delta.unit !== undefined) ops.push({ field: 'unit', value: delta.unit })
   if (delta.quantity !== undefined) ops.push({ field: 'quantity', value: delta.quantity })
+  // Выбор партий — ПОСЛЕ количества, и это не вкус: сколько выбранных долей
+  // помещается в строку, решает количество, а то же тело вправе его менять.
+  // Разобранный раньше, выбор мерился бы против прежнего количества, а потом
+  // уменьшение строки срезало бы с конца ровно то, что человек только что выбрал.
+  // `null` — тоже операция («назад к FIFO»), поэтому сравнение с `undefined`.
+  if (kind === 'item' && delta.batchPicks !== undefined) {
+    ops.push({ field: 'batchPicks', picks: delta.batchPicks })
+  }
   if (delta.resetPrice) ops.push({ field: 'resetPrice' })
   if (delta.marginPercent !== undefined) {
     ops.push({ field: 'marginPercent', value: delta.marginPercent })

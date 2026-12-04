@@ -1,14 +1,20 @@
 import { describe, it, expect } from 'vitest'
-import { mockAddOrderItem, mockCreateOrder, mockGetOrder } from './orders'
+import { mockAddOrderItem, mockCreateOrder, mockGetOrder, mockUpdateOrderItem } from './orders'
 import { mockGetClients } from './clients'
-import { batchesForProduct, mockCreateBatch, mockGetBatchOffers } from './warehouse'
+import {
+  batchesForProduct,
+  mockCreateBatch,
+  mockGetBatchOffers,
+  mockGetDeficitList,
+} from './warehouse'
 import { addReservation } from './reservations'
 import { round2 } from '@/domain/orderPricing'
 import { ApiRequestError } from '@/types/api'
+import type { OrderItem } from '@/types/order'
 
 /**
  * Задача 5в плана `metal-trader-stage1-plan.md`, решение Р9: выбор партии при
- * ДОБАВЛЕНИИ строки.
+ * ДОБАВЛЕНИИ строки, и задача 5г — он же при ПРАВКЕ строки.
  *
  * Проверяется не «поле непустое», а то, ради чего выбор заводился: выбранная
  * партия идёт ПЕРВОЙ долей раскладки и помечена `pinned: true`, остальное
@@ -46,7 +52,7 @@ let seq = 0
  * товара, а не выдуманное тестом число, и «взять её у товара» — единственный
  * способ не завести второе правило о том, в чём товар хранится.
  */
-async function freshBatch(productId: string, quantity: number, receivedAt?: string) {
+async function freshBatch(productId: string, quantity: number, receivedAt?: string, unitPrice = 1) {
   seq += 1
   const sample = batchesForProduct(productId)[0]
   if (!sample) throw new Error(`у товара ${productId} нет ни одной партии — нечего копировать`)
@@ -56,9 +62,35 @@ async function freshBatch(productId: string, quantity: number, receivedAt?: stri
     lotCode: `TEST-PICKS-LOT-${seq}`,
     quantity,
     uomId: sample.uomId,
-    unitPrice: 1,
+    unitPrice,
     receivedAt: receivedAt ?? new Date().toISOString(),
   })
+}
+
+/** Строка `prod-001` в своём заказе — то, что правка будет пересобирать. */
+function lineOf(quantity: number, batchPicks?: Array<{ batchId: string; quantity: number }>) {
+  const orderId = freshOrder()
+  const item = mockAddOrderItem(orderId, {
+    productId: 'prod-001',
+    quantity,
+    unit: 'pcs',
+    unitPrice: 100,
+    ...(batchPicks ? { batchPicks } : {}),
+  })
+  return { orderId, item }
+}
+
+/** Доли раскладки в сравнимом виде: партия, количество, отметка выбора. */
+function shape(item: OrderItem): Array<[string | null, number, boolean]> {
+  return item.allocations.map((a) => [a.batchId, a.quantity, a.pinned])
+}
+
+/** Записи дефицита, которые завёл этот заказ, — чтобы доказать, что отказ их не тронул. */
+async function shortagesOf(orderId: string) {
+  const list = await mockGetDeficitList({ search: '' }, { page: 1, pageSize: 500 })
+  return list.items
+    .filter((d) => d.notes === `Order ${orderId}`)
+    .map((d) => [d.productId, d.deficitAmount])
 }
 
 describe('выбранная партия в раскладке новой строки', () => {
@@ -249,5 +281,207 @@ describe('отказы, каждый своим кодом и без следа 
     expect(item.allocations[0]!.batchId).toBe(batch.id)
     expect(item.allocations[0]!.quantity).toBe(4)
     expect(item.allocations[0]!.pinned).toBe(true)
+  })
+})
+
+/**
+ * Задача 5г и третий пункт задачи 6 плана: тот же выбор партий, но на СУЩЕСТВУЮЩЕЙ
+ * строке — `PATCH /api/orders/:id/items/:id` с телом `batchPicks`.
+ *
+ * Проверяется не «поле доехало», а четыре вещи, ради которых правка заводилась:
+ * раскладка пересобирается сервером (выбранное первым, остальное FIFO), `null`
+ * возвращает строку к чистому FIFO, собственное удержание строки не считается
+ * чужим резервом, и каждый отказ приходит своим кодом, не оставив следа.
+ */
+describe('выбор партий при правке строки', () => {
+  it('кладёт выбранное первым, остальное добирает FIFO', async () => {
+    // Партия поступила ПОЗЖЕ сидовых: сама очередь до неё не дошла бы, поэтому
+    // её появление в голове раскладки может объясняться только выбором.
+    const chosen = await freshBatch('prod-001', 10, '2026-07-01T00:00:00Z', 7)
+    const { orderId, item } = lineOf(5)
+    // До правки выбранной партии в раскладке нет вовсе — иначе проверка ниже
+    // устраивалась бы бездействием.
+    expect(item.allocations.some((a) => a.batchId === chosen.id)).toBe(false)
+    expect(item.allocations.every((a) => a.pinned === false)).toBe(true)
+
+    const patched = mockUpdateOrderItem(orderId, item.id, {
+      batchPicks: [{ batchId: chosen.id, quantity: 2 }],
+    })
+
+    expect(patched.allocations[0]!.batchId).toBe(chosen.id)
+    expect(patched.allocations[0]!.quantity).toBe(2)
+    expect(patched.allocations[0]!.pinned).toBe(true)
+    // Всё, что стоит за выбранным, — добор очереди, и он не помечен выбором.
+    expect(patched.allocations.slice(1).every((a) => a.pinned === false)).toBe(true)
+    // Строка покрыта ровно на своё количество: пересборка не теряет и не удваивает.
+    expect(round2(patched.allocations.reduce((sum, a) => sum + a.quantity, 0))).toBe(5)
+    // Себестоимость переехала вслед за выбором: дешёвая выбранная партия вошла в
+    // средневзвешенную, и строка больше не стоит ровно столько, сколько стоила.
+    expect(patched.unitCost).not.toBe(item.unitCost)
+    // И доехала до хранилища, а не осталась в ответе.
+    expect(shape(mockGetOrder(orderId)!.items[0]!)).toEqual(shape(patched))
+  })
+
+  it('batchPicks: null возвращает строку к чистому FIFO', async () => {
+    const chosen = await freshBatch('prod-001', 10, '2026-07-02T00:00:00Z', 7)
+    const { orderId, item } = lineOf(5, [{ batchId: chosen.id, quantity: 2 }])
+    expect(item.allocations.some((a) => a.pinned)).toBe(true)
+
+    const cleared = mockUpdateOrderItem(orderId, item.id, { batchPicks: null })
+
+    // Ни одной доли, выбранной руками, не осталось.
+    expect(cleared.allocations.some((a) => a.pinned)).toBe(false)
+    // И раскладка та же, что получила бы строка, которую никто не выбирал: эталон
+    // снимается такой же строкой в своём заказе, а не описывается словами.
+    const { item: reference } = lineOf(5)
+    expect(shape(cleared)).toEqual(shape(reference))
+    expect(cleared.unitCost).toBe(reference.unitCost)
+  })
+
+  it('своё удержание строки входит в свободное, чужой резерв — нет', async () => {
+    // Одна и та же партия, одно и то же число 8, разница только в том, ЧЬЁ это
+    // удержание. Этим и доказывается, что предложения спрашиваются с `orderId` и
+    // `lineId` строки: без них оба случая были бы отказом.
+    const own = await freshBatch('prod-001', 10, '2026-07-03T00:00:00Z')
+    const { orderId, item } = lineOf(10)
+    addReservation({
+      id: `test-own-${own.id}`,
+      batchId: own.id,
+      offcutId: null,
+      orderId,
+      lineId: item.id,
+      quantity: 8,
+      createdAt: new Date().toISOString(),
+    })
+    // Свободное глазами склада: без строки — 2, с нею — 10.
+    expect(mockGetBatchOffers('prod-001').find((o) => o.batchId === own.id)!.free).toBe(2)
+    const mine = mockGetBatchOffers('prod-001', { orderId, lineId: item.id }).find(
+      (o) => o.batchId === own.id,
+    )!
+    expect([mine.free, mine.heldByLine]).toEqual([10, 8])
+
+    const patched = mockUpdateOrderItem(orderId, item.id, {
+      batchPicks: [{ batchId: own.id, quantity: 10 }],
+    })
+    expect(shape(patched)).toEqual([[own.id, 10, true]])
+
+    // А чужой резерв того же размера на другой партии из свободного вычитается.
+    const foreign = await freshBatch('prod-001', 10, '2026-07-04T00:00:00Z')
+    addReservation({
+      id: `test-foreign-patch-${foreign.id}`,
+      batchId: foreign.id,
+      offcutId: null,
+      orderId: 'test-foreign-order',
+      lineId: 'test-foreign-line',
+      quantity: 8,
+      createdAt: new Date().toISOString(),
+    })
+    const error = refusalOf(() =>
+      mockUpdateOrderItem(orderId, item.id, {
+        batchPicks: [{ batchId: foreign.id, quantity: 10 }],
+      }),
+    )
+    expect([error.code, error.status]).toEqual(['BATCH_PICK_EXCEEDS_FREE', 422])
+  })
+
+  it('уменьшение количества режет хвост FIFO, а выбранное — последним и с конца', async () => {
+    const chosen = await freshBatch('prod-001', 10, '2026-07-05T00:00:00Z', 7)
+    const { orderId, item } = lineOf(5, [{ batchId: chosen.id, quantity: 2 }])
+    expect(item.allocations[0]!.batchId).toBe(chosen.id)
+    const fifoBefore = round2(
+      item.allocations.filter((a) => !a.pinned).reduce((sum, a) => sum + a.quantity, 0),
+    )
+    expect(fifoBefore).toBe(3)
+
+    // Сняли две единицы — ушли они из хвоста очереди, выбранное цело.
+    const smaller = mockUpdateOrderItem(orderId, item.id, { quantity: 3 })
+    expect(smaller.allocations[0]).toMatchObject({ batchId: chosen.id, quantity: 2, pinned: true })
+    expect(
+      round2(smaller.allocations.filter((a) => !a.pinned).reduce((sum, a) => sum + a.quantity, 0)),
+    ).toBe(1)
+
+    // Сняли ещё — очереди уже нет, и режется выбранное, тоже с конца.
+    const smallest = mockUpdateOrderItem(orderId, item.id, { quantity: 1 })
+    expect(shape(smallest)).toEqual([[chosen.id, 1, true]])
+  })
+})
+
+describe('отказы правки — поимённо и без следа в строке', () => {
+  /**
+   * Отказ обязан оставить строку, удержания, дефицит и версию ровно такими, какими
+   * они были, — §1 правило 6 контракта домена. Снимок снимается до запроса и
+   * сверяется после: «строка не изменилась» проверяется сравнением, а не доверием.
+   */
+  async function expectNoTrace(
+    setUp: () => Promise<{ orderId: string; item: OrderItem; body: { batchPicks: unknown } }>,
+    code: string,
+    status: number,
+  ) {
+    const { orderId, item, body } = await setUp()
+    const before = mockGetOrder(orderId)!
+    const allocationsBefore = structuredClone(before.items[0]!.allocations)
+    const versionBefore = before.version
+    const offersBefore = mockGetBatchOffers('prod-001').map((o) => [o.batchId, o.free])
+    const shortagesBefore = await shortagesOf(orderId)
+
+    const error = refusalOf(() =>
+      mockUpdateOrderItem(orderId, item.id, body as Parameters<typeof mockUpdateOrderItem>[2]),
+    )
+    expect([error.code, error.status]).toEqual([code, status])
+
+    const after = mockGetOrder(orderId)!
+    expect(after.items[0]!.allocations).toEqual(allocationsBefore)
+    expect(after.version).toBe(versionBefore)
+    expect(mockGetBatchOffers('prod-001').map((o) => [o.batchId, o.free])).toEqual(offersBefore)
+    expect(await shortagesOf(orderId)).toEqual(shortagesBefore)
+  }
+
+  it('BATCH_PICK_NOT_FOUND — партии нет на складе', async () => {
+    await expectNoTrace(
+      async () => ({
+        ...lineOf(2),
+        body: { batchPicks: [{ batchId: 'whb-does-not-exist', quantity: 1 }] },
+      }),
+      'BATCH_PICK_NOT_FOUND',
+      404,
+    )
+  })
+
+  it('BATCH_PRODUCT_MISMATCH — партия чужого товара', async () => {
+    const foreign = await freshBatch('prod-002', 5)
+    await expectNoTrace(
+      async () => ({ ...lineOf(2), body: { batchPicks: [{ batchId: foreign.id, quantity: 1 }] } }),
+      'BATCH_PRODUCT_MISMATCH',
+      422,
+    )
+  })
+
+  it('BATCH_PICK_EXCEEDS_FREE — пик больше свободного за вычетом чужого резерва', async () => {
+    const batch = await freshBatch('prod-001', 10, '2026-07-06T00:00:00Z')
+    addReservation({
+      id: `test-foreign-free-${batch.id}`,
+      batchId: batch.id,
+      offcutId: null,
+      orderId: 'test-foreign-order',
+      lineId: 'test-foreign-line',
+      quantity: 8,
+      createdAt: new Date().toISOString(),
+    })
+    expect(mockGetBatchOffers('prod-001').find((o) => o.batchId === batch.id)!.free).toBe(2)
+    await expectNoTrace(
+      async () => ({ ...lineOf(5), body: { batchPicks: [{ batchId: batch.id, quantity: 5 }] } }),
+      'BATCH_PICK_EXCEEDS_FREE',
+      422,
+    )
+  })
+
+  it('BATCH_PICKS_EXCEED_QUANTITY — выбранное не помещается в количество строки', async () => {
+    const batch = await freshBatch('prod-001', 10, '2026-07-07T00:00:00Z')
+    // Свободного хватает: 3 из 10 помещаются в партию, но не в строку из 2.
+    await expectNoTrace(
+      async () => ({ ...lineOf(2), body: { batchPicks: [{ batchId: batch.id, quantity: 3 }] } }),
+      'BATCH_PICKS_EXCEED_QUANTITY',
+      422,
+    )
   })
 })

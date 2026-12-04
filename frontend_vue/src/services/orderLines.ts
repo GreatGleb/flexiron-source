@@ -26,9 +26,11 @@ import {
 import { uomIdFromOrderLineUnit } from '@/domain/uom'
 import type { UomConversion } from '@/types/settings'
 import { resolveOffcutMaterial, type OffcutMaterialInput } from '@/domain/cutting'
+import type { BatchOffer, BatchPick } from '@/types/warehouse'
 import {
   type PricingLine,
   calcLine,
+  isCostFrozen,
   isPriceLocked,
   round2,
   roundStored,
@@ -482,6 +484,145 @@ export function wholePieceRanges(allocations: OrderLineAllocation[]): WholePiece
 export function splitsWholePiece(quantity: number, pieces: WholePieceRange[]): boolean {
   if (!Number.isFinite(quantity) || quantity <= 0) return false
   return pieces.some((piece) => quantity > piece.from && quantity < piece.to)
+}
+
+/**
+ * Себестоимость строки по её раскладке — одна арифметика на обе стороны.
+ *
+ * Средневзвешенная по долям, хранимая в полной точности (§7): до цента
+ * округляется только показ, а дважды округлённая себестоимость перестаёт
+ * совпадать с тем, во что заказ действительно обошёлся. Решает «что это за
+ * число» по-прежнему `stockCostFor` — себестоимость ничего есть не
+ * себестоимость, а строка, которую полка покрыла не целиком, несёт оценку.
+ *
+ * Вынесена сюда, потому что считают её трое: сервер при покрытии строки
+ * (`coverFromStock`), карточка в превью добора и правка выбора партий. Три
+ * копии одной формулы разошлись бы молча — ровно тот корень, из которого вырос
+ * каждый из аудитов заказа (Л5).
+ */
+export function costFromAllocations(
+  allocations: readonly OrderLineAllocation[],
+  lineQuantity: number,
+): { unitCost: number; costSource: CostSource } {
+  const covered = round2(allocations.reduce((sum, a) => sum + a.quantity, 0))
+  const spent = allocations.reduce((sum, a) => sum + a.quantity * a.unitCost, 0)
+  const weighted = covered > 0 ? roundStored(spent / covered) : 0
+  const { unitCost, costSource } = stockCostFor(weighted, round2(lineQuantity - covered) > 0)
+  return { unitCost: unitCost === 0 ? 0 : weighted, costSource }
+}
+
+/**
+ * Что делать с ценой, когда полка ответила другой себестоимостью.
+ *
+ * Цена держится, разницу берёт плановая наценка — то же правило, что у
+ * корректировки себестоимости (§4.2.1, правило 4): единицы, уже лежащие в
+ * строке, дороже не стали, подорожало среднее, потому что дешёвые кончились.
+ * Себестоимость, введённая руками, и строка, замороженная документом, не
+ * двигаются вовсе: первая не принадлежит полке, вторая уже у клиента на бумаге.
+ *
+ * Строка, которая цену ХРАНИТ (названную или введённую руками), оставляет её
+ * как есть и наценку не пересчитывает — пересчитывает только та, что цену
+ * ВЫЧИСЛЯЕТ. Для такой строки `manualUnitPrice` в `PricingLine` равен `null`:
+ * `toPricingLine` кладёт в это поле любую хранимую цену, и обе формы хранения
+ * различать здесь не нужно.
+ */
+export function settleStockCost(
+  pricing: PricingLine,
+  cover: { unitCost: number; costSource: CostSource },
+): PricingLine {
+  if (pricing.costSource === 'manual' || isCostFrozen(pricing)) return pricing
+  const computesItsPrice = pricing.manualUnitPrice === null
+  const priceBefore = pricing.unitCost * (1 + pricing.marginPercent / 100)
+  const next: PricingLine = { ...pricing, unitCost: cover.unitCost, costSource: cover.costSource }
+  if (computesItsPrice && priceBefore > 0 && cover.unitCost > 0) {
+    return { ...next, marginPercent: marginFor(cover.unitCost, priceBefore) }
+  }
+  return next
+}
+
+/**
+ * Доли добора, снятые с ГОЛОВЫ лестницы под недостающее количество.
+ *
+ * Клиент FIFO не считает: какие партии и в каком порядке отдаст полка — правило
+ * сервера, и оно остаётся там, где живёт (комментарий к `costTopUp` в
+ * `types/order.ts`). Здесь только арифметика: взять с начала лестницы столько,
+ * сколько строке не хватает.
+ *
+ * **Лестница расходуется** — это не побочный эффект, а смысл: две правки подряд
+ * не вправе взять с полки одни и те же единицы дважды.
+ */
+export function takeFromLadder(
+  ladder: OrderLineAllocation[],
+  missing: number,
+): OrderLineAllocation[] {
+  const taken: OrderLineAllocation[] = []
+  let left = round2(missing)
+  while (left > 0 && ladder.length > 0) {
+    const next = ladder[0]!
+    const take = Math.min(left, next.quantity)
+    taken.push({ ...next, quantity: take })
+    next.quantity = round2(next.quantity - take)
+    if (next.quantity <= 0) ladder.shift()
+    left = round2(left - take)
+  }
+  return taken
+}
+
+/**
+ * Выбранные руками партии — долями раскладки в единице СТРОКИ (Р9).
+ *
+ * ОДИН экземпляр правила на обе стороны: мок-сервер зовёт его из
+ * `resolveBatchPicks`, карточка — из `applyLineEdit`, и расходиться им негде.
+ * Отличается у сторон только то, чего у клиента нет: склад целиком. Поэтому
+ * «партия вообще существует» и «партия того же товара» проверяет тот, у кого
+ * есть склад, а здесь остаётся то, на что хватает списка предложений.
+ *
+ * Отказ отдаётся кодом в `Error` — ровно как у `applyLineEdit`: сторона, у
+ * которой есть каталог статусов, оборачивает его своим `refuse`.
+ *
+ * Р4: количество пика названо в единице ПАРТИИ, доля — в единице СТРОКИ, и
+ * границу переходят ОБА числа вместе, одной парой `fromWarehouseQuantity` /
+ * `priceIn` на одном снимке меры строки (Р3). Доля, у которой перевели только
+ * количество, отвечала бы деньгами за тонну на вопрос о килограммах.
+ */
+export function batchPickShares(input: {
+  picks: readonly BatchPick[]
+  offerOf: (batchId: string) => BatchOffer | undefined
+  /** Единица строки — ИДЕНТИФИКАТОРОМ справочника: снимок меры ключуется ими. */
+  lineUomId: string
+  measure: LineMeasure | null
+  /** Сколько строка готова принять — в единице СТРОКИ. */
+  lineQuantity: number
+}): OrderLineAllocation[] {
+  const shares: OrderLineAllocation[] = []
+  let total = 0
+  for (const pick of input.picks) {
+    // Нулевой пик ничего не выбирает — это «не выбирал», а не «выбрал ноль».
+    if (!(pick.quantity > 0)) continue
+    const offer = input.offerOf(pick.batchId)
+    // Партии нет среди предложений — значит этой строке её не дают.
+    if (!offer) throw new Error('BATCH_PICK_NOT_FOUND')
+    // Сравнение — в единице ПАРТИИ: к ней относится и пик, и свободное. Чужие
+    // резервы из свободного уже вычтены, своё удержание этой строки — нет.
+    if (pick.quantity > offer.free + 1e-9) throw new Error('BATCH_PICK_EXCEEDS_FREE')
+    const quantity = fromWarehouseQuantity(pick.quantity, input.lineUomId, input.measure)
+    if (quantity <= 0) continue
+    total = round2(total + quantity)
+    shares.push({
+      batchId: pick.batchId,
+      offcutId: null,
+      quantity,
+      unitCost: priceIn(offer.unitCost ?? 0, offer.uomId, input.lineUomId, input.measure) ?? 0,
+      currency: offer.currency,
+      source: 'stock',
+      pinned: true,
+    })
+  }
+  // Суммарный выбор не превышает того, что строка готова принять. Проверяется
+  // ДО первой записи: `recalcOrder` отклонил бы это же, но уже после того, как
+  // доли легли в строку.
+  if (total > input.lineQuantity) throw new Error('BATCH_PICKS_EXCEED_QUANTITY')
+  return shares
 }
 
 /** Cost per unit implied by the batch breakdown, or null when there is none. */

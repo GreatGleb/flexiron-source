@@ -447,3 +447,101 @@ describe('a line the freeze covers', () => {
     expect(toasts.error).toHaveBeenCalledWith('orders.error_save_lines_first')
   })
 })
+
+/**
+ * Выбор партий на существующей строке (Р9, задача 6 плана этапа 1 металлотрейдера).
+ *
+ * Карточка применяет его ЛОКАЛЬНО — чтобы строка и итог двинулись сразу, — и шлёт
+ * ту же правку на сохранении. Проверяется и то, и другое: раскладка на экране и
+ * тело запроса. Данные, которых у чистой функции нет, приходят полями одного
+ * контекста, и собирает его `editLine`.
+ */
+describe('выбор партий на строке', () => {
+  const OFFER = {
+    batchId: 'whb-pick',
+    batchNumber: 'B-1',
+    lotCode: 'L-1',
+    productId: 'prod-alu',
+    receivedAt: '2026-01-01T00:00:00Z',
+    supplierName: null,
+    location: null,
+    certificateRef: null,
+    uomId: 'uom-m',
+    free: 10,
+    heldByLine: 0,
+    unitCost: 5,
+    currency: 'EUR',
+    actualWeightPerUnitKg: null,
+    pieceLengthM: null,
+  }
+
+  it('кладёт выбранное в раскладку и уносит его в тело правки', async () => {
+    const card = await loadedCard()
+    // Мера строки нужна, чтобы цена партии перешла в цену за единицу строки:
+    // без неё пути между единицами нет, и `priceIn` отвечает «перевести нечем».
+    card.order.value!.items[0]!.measure = {
+      baseUomId: 'uom-m',
+      perBase: { 'uom-m': 1 },
+      source: 'product',
+    }
+    const before = card.order.value!.items[0]!
+    expect(before.allocations).toEqual([])
+    expect(before.unitCost).toBe(8)
+    calls.length = 0
+
+    const ok = card.editLine(
+      'item-1',
+      'item',
+      { field: 'batchPicks', picks: [{ batchId: OFFER.batchId, quantity: 10 }] },
+      [OFFER],
+    )
+
+    expect(ok).toBe(true)
+    const line = card.order.value!.items[0]!
+    expect(line.allocations).toEqual([
+      {
+        batchId: 'whb-pick',
+        offcutId: null,
+        quantity: 10,
+        unitCost: 5,
+        currency: 'EUR',
+        source: 'stock',
+        pinned: true,
+      },
+    ])
+    // Себестоимость переехала вслед за выбором — 5 за метр вместо прежних 8.
+    expect(line.unitCost).toBe(5)
+
+    await card.save()
+    expect(calls.find((c) => c.fn === 'updateOrderItem')).toMatchObject({
+      lineId: 'item-1',
+      payload: { batchPicks: [{ batchId: 'whb-pick', quantity: 10 }] },
+    })
+  })
+
+  it('отказ модели оставляет строку нетронутой и ничего не ставит в очередь', async () => {
+    const card = await loadedCard()
+    card.order.value!.items[0]!.measure = {
+      baseUomId: 'uom-m',
+      perBase: { 'uom-m': 1 },
+      source: 'product',
+    }
+    calls.length = 0
+
+    // Свободного на партии десять, выбрано одиннадцать: карточка отказывает тем же
+    // правилом, что и сервер, и запроса не отправляет вовсе.
+    const ok = card.editLine(
+      'item-1',
+      'item',
+      { field: 'batchPicks', picks: [{ batchId: OFFER.batchId, quantity: 11 }] },
+      [OFFER],
+    )
+
+    expect(ok).toBe(false)
+    expect(toasts.error).toHaveBeenCalledWith('orders.error_batch_pick_exceeds_free')
+    expect(card.order.value!.items[0]!.allocations).toEqual([])
+    expect(card.order.value!.items[0]!.unitCost).toBe(8)
+    await card.save()
+    expect(calls.filter((c) => c.fn === 'updateOrderItem')).toEqual([])
+  })
+})

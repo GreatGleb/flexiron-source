@@ -123,9 +123,9 @@
 |---|---|
 | отправка письма BCC | `frontend_vue/src/services/bccService.ts:43` |
 | запись письма в историю BCC | `frontend_vue/src/services/bccService.ts:64` |
-| создание отгрузки | `frontend_vue/src/services/ordersService.ts:307` |
-| создание платежа | `frontend_vue/src/services/ordersService.ts:374` |
-| возврат по заказу | `frontend_vue/src/services/ordersService.ts:408` |
+| создание отгрузки | `frontend_vue/src/services/ordersService.ts:315` |
+| создание платежа | `frontend_vue/src/services/ordersService.ts:382` |
+| возврат по заказу | `frontend_vue/src/services/ordersService.ts:416` |
 
 Команда замера и её вывод — `/tmp/proof-idem-now.txt`, строка «вызовов с ключом: 5».
 
@@ -158,14 +158,14 @@
   удалений заказа — `:116`, `:168`, `:190`, `:198`, `:214`, `:398`.
 - Мок читает заголовок в `ifMatchVersion` (`frontend_vue/src/services/mocks/index.ts:1555-1560`) и
   подставляет его в разбор `DELETE` (`:1548`); **нет заголовка — проверки нет**.
-- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2018`),
-  переводит `frontend_vue/src/services/orderLineEdits.ts:514`, обрабатывает карточка
-  (`frontend_vue/src/composables/useOrderCard.ts:542`): тост, сброс очереди, перезагрузка.
+- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2012`),
+  переводит `frontend_vue/src/services/orderLineEdits.ts:626`, обрабатывает карточка
+  (`frontend_vue/src/composables/useOrderCard.ts:544`): тост, сброс очереди, перезагрузка.
 - **У одного из шести удалений версия не шлётся, и это не дефект.** Удаление записи истории
-  вызывают двое: карточка заказа — с версией (`frontend_vue/src/composables/useOrderCard.ts:342`,
+  вызывают двое: карточка заказа — с версией (`frontend_vue/src/composables/useOrderCard.ts:344`,
   `deleteOrderAuditEntry(id, entryId, atVersion())`), общая лента — без неё
   (`frontend_vue/src/services/auditFeedService.ts:52`, та же функция двумя аргументами против
-  трёх у объявления `frontend_vue/src/services/ordersService.ts:202-208`). §11 соглашений называет
+  трёх у объявления `frontend_vue/src/services/ordersService.ts:210-216`). §11 соглашений называет
   это правилом, а не упущением: «удаление записи истории из общей ленты от проверки версии
   освобождено» (`roo_code/roo-context/api/00-conventions.md:924-925`) — тот, кто заказа не
   открывал, версии заявить не может.
@@ -176,7 +176,7 @@
 
 | домен | Save сегодня | где |
 |---|---|---|
-| orders | `1 + N + M + K + L` последовательных запросов, начиная с `saveFormFields` | `frontend_vue/src/composables/useOrderCard.ts:419-532` |
+| orders | `1 + N + M + K + L` последовательных запросов, начиная с `saveFormFields` | `frontend_vue/src/composables/useOrderCard.ts:421-534` |
 | warehouse | два запроса без общей границы: `patchBatch` (`frontend_vue/src/composables/useWarehouseBatch.ts:262`), следом `createMovement` (`:269`) | там же |
 | clients | `1 + N + M`, начиная с `clientDelta` | `frontend_vue/src/composables/useClientCard.ts:273-304` |
 | settings | до десятка параллельных — `Promise.all` | `frontend_vue/src/composables/useSettings.ts:525` |
@@ -266,9 +266,9 @@
 |---|---|---|---|
 | `POST /api/bcc/send` | 3 — письмо не отзывается | ключ шлётся (`frontend_vue/src/services/bccService.ts:43`) | да |
 | `POST /api/bcc/log` | 4 — разделов удаления в bcc.md ноль | ключ шлётся (`frontend_vue/src/services/bccService.ts:64`) | да |
-| `POST /api/orders/:id/shipments` | 1 — движение склада | ключ шлётся (`frontend_vue/src/services/ordersService.ts:307`) | да |
-| `POST /api/orders/:id/payments` | 2 — деньги | ключ шлётся (`frontend_vue/src/services/ordersService.ts:374`) | да |
-| `POST /api/orders/:id/returns` | 1 и 2 | ключ шлётся (`frontend_vue/src/services/ordersService.ts:408`) | да |
+| `POST /api/orders/:id/shipments` | 1 — движение склада | ключ шлётся (`frontend_vue/src/services/ordersService.ts:315`) | да |
+| `POST /api/orders/:id/payments` | 2 — деньги | ключ шлётся (`frontend_vue/src/services/ordersService.ts:382`) | да |
+| `POST /api/orders/:id/returns` | 1 и 2 | ключ шлётся (`frontend_vue/src/services/ordersService.ts:416`) | да |
 | `POST /api/orders/:id/shipments/:id/cancel` | 1 — двигает склад | БАГ-09: ключа нет, это нарушение | да |
 | `POST /api/bcc/events/:eventId/response` и `.../no-response` | 4 — удалить строку нечем | БАГ-03: ключа нет, это нарушение | да |
 
@@ -634,7 +634,7 @@ cd frontend_vue && npm run test:unit
 П43 требует, чтобы Save у `orders` и `warehouse` приходил **одним запросом**. Что в этом запросе
 лежит — какие поля, позиции, услуги, файлы, движения и в каком виде — описывается в контракте этих
 двух доменов, а не здесь: сегодня Save размазан на `1 + N + M + K + L` вызовов
-(`frontend_vue/src/composables/useOrderCard.ts:419-532`) и на два вызова склада
+(`frontend_vue/src/composables/useOrderCard.ts:421-534`) и на два вызова склада
 (`frontend_vue/src/composables/useWarehouseBatch.ts:262`, `:269`), и свести их в одно тело —
 работа доменного плана.
 
@@ -722,7 +722,7 @@ cd frontend_vue && npm run test:unit
 |---|---|---|
 | `POST /api/orders/:id/shipments` | две отгрузки, 6 единиц с полки на запрос о 3, два движения `sale`, `shippedQuantity` 6 | `roo_code/plans/orders/orders-backend-contract.md:101` |
 | `POST /api/orders/:id/payments` | два платежа по 500 дают `paid 1000` | `roo_code/plans/orders/orders-backend-contract.md:101` |
-| `POST /api/orders/:id/returns` | товар возвращается на полку дважды и выписываются две корректировки | `roo_code/plans/orders/orders-backend-contract.md:264` |
+| `POST /api/orders/:id/returns` | товар возвращается на полку дважды и выписываются две корректировки | `roo_code/plans/orders/orders-backend-contract.md:273` |
 | `POST /api/warehouse/batches` | вторая партия: уникальности номера нет ни в моке, ни на схеме (`backend/app/modules/warehouse/shared/models.py:33` — просто `String(100)`) | `roo_code/plans/warehouse/warehouse-backend-plan.md:93` |
 | `POST /api/auth/register` | второй арендатор с пользователем, ролью, сессией и карточкой компании (`backend/app/modules/auth/features/register/domain.py:97-151`), а удаления арендатора из интерфейса нет | `roo_code/plans/auth/auth-backend-plan.md:187` |
 

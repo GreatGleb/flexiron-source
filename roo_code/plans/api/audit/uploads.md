@@ -134,7 +134,7 @@
   **Привязка к сущности — отдельная фаза и она уже clean-slate:** страница держит `fileId` в
   локальном состоянии и отправляет массив по Save. Два накопителя названы прямо:
   `fileIdsToAttach` (`useWarehouseBatch.ts:174`, наполняется `:186`) и
-  `useWarehouseOffcutCard.ts:149`; у заказа — `pendingFileAdds` (`useOrderCard.ts:184`, наполняется `:1617`).
+  `useWarehouseOffcutCard.ts:149`; у заказа — `pendingFileAdds` (`useOrderCard.ts:186`, наполняется `:1617`).
   Страница создания копит и того меньше: `useOrderCreate.ts:323-341` кладёт файл прямо в
   `localOrder.files`, ничего не отправляя. Исключения из clean-slate два, оба quick-action:
   карта склада — `PUT /api/settings/warehouse-map` сразу после подтверждения замены
@@ -189,7 +189,7 @@
   10. «Endpoints, принимающие `fileIds`: `PATCH /api/suppliers/:id`, `POST /api/bcc/send`,
       `POST /api/bcc/log`» (`:189-191`) — список **устарел по составу**: `fileIds` копят ещё
       склад (`useWarehouseBatch.ts:174`, `useWarehouseOffcutCard.ts:149`), заказы
-      (`useOrderCard.ts:184`, наполняется `:1617`), финансы (`OutgoingPaymentCardPage.vue:104-115`) и товары
+      (`useOrderCard.ts:186`, наполняется `:1617`), финансы (`OutgoingPaymentCardPage.vue:104-115`) и товары
       (`ProductCardPage.vue:333-336`). Это чужие домены — здесь только фиксируем, что перечень
       неполон.
   **Чего нет ни в контракте, ни в коде** (и потому уходит владельцу, а не в контракт):
@@ -327,7 +327,7 @@
 1. **Загрузка и привязка — две независимые фазы, и вторая может не наступить никогда.** Файл
    уходит на сервер по drop (`DropZone.vue:33-38`), а `fileId` копится в локальном массиве и
    уходит только по Save (`useWarehouseBatch.ts:170,182`, `useWarehouseOffcutCard.ts:149`,
-   `useOrderCard.ts:184`, наполняется `:1617`). Пользователь, закрывший вкладку до Save, оставляет на сервере файл,
+   `useOrderCard.ts:186`, наполняется `:1628`). Пользователь, закрывший вкладку до Save, оставляет на сервере файл,
    на который никто не сошлётся: `is_draft=False` (`core/uploads/action.py:136`) и `expires_at` пуст, значит
    для системы он неотличим от привязанного.
 2. **Отмена страницы не отменяет загрузку.** `useOrderCreate.ts:323-341` кладёт файл в

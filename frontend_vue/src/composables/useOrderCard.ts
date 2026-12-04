@@ -18,14 +18,17 @@ import {
   removeOrderFile,
 } from '@/services/ordersService'
 import { getBatchCostBreakdown } from '@/services/warehouseService'
+import type { BatchOffer } from '@/types/warehouse'
 import {
   baseCurrencyOf,
   buildOrderItem,
   buildOrderService,
+  costFromAllocations,
   marginFor,
   pricingSeedFor,
   projectItem,
   stockCostFor,
+  takeFromLadder,
   toPricingLine,
 } from '@/services/orderLines'
 import {
@@ -53,7 +56,6 @@ import {
   isCostFrozen,
   paymentState,
   paymentSummary,
-  roundStored,
   type AddLineMode,
   type PricingLine,
 } from '@/domain/orderPricing'
@@ -1484,7 +1486,7 @@ export function useOrderCard(id: string) {
     if (line.costSource === 'manual' || isCostFrozen(toPricingLine(line))) return
 
     const held = round2(line.allocations.reduce((sum, a) => sum + a.quantity, 0))
-    let missing = round2(line.quantity - held)
+    const missing = round2(line.quantity - held)
     // A line that shrank hands batches back and keeps its cost. The server does
     // not re-read one either: an edit that took no new units off the shelf has
     // nothing new to say about what they cost.
@@ -1500,25 +1502,14 @@ export function useOrderCard(id: string) {
     const priceBefore = line.unitCost * (1 + line.marginPercent / 100)
     const computesItsPrice = line.manualUnitPrice === null && line.namedUnitPrice === null
 
-    while (missing > 0 && ladder.length > 0) {
-      const next = ladder[0]!
-      const take = Math.min(missing, next.quantity)
-      line.allocations = [...line.allocations, { ...next, quantity: take }]
-      next.quantity = round2(next.quantity - take)
-      if (next.quantity <= 0) ladder.shift()
-      missing = round2(missing - take)
-    }
+    line.allocations = [...line.allocations, ...takeFromLadder(ladder, missing)]
 
-    const covered = round2(line.allocations.reduce((sum, a) => sum + a.quantity, 0))
-    const spent = line.allocations.reduce((sum, a) => sum + a.quantity * a.unitCost, 0)
-    // Kept at storage precision, not rounded to the cent a second time: the cent
-    // is for showing, and a cost rounded twice stops matching the one the order
-    // is really worth (§7). `stockCostFor` still decides WHAT the figure is — a
-    // cost of nothing is no cost, and a line the shelf cannot cover is a guess.
-    const weighted = covered > 0 ? roundStored(spent / covered) : 0
-    const { unitCost, costSource } = stockCostFor(weighted, round2(line.quantity - covered) > 0)
+    // Арифметика себестоимости — общая с сервером (`costFromAllocations`): полная
+    // точность хранения, цент — только для показа, и «что это за число» решает
+    // `stockCostFor`. Три копии этой формулы расходились бы молча (§7, Л5).
+    const { unitCost, costSource } = costFromAllocations(line.allocations, line.quantity)
 
-    line.unitCost = unitCost === 0 ? 0 : weighted
+    line.unitCost = unitCost
     line.costSource = costSource
     if (computesItsPrice && priceBefore > 0 && line.unitCost > 0) {
       line.marginPercent = marginFor(line.unitCost, priceBefore)
@@ -1526,15 +1517,35 @@ export function useOrderCard(id: string) {
     projectItem(line)
   }
 
-  /** Returns false when the model refused the edit; the line is left untouched. */
-  function editLine(lineId: string, kind: LineKind, op: LineEditOp): boolean {
+  /**
+   * Returns false when the model refused the edit; the line is left untouched.
+   *
+   * `batchOffers` нужен ровно одной правке — выбору партий (Р9): у чистой функции
+   * склада нет, а в предложении лежат единица партии, её цена и свободное. Берёт
+   * его тот, кто спрашивал склад (модал выбора партии, задача 9 плана этапа 1);
+   * остальные правки его не передают, и это не умолчание, а отсутствие вопроса.
+   */
+  function editLine(
+    lineId: string,
+    kind: LineKind,
+    op: LineEditOp,
+    batchOffers?: readonly BatchOffer[],
+  ): boolean {
     const line = findLine(lineId, kind)
     if (!line) return false
     // Read once and kept: the preview below and the request that goes out on Save
     // are the same operation, and an operation settled against a number has to be
     // settled against the SAME number both times. The order default can change
     // between the two — the field is right there on the screen — and it used to.
-    const ctx: LineEditContext = { defaultDiscountPercent: form.value.defaultDiscountPercent }
+    //
+    // Лестница добора приходит тем же полем и из того же места, откуда её берёт
+    // `settleCostAfterQuantity`: какие партии отдаст полка — знание сервера, и
+    // второй очереди по полке на клиенте нет.
+    const ctx: LineEditContext = {
+      defaultDiscountPercent: form.value.defaultDiscountPercent,
+      ...(batchOffers ? { batchOffers } : {}),
+      costTopUp: order.value?.costTopUp?.[lineId],
+    }
     try {
       applyLineEdit(line, op, ctx)
     } catch (e) {

@@ -6,6 +6,7 @@ import {
   lineEditDelta,
   lineEditErrorKey,
   lineKindOf,
+  type LineEditContext,
   type LineEditOp,
 } from './orderLineEdits'
 import {
@@ -19,7 +20,7 @@ import {
 } from './mocks/orders'
 import { ApiRequestError } from '@/types/api'
 import { mockGetClients } from './mocks/clients'
-import { batchesForProduct } from './mocks/warehouse'
+import { batchesForProduct, mockCreateBatch, mockGetBatchOffers } from './mocks/warehouse'
 import type { Order, OrderItem, OrderService } from '@/types/order'
 import type { PricingLine } from '@/domain/orderPricing'
 
@@ -141,6 +142,65 @@ describe('one edit, applied the same way on both sides', () => {
     const stored = mockUpdateOrderItem(orderId, item.id, lineEditDelta(op, 'item'))
 
     expect(local).toEqual(stored)
+  })
+
+  it('batch picks', async () => {
+    // Выбор партий — единственная правка, которую клиент и сервер применяют РАЗНЫМ
+    // кодом: у сервера склад, у карточки — присланные им предложения и лестница
+    // добора. Значит именно здесь инвариант «одна правка — одна строка» и может
+    // разойтись, и именно здесь его надо утверждать.
+    //
+    // Строка на `prod-003`: склад в тоннах, продажа в килограммах (план §1, З5).
+    // Выбор назван в единице ПАРТИИ, цена партии — за тонну, а в строке и то и
+    // другое обязано оказаться в килограммах. Партия своя и вдвое дешевле сидовых:
+    // выбор переписывает и раскладку, и себестоимость, иначе сравнение
+    // устраивалось бы бездействием.
+    const chosen = await mockCreateBatch({
+      productId: 'prod-003',
+      batchNumber: 'TEST-EDITS-PICK',
+      lotCode: 'TEST-EDITS-PICK-LOT',
+      quantity: 1,
+      uomId: batchesForProduct('prod-003')[0]!.uomId,
+      unitPrice: 1000,
+      receivedAt: '2026-08-01T00:00:00Z',
+    })
+    const orderId = freshOrder().id
+    const item = mockAddOrderItem(orderId, {
+      productId: 'prod-003',
+      quantity: 100,
+      unit: 'kg',
+      unitPrice: 3.2,
+    })
+    expect(item.allocations.some((a) => a.batchId === chosen.id)).toBe(false)
+
+    const op: LineEditOp = { field: 'batchPicks', picks: [{ batchId: chosen.id, quantity: 0.1 }] }
+    // Всё, чего у чистой функции нет, приходит полями того же контекста: список
+    // предложений, запрошенный С ЭТОЙ строкой, и лестница добора из заказа.
+    const ctx: LineEditContext = {
+      defaultDiscountPercent: 0,
+      batchOffers: mockGetBatchOffers('prod-003', { orderId, lineId: item.id }),
+      costTopUp: mockGetOrder(orderId)!.costTopUp?.[item.id] ?? [],
+    }
+    const local = copy(item)
+
+    applyLineEdit(local, op, ctx)
+    const stored = mockUpdateOrderItem(orderId, item.id, lineEditDelta(op, 'item'))
+
+    expect(local).toEqual(stored)
+    // И правка действительно произошла: 0,1 т выбранной партии легли в строку
+    // сотней килограммов, а 1000 €/т — одним евро за килограмм.
+    expect(stored.allocations).toEqual([
+      {
+        batchId: chosen.id,
+        offcutId: null,
+        quantity: 100,
+        unitCost: 1,
+        currency: stored.allocations[0]!.currency,
+        source: 'stock',
+        pinned: true,
+      },
+    ])
+    expect(stored.unitCost).toBe(1)
   })
 
   it('reset to the computed price, re-applying the order default', () => {
@@ -434,7 +494,14 @@ describe('the wire format round-trips', () => {
   ]
 
   it('turns every goods edit into a delta and back', () => {
-    for (const op of [...ops, { field: 'unit', value: 't' } as LineEditOp]) {
+    const goodsOnly: LineEditOp[] = [
+      { field: 'unit', value: 't' },
+      { field: 'batchPicks', picks: [{ batchId: 'whb-001', quantity: 2 }] },
+      // `null` — тоже правка («назад к FIFO»), и круг по проводу она обязана
+      // пройти целой: прочитанное как «ключа нет» решение молча исчезло бы.
+      { field: 'batchPicks', picks: null },
+    ]
+    for (const op of [...ops, ...goodsOnly]) {
       expect(deltaToOps(lineEditDelta(op, 'item'), 'item')).toEqual([op])
     }
   })
@@ -465,6 +532,23 @@ describe('the wire format round-trips', () => {
     expect(deltaToOps({ quantity: 0.1, unit: 't' }, 'item')).toEqual([
       { field: 'unit', value: 't' },
       { field: 'quantity', value: 0.1 },
+    ])
+  })
+
+  it('ставит выбор партий ПОСЛЕ количества — сколько долей влезет, решает количество', () => {
+    // Разобранный раньше количества, выбор мерился бы против прежнего числа, а
+    // следом уменьшение строки срезало бы с конца ровно то, что человек выбрал.
+    expect(
+      deltaToOps({ batchPicks: [{ batchId: 'whb-001', quantity: 2 }], quantity: 4 }, 'item'),
+    ).toEqual([
+      { field: 'quantity', value: 4 },
+      { field: 'batchPicks', picks: [{ batchId: 'whb-001', quantity: 2 }] },
+    ])
+  })
+
+  it('не собирает выбор партий из тела услуги — партий у услуги нет', () => {
+    expect(deltaToOps({ batchPicks: null, quantity: 3 }, 'service')).toEqual([
+      { field: 'quantity', value: 3 },
     ])
   })
 

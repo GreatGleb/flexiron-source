@@ -14,115 +14,115 @@
 
 | документ | было | стало | токен на целевой строке |
 |---|---|---|---|
-| audit/orders.md (POST /shipments) | 3657 | `mocks/orders.ts:3640` | `Shipment` |
-| audit/orders.md (POST /shipments) | 3657 | `mocks/orders.ts:3740` | `clone(shipment)` |
-| audit/orders.md (POST /shipments) | 3305 | `mocks/orders.ts:3647` | `waybillNumber` |
-| audit/orders.md (POST /shipments) | 3310 | `mocks/orders.ts:3652` | `heldReleased` |
-| audit/orders.md (POST /shipments) | 3329 | `mocks/orders.ts:3687` | `heldReleased` |
-| audit/orders.md (POST /shipments) | 3528 | `mocks/orders.ts:3612` | `ORDER_NOT_FOUND` |
-| audit/orders.md (POST /shipments) | 3526 | `mocks/orders.ts:3613` | `assertVersion` |
-| audit/orders.md (POST /shipments) | 3526 | `mocks/orders.ts:2018` | `ORDER_VERSION_CONFLICT` |
-| audit/orders.md (POST /shipments) | 3527 | `mocks/orders.ts:3614` | `SHIPMENT_HAS_NO_LINES` |
-| audit/orders.md (POST /shipments) | 3531 | `mocks/orders.ts:3618` | `SHIPMENT_EXCEEDS_STOCK` |
-| audit/orders.md (POST /shipments) | 3548 | `mocks/orders.ts:3635` | `SHIPMENT_EXCEEDS_STOCK` |
-| audit/orders.md (POST /shipments) | 3355 | `mocks/orders.ts:3442` | `ORDER_ITEM_NOT_FOUND` |
-| audit/orders.md (POST /shipments) | 3361 | `mocks/orders.ts:3448` | `DUPLICATE_SHIPMENT_LINE` |
-| audit/orders.md (POST /shipments) | 3368 | `mocks/orders.ts:3455` | `SHIPMENT_QUANTITY_MUST_BE_POSITIVE` |
-| audit/orders.md (POST /shipments) | 3370 | `mocks/orders.ts:3457` | `SHIPMENT_EXCEEDS_REMAINING` |
-| audit/orders.md (POST /shipments) | 3596-3651 | `mocks/orders.ts:3721` | `writeMovement` |
-| audit/orders.md (POST /shipments) | 3279-3294 | `mocks/orders.ts:3630` | `pieceParent` |
-| audit/orders.md (POST /shipments) | 3340 | `mocks/orders.ts:3711` | `pieceParent` |
-| audit/orders.md (POST /shipments) | 3585 | `mocks/orders.ts:3677` | `releaseFromLineOnBatches` |
-| audit/orders.md (cancel) | 3720 | `mocks/orders.ts:3803` | `shipment.cancelled` |
-| audit/orders.md (cancel) | 3802 | `mocks/orders.ts:3908` | `clone(shipment)` |
-| audit/orders.md (cancel) | 3726-3736 | `mocks/orders.ts:3812` | `writeMovement` |
-| audit/orders.md (cancel) | 3675 | `mocks/orders.ts:3758` | `ORDER_NOT_FOUND` |
-| audit/orders.md (cancel) | 3675 | `mocks/orders.ts:3761` | `SHIPMENT_NOT_FOUND` |
-| audit/orders.md (cancel) | 3673 | `mocks/orders.ts:3759` | `assertVersion` |
-| audit/orders.md (cancel) | 3673 | `mocks/orders.ts:2018` | `ORDER_VERSION_CONFLICT` |
-| audit/orders.md (cancel) | 3676 | `mocks/orders.ts:3762` | `SHIPMENT_ALREADY_CANCELLED` |
-| audit/orders.md (cancel) | 3683 | `mocks/orders.ts:3769` | `SHIPMENT_ALREADY_INVOICED` |
-| audit/orders.md (cancel) | 3687 | `mocks/orders.ts:3773` | `requireRight` |
-| audit/orders.md (cancel) | 1914 | `mocks/orders.ts:1936` | `FORBIDDEN_` |
-| audit/orders.md (cancel) | 3700 | `mocks/orders.ts:3786` | `SHIPMENT_BATCH_NOT_FOUND` |
-| audit/orders.md (cancel) | 3765-3802 | `mocks/orders.ts:3864` | `holdOnBatch` |
-| audit/orders.md (cancel) | 3765-3802 | `mocks/orders.ts:3877` | `computeAvailable` |
-| audit/orders.md (cancel) | 3451-3463 | `mocks/orders.ts:4266` | `hold` |
-| audit/orders.md (cancel) | 3713 | `mocks/orders.ts:3796` | `mockCreateInvoice` |
-| audit/orders.md (cancel) | 3504 | `mocks/orders.ts:3907` | `bumpVersion` |
-| audit/orders.md (delete payment) | 4327 | `mocks/orders.ts:4472` | `ORDER_NOT_FOUND` |
-| audit/orders.md (delete payment) | 4327 | `mocks/orders.ts:4475` | `PAYMENT_NOT_FOUND` |
-| audit/orders.md (delete payment) | 4325 | `mocks/orders.ts:4473` | `assertVersion` |
-| audit/orders.md (delete payment) | 4325 | `mocks/orders.ts:2018` | `ORDER_VERSION_CONFLICT` |
-| audit/orders.md (delete payment) | 4320-4335 | `mocks/orders.ts:4465-4479` | `mockDeleteOrderPayment` |
-| audit/orders.md (delete payment) | 3979 | `mocks/orders.ts:4439` | `REFUND_INVOICE_REQUIRED` |
-| roo-context/api/orders.md (shipments) | 3515 | `mocks/orders.ts:3599` | `mockCreateShipment` |
-| roo-context/api/orders.md (shipments) | 3657 | `mocks/orders.ts:3640` | `Shipment` |
-| roo-context/api/orders.md (shipments) | 3657 | `mocks/orders.ts:3740` | `clone(shipment)` |
-| roo-context/api/orders.md (shipments) | 3305 | `mocks/orders.ts:3647` | `waybillNumber` |
-| roo-context/api/orders.md (shipments) | 3310 | `mocks/orders.ts:3652` | `heldReleased` |
-| roo-context/api/orders.md (shipments) | 3329 | `mocks/orders.ts:3687` | `heldReleased` |
-| roo-context/api/orders.md (shipments) | 3528 | `mocks/orders.ts:3612` | `ORDER_NOT_FOUND` |
-| roo-context/api/orders.md (shipments) | 3526 | `mocks/orders.ts:3613` | `assertVersion` |
-| roo-context/api/orders.md (shipments) | 3526 | `mocks/orders.ts:2018` | `ORDER_VERSION_CONFLICT` |
-| roo-context/api/orders.md (shipments) | 3272 | `mocks/orders.ts:3614` | `SHIPMENT_HAS_NO_LINES` |
-| roo-context/api/orders.md (shipments) | 3276 | `mocks/orders.ts:3618` | `SHIPMENT_EXCEEDS_STOCK` |
-| roo-context/api/orders.md (shipments) | 3293 | `mocks/orders.ts:3635` | `SHIPMENT_EXCEEDS_STOCK` |
-| roo-context/api/orders.md (shipments) | 3109 | `mocks/orders.ts:3442` | `ORDER_ITEM_NOT_FOUND` |
-| roo-context/api/orders.md (shipments) | 3115 | `mocks/orders.ts:3448` | `DUPLICATE_SHIPMENT_LINE` |
-| roo-context/api/orders.md (shipments) | 3122 | `mocks/orders.ts:3455` | `SHIPMENT_QUANTITY_MUST_BE_POSITIVE` |
-| roo-context/api/orders.md (shipments) | 3124 | `mocks/orders.ts:3457` | `SHIPMENT_EXCEEDS_REMAINING` |
-| roo-context/api/orders.md (shipments) | 3596-3651 | `mocks/orders.ts:3721` | `writeMovement` |
-| roo-context/api/orders.md (shipments) | 3279-3294 | `mocks/orders.ts:3630` | `pieceParent` |
-| roo-context/api/orders.md (shipments) | 3340 | `mocks/orders.ts:3711` | `pieceParent` |
-| roo-context/api/orders.md (shipments) | 3585 | `mocks/orders.ts:3677` | `releaseFromLineOnBatches` |
-| roo-context/api/orders.md (cancel) | 3729-3739 | `mocks/orders.ts:3812` | `writeMovement` |
-| roo-context/api/orders.md (cancel) | 3669 | `mocks/orders.ts:3752` | `mockCancelShipment` |
-| roo-context/api/orders.md (cancel) | 3720 | `mocks/orders.ts:3803` | `shipment.cancelled` |
-| roo-context/api/orders.md (cancel) | 3505 | `mocks/orders.ts:3908` | `clone(shipment)` |
-| roo-context/api/orders.md (cancel) | 3675 | `mocks/orders.ts:3758` | `ORDER_NOT_FOUND` |
-| roo-context/api/orders.md (cancel) | 3675 | `mocks/orders.ts:3761` | `SHIPMENT_NOT_FOUND` |
-| roo-context/api/orders.md (cancel) | 3673 | `mocks/orders.ts:3759` | `assertVersion` |
-| roo-context/api/orders.md (cancel) | 3378 | `mocks/orders.ts:3762` | `SHIPMENT_ALREADY_CANCELLED` |
-| roo-context/api/orders.md (cancel) | 3379 | `mocks/orders.ts:3769` | `SHIPMENT_ALREADY_INVOICED` |
-| roo-context/api/orders.md (cancel) | 3386 | `mocks/orders.ts:3773` | `requireRight` |
-| roo-context/api/orders.md (cancel) | 3390 | `mocks/orders.ts:1936` | `FORBIDDEN_` |
-| roo-context/api/orders.md (cancel) | 3403 | `mocks/orders.ts:3786` | `SHIPMENT_BATCH_NOT_FOUND` |
-| roo-context/api/orders.md (cancel) | 3765-3802 | `mocks/orders.ts:3864` | `holdOnBatch` |
-| roo-context/api/orders.md (cancel) | 3765-3802 | `mocks/orders.ts:3877` | `computeAvailable` |
-| roo-context/api/orders.md (cancel) | 3748-3760 | `mocks/orders.ts:4266` | `hold` |
-| roo-context/api/orders.md (cancel) | 3713 | `mocks/orders.ts:3796` | `mockCreateInvoice` |
-| roo-context/api/orders.md (cancel) | 3504 | `mocks/orders.ts:3907` | `bumpVersion` |
-| roo-context/api/orders.md (delete payment) | 4320 | `mocks/orders.ts:4465` | `mockDeleteOrderPayment` |
-| roo-context/api/orders.md (delete payment) | 4327 | `mocks/orders.ts:4472` | `ORDER_NOT_FOUND` |
-| roo-context/api/orders.md (delete payment) | 4327 | `mocks/orders.ts:4475` | `PAYMENT_NOT_FOUND` |
-| roo-context/api/orders.md (delete payment) | 4013 | `mocks/orders.ts:4473` | `assertVersion` |
-| roo-context/api/orders.md (delete payment) | 4013 | `mocks/orders.ts:2018` | `ORDER_VERSION_CONFLICT` |
-| roo-context/api/orders.md (delete payment) | 4320-4335 | `mocks/orders.ts:4465-4479` | `mockDeleteOrderPayment` |
-| roo-context/api/orders.md (delete payment) | 3979 | `mocks/orders.ts:4439` | `REFUND_INVOICE_REQUIRED` |
-| audit/orders.md (POST /shipments) | 222-227 | `roo_code/plans/orders/orders-backend-contract.md:239-242` | `SHIPMENT_EXCEEDS_STOCK` |
-| audit/orders.md (POST /shipments) | 225 | `roo_code/plans/orders/orders-backend-contract.md:241` | — токенов нет, unchecked |
-| roo-context/api/orders.md (shipments) | 222-227 | `roo_code/plans/orders/orders-backend-contract.md:239-242` | `SHIPMENT_EXCEEDS_STOCK` |
-| roo-context/api/orders.md (shipments) | 225 | `roo_code/plans/orders/orders-backend-contract.md:241` | — токенов нет, unchecked |
+| audit/orders.md (POST /shipments) | 3657 | `mocks/orders.ts:3687` | `Shipment` |
+| audit/orders.md (POST /shipments) | 3657 | `mocks/orders.ts:3787` | `clone(shipment)` |
+| audit/orders.md (POST /shipments) | 3305 | `mocks/orders.ts:3694` | `waybillNumber` |
+| audit/orders.md (POST /shipments) | 3310 | `mocks/orders.ts:3699` | `heldReleased` |
+| audit/orders.md (POST /shipments) | 3329 | `mocks/orders.ts:3734` | `heldReleased` |
+| audit/orders.md (POST /shipments) | 3528 | `mocks/orders.ts:3659` | `ORDER_NOT_FOUND` |
+| audit/orders.md (POST /shipments) | 3526 | `mocks/orders.ts:3660` | `assertVersion` |
+| audit/orders.md (POST /shipments) | 3526 | `mocks/orders.ts:2012` | `ORDER_VERSION_CONFLICT` |
+| audit/orders.md (POST /shipments) | 3527 | `mocks/orders.ts:3661` | `SHIPMENT_HAS_NO_LINES` |
+| audit/orders.md (POST /shipments) | 3531 | `mocks/orders.ts:3665` | `SHIPMENT_EXCEEDS_STOCK` |
+| audit/orders.md (POST /shipments) | 3548 | `mocks/orders.ts:3682` | `SHIPMENT_EXCEEDS_STOCK` |
+| audit/orders.md (POST /shipments) | 3355 | `mocks/orders.ts:3489` | `ORDER_ITEM_NOT_FOUND` |
+| audit/orders.md (POST /shipments) | 3361 | `mocks/orders.ts:3495` | `DUPLICATE_SHIPMENT_LINE` |
+| audit/orders.md (POST /shipments) | 3368 | `mocks/orders.ts:3502` | `SHIPMENT_QUANTITY_MUST_BE_POSITIVE` |
+| audit/orders.md (POST /shipments) | 3370 | `mocks/orders.ts:3504` | `SHIPMENT_EXCEEDS_REMAINING` |
+| audit/orders.md (POST /shipments) | 3596-3651 | `mocks/orders.ts:3768` | `writeMovement` |
+| audit/orders.md (POST /shipments) | 3279-3294 | `mocks/orders.ts:3677` | `pieceParent` |
+| audit/orders.md (POST /shipments) | 3340 | `mocks/orders.ts:3758` | `pieceParent` |
+| audit/orders.md (POST /shipments) | 3585 | `mocks/orders.ts:3724` | `releaseFromLineOnBatches` |
+| audit/orders.md (cancel) | 3720 | `mocks/orders.ts:3850` | `shipment.cancelled` |
+| audit/orders.md (cancel) | 3802 | `mocks/orders.ts:3955` | `clone(shipment)` |
+| audit/orders.md (cancel) | 3726-3736 | `mocks/orders.ts:3859` | `writeMovement` |
+| audit/orders.md (cancel) | 3675 | `mocks/orders.ts:3805` | `ORDER_NOT_FOUND` |
+| audit/orders.md (cancel) | 3675 | `mocks/orders.ts:3808` | `SHIPMENT_NOT_FOUND` |
+| audit/orders.md (cancel) | 3673 | `mocks/orders.ts:3806` | `assertVersion` |
+| audit/orders.md (cancel) | 3673 | `mocks/orders.ts:2012` | `ORDER_VERSION_CONFLICT` |
+| audit/orders.md (cancel) | 3676 | `mocks/orders.ts:3809` | `SHIPMENT_ALREADY_CANCELLED` |
+| audit/orders.md (cancel) | 3683 | `mocks/orders.ts:3816` | `SHIPMENT_ALREADY_INVOICED` |
+| audit/orders.md (cancel) | 3687 | `mocks/orders.ts:3820` | `requireRight` |
+| audit/orders.md (cancel) | 1914 | `mocks/orders.ts:1930` | `FORBIDDEN_` |
+| audit/orders.md (cancel) | 3700 | `mocks/orders.ts:3833` | `SHIPMENT_BATCH_NOT_FOUND` |
+| audit/orders.md (cancel) | 3765-3802 | `mocks/orders.ts:3911` | `holdOnBatch` |
+| audit/orders.md (cancel) | 3765-3802 | `mocks/orders.ts:3924` | `computeAvailable` |
+| audit/orders.md (cancel) | 3451-3463 | `mocks/orders.ts:4313` | `hold` |
+| audit/orders.md (cancel) | 3713 | `mocks/orders.ts:3843` | `mockCreateInvoice` |
+| audit/orders.md (cancel) | 3504 | `mocks/orders.ts:3954` | `bumpVersion` |
+| audit/orders.md (delete payment) | 4327 | `mocks/orders.ts:4519` | `ORDER_NOT_FOUND` |
+| audit/orders.md (delete payment) | 4327 | `mocks/orders.ts:4522` | `PAYMENT_NOT_FOUND` |
+| audit/orders.md (delete payment) | 4325 | `mocks/orders.ts:4520` | `assertVersion` |
+| audit/orders.md (delete payment) | 4325 | `mocks/orders.ts:2012` | `ORDER_VERSION_CONFLICT` |
+| audit/orders.md (delete payment) | 4320-4335 | `mocks/orders.ts:4512-4526` | `mockDeleteOrderPayment` |
+| audit/orders.md (delete payment) | 3979 | `mocks/orders.ts:4486` | `REFUND_INVOICE_REQUIRED` |
+| roo-context/api/orders.md (shipments) | 3515 | `mocks/orders.ts:3646` | `mockCreateShipment` |
+| roo-context/api/orders.md (shipments) | 3657 | `mocks/orders.ts:3687` | `Shipment` |
+| roo-context/api/orders.md (shipments) | 3657 | `mocks/orders.ts:3787` | `clone(shipment)` |
+| roo-context/api/orders.md (shipments) | 3305 | `mocks/orders.ts:3694` | `waybillNumber` |
+| roo-context/api/orders.md (shipments) | 3310 | `mocks/orders.ts:3699` | `heldReleased` |
+| roo-context/api/orders.md (shipments) | 3329 | `mocks/orders.ts:3734` | `heldReleased` |
+| roo-context/api/orders.md (shipments) | 3528 | `mocks/orders.ts:3659` | `ORDER_NOT_FOUND` |
+| roo-context/api/orders.md (shipments) | 3526 | `mocks/orders.ts:3660` | `assertVersion` |
+| roo-context/api/orders.md (shipments) | 3526 | `mocks/orders.ts:2012` | `ORDER_VERSION_CONFLICT` |
+| roo-context/api/orders.md (shipments) | 3272 | `mocks/orders.ts:3661` | `SHIPMENT_HAS_NO_LINES` |
+| roo-context/api/orders.md (shipments) | 3276 | `mocks/orders.ts:3665` | `SHIPMENT_EXCEEDS_STOCK` |
+| roo-context/api/orders.md (shipments) | 3293 | `mocks/orders.ts:3682` | `SHIPMENT_EXCEEDS_STOCK` |
+| roo-context/api/orders.md (shipments) | 3109 | `mocks/orders.ts:3489` | `ORDER_ITEM_NOT_FOUND` |
+| roo-context/api/orders.md (shipments) | 3115 | `mocks/orders.ts:3495` | `DUPLICATE_SHIPMENT_LINE` |
+| roo-context/api/orders.md (shipments) | 3122 | `mocks/orders.ts:3502` | `SHIPMENT_QUANTITY_MUST_BE_POSITIVE` |
+| roo-context/api/orders.md (shipments) | 3124 | `mocks/orders.ts:3504` | `SHIPMENT_EXCEEDS_REMAINING` |
+| roo-context/api/orders.md (shipments) | 3596-3651 | `mocks/orders.ts:3768` | `writeMovement` |
+| roo-context/api/orders.md (shipments) | 3279-3294 | `mocks/orders.ts:3677` | `pieceParent` |
+| roo-context/api/orders.md (shipments) | 3340 | `mocks/orders.ts:3758` | `pieceParent` |
+| roo-context/api/orders.md (shipments) | 3585 | `mocks/orders.ts:3724` | `releaseFromLineOnBatches` |
+| roo-context/api/orders.md (cancel) | 3729-3739 | `mocks/orders.ts:3859` | `writeMovement` |
+| roo-context/api/orders.md (cancel) | 3669 | `mocks/orders.ts:3799` | `mockCancelShipment` |
+| roo-context/api/orders.md (cancel) | 3720 | `mocks/orders.ts:3850` | `shipment.cancelled` |
+| roo-context/api/orders.md (cancel) | 3505 | `mocks/orders.ts:3955` | `clone(shipment)` |
+| roo-context/api/orders.md (cancel) | 3675 | `mocks/orders.ts:3805` | `ORDER_NOT_FOUND` |
+| roo-context/api/orders.md (cancel) | 3675 | `mocks/orders.ts:3808` | `SHIPMENT_NOT_FOUND` |
+| roo-context/api/orders.md (cancel) | 3673 | `mocks/orders.ts:3806` | `assertVersion` |
+| roo-context/api/orders.md (cancel) | 3378 | `mocks/orders.ts:3809` | `SHIPMENT_ALREADY_CANCELLED` |
+| roo-context/api/orders.md (cancel) | 3379 | `mocks/orders.ts:3816` | `SHIPMENT_ALREADY_INVOICED` |
+| roo-context/api/orders.md (cancel) | 3386 | `mocks/orders.ts:3820` | `requireRight` |
+| roo-context/api/orders.md (cancel) | 3390 | `mocks/orders.ts:1930` | `FORBIDDEN_` |
+| roo-context/api/orders.md (cancel) | 3403 | `mocks/orders.ts:3833` | `SHIPMENT_BATCH_NOT_FOUND` |
+| roo-context/api/orders.md (cancel) | 3765-3802 | `mocks/orders.ts:3911` | `holdOnBatch` |
+| roo-context/api/orders.md (cancel) | 3765-3802 | `mocks/orders.ts:3924` | `computeAvailable` |
+| roo-context/api/orders.md (cancel) | 3748-3760 | `mocks/orders.ts:4313` | `hold` |
+| roo-context/api/orders.md (cancel) | 3713 | `mocks/orders.ts:3843` | `mockCreateInvoice` |
+| roo-context/api/orders.md (cancel) | 3504 | `mocks/orders.ts:3954` | `bumpVersion` |
+| roo-context/api/orders.md (delete payment) | 4320 | `mocks/orders.ts:4512` | `mockDeleteOrderPayment` |
+| roo-context/api/orders.md (delete payment) | 4327 | `mocks/orders.ts:4519` | `ORDER_NOT_FOUND` |
+| roo-context/api/orders.md (delete payment) | 4327 | `mocks/orders.ts:4522` | `PAYMENT_NOT_FOUND` |
+| roo-context/api/orders.md (delete payment) | 4013 | `mocks/orders.ts:4520` | `assertVersion` |
+| roo-context/api/orders.md (delete payment) | 4013 | `mocks/orders.ts:2012` | `ORDER_VERSION_CONFLICT` |
+| roo-context/api/orders.md (delete payment) | 4320-4335 | `mocks/orders.ts:4512-4526` | `mockDeleteOrderPayment` |
+| roo-context/api/orders.md (delete payment) | 3979 | `mocks/orders.ts:4486` | `REFUND_INVOICE_REQUIRED` |
+| audit/orders.md (POST /shipments) | 222-227 | `roo_code/plans/orders/orders-backend-contract.md:248-251` | `SHIPMENT_EXCEEDS_STOCK` |
+| audit/orders.md (POST /shipments) | 225 | `roo_code/plans/orders/orders-backend-contract.md:250` | — токенов нет, unchecked |
+| roo-context/api/orders.md (shipments) | 222-227 | `roo_code/plans/orders/orders-backend-contract.md:248-251` | `SHIPMENT_EXCEEDS_STOCK` |
+| roo-context/api/orders.md (shipments) | 225 | `roo_code/plans/orders/orders-backend-contract.md:250` | — токенов нет, unchecked |
 
 ## Доработка раунда 1
 
 Приёмщик нашёл две вещи, обе исправлены без новых утверждений о коде.
 
 - Ссылка на `holdOnBatch` в `mockCancelShipment` вела на прежний номер 3772, где в
-  `mocks/orders.ts:3843` лежит цикл по `shipment.lines`, а не вызов удержания. Ветка куска
-  вызывает `holdOnBatch` на `mocks/orders.ts:3864`, ветка партии — на `mocks/orders.ts:3890`;
-  контракт `roo_code/roo-context/api/orders.md` держит `mocks/orders.ts:3864`. Номер в аудите
+  `mocks/orders.ts:3890` лежит цикл по `shipment.lines`, а не вызов удержания. Ветка куска
+  вызывает `holdOnBatch` на `mocks/orders.ts:3911`, ветка партии — на `mocks/orders.ts:3937`;
+  контракт `roo_code/roo-context/api/orders.md` держит `mocks/orders.ts:3911`. Номер в аудите
   приведён к нему — с этого момента журнальная строка про `holdOnBatch` говорит правду про оба
   документа.
 - Ссылки на §4.5 контракта домена в блоках `POST /api/orders/:id/shipments` обоих документов
   указывали в §4.4 и на абзац о резерве: по прежним номерам в
-  `roo_code/plans/orders/orders-backend-contract.md:222` лежит `reserve`, в
-  `roo_code/plans/orders/orders-backend-contract.md:223` — `reservations`. Список шагов
+  `roo_code/plans/orders/orders-backend-contract.md:231` лежит `reserve`, в
+  `roo_code/plans/orders/orders-backend-contract.md:232` — `reservations`. Список шагов
   отгрузки идёт с заголовка «Что обязан делать сервер при создании отгрузки:» и до пункта 4 —
-  `roo_code/plans/orders/orders-backend-contract.md:239-242`, потому что в пункте 1 на :239
+  `roo_code/plans/orders/orders-backend-contract.md:248-251`, потому что в пункте 1 на :248
   назван `SHIPMENT_EXCEEDS_STOCK`; «запомнить, сколько сняли и с каких партий» — пункт 3 на
-  `roo_code/plans/orders/orders-backend-contract.md:241`. Номера заменены в обоих документах,
+  `roo_code/plans/orders/orders-backend-contract.md:250`. Номера заменены в обоих документах,
   сам `roo_code/plans/orders/orders-backend-contract.md` не тронут.
 
 Итого в доработке досверено **четыре** новых ссылки на §4.5; верными без правки оказались
@@ -134,21 +134,21 @@
 Каждая пара «прежний номер — новый номер» проверена чтением: по старому номеру лежит не тот код,
 который называет документ, по новому — именно он. Все замеры сделаны по текущему дереву.
 
-- сигнатура `mockCreateShipment` живёт на `mocks/orders.ts:3599`, а бросок `ORDER_NOT_FOUND` —
-  на `mocks/orders.ts:3612`; прежний номер указывал на сигнатуру, а не на отказ;
-- `ORDER_VERSION_CONFLICT` бросается в `assertVersion` на `mocks/orders.ts:2018`, куда попадают
-  вызовом `assertVersion` на `mocks/orders.ts:3613`; прежний номер вёл на пустую строку;
-- `SHIPMENT_NOT_FOUND` бросается на `mocks/orders.ts:3761`, а `ORDER_NOT_FOUND` — на
-  `mocks/orders.ts:3758`, где лежит `refuse`; прежде обе ссылки вели на комментарий шапки
-  функции отмены с `correctionReason` на `mocks/orders.ts:3746`;
-- комментарий про `NaN` внутри `planShipment` лежит на `mocks/orders.ts:3450`, тогда как
+- сигнатура `mockCreateShipment` живёт на `mocks/orders.ts:3646`, а бросок `ORDER_NOT_FOUND` —
+  на `mocks/orders.ts:3659`; прежний номер указывал на сигнатуру, а не на отказ;
+- `ORDER_VERSION_CONFLICT` бросается в `assertVersion` на `mocks/orders.ts:2012`, куда попадают
+  вызовом `assertVersion` на `mocks/orders.ts:3660`; прежний номер вёл на пустую строку;
+- `SHIPMENT_NOT_FOUND` бросается на `mocks/orders.ts:3808`, а `ORDER_NOT_FOUND` — на
+  `mocks/orders.ts:3805`, где лежит `refuse`; прежде обе ссылки вели на комментарий шапки
+  функции отмены с `correctionReason` на `mocks/orders.ts:3793`;
+- комментарий про `NaN` внутри `planShipment` лежит на `mocks/orders.ts:3497`, тогда как
   `SHIPMENT_NOT_FOUND` — не там;
-- `mockGetMovementsFor` отбирает движения отгрузки на `mocks/orders.ts:3782`, а корректирующий
-  счёт выпускает `mockCreateInvoice` на `mocks/orders.ts:3796`;
-- комментарий про `payment` в `mockAddOrderPayment` лежит на `mocks/orders.ts:4460`, тогда как
-  коды удаления платежа бросаются на `mocks/orders.ts:4472` и `mocks/orders.ts:4475`;
-- `returnedAt` — поле тела возврата на `mocks/orders.ts:4081`, а `REFUND_INVOICE_REQUIRED`
-  бросается на `mocks/orders.ts:4439`.
+- `mockGetMovementsFor` отбирает движения отгрузки на `mocks/orders.ts:3829`, а корректирующий
+  счёт выпускает `mockCreateInvoice` на `mocks/orders.ts:3843`;
+- комментарий про `payment` в `mockAddOrderPayment` лежит на `mocks/orders.ts:4507`, тогда как
+  коды удаления платежа бросаются на `mocks/orders.ts:4519` и `mocks/orders.ts:4522`;
+- `returnedAt` — поле тела возврата на `mocks/orders.ts:4128`, а `REFUND_INVOICE_REQUIRED`
+  бросается на `mocks/orders.ts:4486`.
 
 ## Сколько ссылок проверено
 
