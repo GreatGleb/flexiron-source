@@ -306,6 +306,44 @@ class ShadowRunTest(unittest.TestCase):
         self.assertNotIn("status", entry["shadow"])
 
 
+class MainReviewerTest(unittest.TestCase):
+    """П2: DeepSeek — основной приёмщик звеньев. Его сбой бракует задачу, а не ночь."""
+
+    def setUp(self):
+        ShadowRunTest.setUp(self)
+        original = FakeDeepSeek.verdict
+        self.addCleanup(setattr, FakeDeepSeek, "verdict", original)
+
+    git = _pilot.PilotTest.git
+    state = _pilot.PilotTest.state
+
+    def run_main(self):
+        self.routing.write_text(json.dumps({
+            "work": {"backend": "claude", "binary": str(self.bin / "claude")},
+            "review": {"backend": "deepseek", "env_file": str(self.key),
+                       "api_url": f"http://127.0.0.1:{self.server.server_port}/chat/completions"}}))
+        command = [sys.executable, str(RUNNER), "--workspace", str(self.root), "--queue", str(self.queue),
+                   "--routing", str(self.routing), "--run", "--run-dir", str(self.logs),
+                   "--minutes", "1", "--max-tasks", "1", "--fix-rounds", "0"]
+        return subprocess.run(command, env=self.env, capture_output=True, text=True, timeout=60)
+
+    def test_reviewer_without_verdict_is_retried_once_then_blocks_one_task(self):
+        FakeDeepSeek.status = 400
+        result = self.run_main()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        state = self.state()
+        self.assertNotEqual(state["status"], "stopped", state)
+        self.assertEqual([b["task"] for b in state["blocked"]], ["plan"])
+        self.assertIn("Сервис проверки недоступен после двух попыток: no_verdict", state["blocked"][0]["reason"])
+        self.assertEqual(len(FakeDeepSeek.requests), 2)
+
+    def test_reviewer_verdict_decides(self):
+        FakeDeepSeek.verdict = {"status": "done", "summary": "ок", "evidence": ["дифф"], "findings": []}
+        result = self.run_main()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([c["task"] for c in self.state()["completed"]], ["plan"])
+
+
 _spec = importlib.util.spec_from_file_location("shadow_report", HERE / "shadow-report.py")
 report_mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(report_mod)

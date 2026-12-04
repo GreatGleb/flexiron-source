@@ -132,6 +132,10 @@ class Backend:
         """Сколько токенов стоил вызов. Неизвестно — ноль, и бэкенд не metered."""
         return 0
 
+    def failure_kind(self, prefix):
+        """Вызов упал с ненулевым кодом: метка сбоя сервиса (повторяемого) или None — сбой среды."""
+        return None
+
 
 class CodexBackend(Backend):
     """Codex CLI. Схема результата навязана самим CLI через --output-schema."""
@@ -379,6 +383,20 @@ class DeepSeekReviewBackend(Backend):
         if self.options.get("api_url"):
             argv += ["--api", self.options["api_url"]]
         return argv
+
+    def failure_kind(self, prefix):
+        """Нет вердикта или потолок денег — сбой сервиса приёмки, а не среды: ядро повторит
+        приёмку раз и, если снова, забракует одну задачу. Без этого ненулевой код приёмщика
+        DeepSeek останавливал бы ночь (П2: он теперь основной приёмщик звеньев)."""
+        try:
+            tail = prefix.with_suffix(".stderr.log").read_text(errors="replace")[-2000:]
+        except OSError:
+            return None
+        if "не уложилась" in tail:
+            return "over_budget"
+        if "приёмка не дала вердикта" in tail:
+            return "no_verdict"
+        return None
 
     def cost(self, prefix):
         """Деньги вызова по журналу в stdout; None — журнала нет или цены модели нет."""

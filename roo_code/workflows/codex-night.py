@@ -973,7 +973,8 @@ def ask_agent(root, backends, task, role, run_dir, deadline, env=None, stage="",
             prefix = run_dir / f'{name}{suffix}'
             if isinstance(error, CommandFailed):
                 kind = (service_error_kind(prefix.with_suffix(".stdout.log"))
-                        if backends[role].supports_service_retry else None)
+                        if backends[role].supports_service_retry
+                        else backends[role].failure_kind(prefix))
             else:
                 # Вышел с кодом 0 и не напечатал НИЧЕГО — это не суждение приёмщика, а
                 # сбой среды, у любого бэкенда. Ночь 2026-09-28-0022: приёмщик Opus по
