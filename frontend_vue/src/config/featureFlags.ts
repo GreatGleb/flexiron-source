@@ -68,6 +68,10 @@ const defaults: FeatureFlags = {
   // the net-amount rows. The statuses are NOT behind it — a status list that is
   // missing values is not a feature anybody opts into.
   orderReturns: true,
+  // Выбор партии в строке заказа (Р12): кнопка в строке таблицы товаров и диалог
+  // `BatchPickModal`. Сам выбор — операция `batchPicks`, она не под флагом: это
+  // правило раскладки, а не раздел, который включают.
+  orderBatchPick: true,
 
   warehouseOffcutCreate: true,
 

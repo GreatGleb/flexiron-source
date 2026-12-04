@@ -38,7 +38,7 @@ if (!maySeeCost()) {
 ```
 
 (`frontend_vue/src/services/mocks/orders.ts:1447-1449`, право — `:1451-1454`; карточка вешает
-вторую, признанную вторичной, занавеску — `frontend_vue/src/views/admin/orders/OrderCardPage.vue:300-302`.)
+вторую, признанную вторичной, занавеску — `frontend_vue/src/views/admin/orders/OrderCardPage.vue:305-307`.)
 
 Общая лента идёт мимо этой функции. `orderAuditSources()` отдаёт `o.auditLog` из хранилища как
 есть (`frontend_vue/src/services/mocks/orders.ts:5232-5239`), `toRows` собирает строку из девяти

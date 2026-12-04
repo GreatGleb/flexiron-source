@@ -37,9 +37,9 @@ cd frontend_vue && grep -rn "is-margin-low|is-margin-negative" src
 # снято ДО правки
 cd frontend_vue && grep -rn "margin-negative" src --include=*.css --include=*.scss --include=*.vue
 src/styles/admin/orders_card.css:263:.order-lines-table .margin-negative {
-src/views/admin/orders/OrderCardPage.vue:1599:                    :class="{ 'margin-negative': lineMargin(svc) < 0 }"
-src/views/admin/orders/OrderCardPage.vue:2211:                :class="{ 'margin-negative': line.shippable < line.remaining }"
-src/views/admin/orders/OrderItemsTable.vue:415:              :class="{ 'margin-negative': lineMargin(item) < 0 }"
+src/views/admin/orders/OrderCardPage.vue:1678:                    :class="{ 'margin-negative': lineMargin(svc) < 0 }"
+src/views/admin/orders/OrderCardPage.vue:2290:                :class="{ 'margin-negative': line.shippable < line.remaining }"
+src/views/admin/orders/OrderItemsTable.vue:433:              :class="{ 'margin-negative': lineMargin(item) < 0 }"
 ```
 
 Это состояние ДО правки: одно объявление и три читателя. Новые имена и новые символы
@@ -57,8 +57,8 @@ git grep -n "line-margin-per-weight|marginPerWeightText|marginWeightUom|isWeight
 cd frontend_vue && grep -rn "margin-negative" src --include=*.css --include=*.scss --include=*.vue | sort
 src/styles/admin/orders_card.css:266:.order-lines-table .margin-negative {
 src/styles/admin/orders_card.css:285:.order-lines-table .is-margin-negative {
-src/views/admin/orders/OrderCardPage.vue:2222:                :class="{ 'margin-negative': line.shippable < line.remaining }"
-src/views/admin/orders/OrderItemsTable.vue:68: * and the tenant's `constants.lowMarginPercent`, and the old `margin-negative`
+src/views/admin/orders/OrderCardPage.vue:2301:                :class="{ 'margin-negative': line.shippable < line.remaining }"
+src/views/admin/orders/OrderItemsTable.vue:69: * and the tenant's `constants.lowMarginPercent`, and the old `margin-negative`
 ```
 
 Из таблицы товаров (`OrderItemsTable.vue`) и из таблицы услуг (клетка `line-margin`

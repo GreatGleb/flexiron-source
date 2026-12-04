@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useFeatureFlag } from '@/composables/useFeatureFlag'
 import { useSettings } from '@/composables/useSettings'
 import { useUnitLabel } from '@/composables/useUnitLabel'
 import GlassPanel from '@/components/admin/GlassPanel.vue'
@@ -68,6 +69,11 @@ import '@styles/admin/orders_card.css'
  * and the tenant's `constants.lowMarginPercent`, and the old `margin-negative`
  * of this table is gone with it.
  *
+ * В колонке действий появился вход в выбор партии (`line-batch-pick-btn`, К4):
+ * он виден при включённом `orderBatchPick` (Р12) и у НЕзамороженной строки —
+ * у замороженной раскладка уже названа документом, и менять её нечем. Клик
+ * только испускает событие: склад и диалог — дело карточки.
+ *
  * Everything else is unchanged markup, classes and data-test, because the create
  * page renders this table too and the e2e suite reaches into it by `data-test`.
  *
@@ -94,11 +100,23 @@ const emit = defineEmits<{
   (e: 'split', item: OrderItem): void
   (e: 'correct', item: OrderItem, kind: LineKind): void
   (e: 'costReason', item: OrderItem, value: number): void
+  /**
+   * Человек хочет выбрать партию для этой строки (К4, Р9).
+   *
+   * Таблица только говорит, ЧЬЮ партию выбирают, — ни склада, ни модалки она не
+   * знает. Предложения спрашивает карточка (у неё есть `orderId` и `lineId`,
+   * без которых свободное считается не для этой строки), она же держит диалог и
+   * применяет выбор тем же `editLine`, что и все прочие правки строки.
+   */
+  (e: 'batchPick', item: OrderItem): void
 }>()
 
 const { t } = useI18n()
 const unitLabel = useUnitLabel()
 const { settings } = useSettings()
+
+/** Р12: раздел «выбор партии». Выключен — входа в выбор в строке нет вовсе. */
+const batchPickOn = useFeatureFlag('orderBatchPick')
 
 /**
  * Порог маржи арендатора (Р8). Приносится сюда тем же способом, что и справочник
@@ -455,6 +473,15 @@ function requiresCut(item: OrderItem): boolean {
             </td>
             <td class="line-state" data-test="line-state">{{ lineStateText(item) }}</td>
             <td class="line-actions">
+              <button
+                v-if="batchPickOn && !isFrozenLine(item)"
+                v-tooltip="t('orders.btn_batch_pick')"
+                class="action-icon-btn"
+                data-test="line-batch-pick-btn"
+                @click="emit('batchPick', item)"
+              >
+                <SvgIcon name="package" :width="14" :height="14" />
+              </button>
               <button
                 v-if="item.state === 'partially_shipped'"
                 v-tooltip="t('orders.btn_split_line')"

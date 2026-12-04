@@ -19,8 +19,13 @@ import FileItem from '@/components/admin/FileItem.vue'
 import DropZone from '@/components/admin/ui/DropZone.vue'
 import AddOrderItemsModal from './AddOrderItemsModal.vue'
 import AddOrderServicesModal from './AddOrderServicesModal.vue'
+import BatchPickModal from './BatchPickModal.vue'
 import OrderItemsTable from './OrderItemsTable.vue'
 import { getCurrencies } from '@/services/settingsService'
+import { getBatchOffers } from '@/services/warehouseService'
+import { getProduct } from '@/services/productsService'
+import type { ProductMeasureSource } from '@/services/orderLines'
+import type { BatchOffer, BatchPick } from '@/types/warehouse'
 import type { Currency } from '@/types/settings'
 import { useFeatureFlag } from '@/composables/useFeatureFlag'
 import { useSettings } from '@/composables/useSettings'
@@ -951,6 +956,79 @@ function askDeleteAudit(entryId: string) {
 const showAddItemsModal = ref(false)
 const showAddServicesModal = ref(false)
 
+// ─── Выбор партии для строки (К4, Р9) ───────────────────────
+/**
+ * Диалог держит карточка, а не таблица, потому что только у карточки есть то,
+ * без чего предложения склада ничего не значат: номер заказа и номер строки.
+ * С ними `GET /warehouse/batches/offers` отделяет удержания ЭТОЙ строки от
+ * чужих, без них — считает чужими все.
+ *
+ * Товар спрашивается отдельным запросом и рядом с предложениями: правке нужен
+ * НОМИНАЛ товара, чтобы вернуть меру строки к нему, когда выбор перестаёт быть
+ * одной партией. В мере строки номинала уже нет — её мог поправить прежний
+ * выбор, и обратной дороги из снимка не существует (Р3).
+ */
+const showBatchPickModal = ref(false)
+const batchPickLine = ref<OrderItem | null>(null)
+const batchPickOffers = ref<BatchOffer[]>([])
+const batchPickProduct = ref<ProductMeasureSource | null>(null)
+const batchPickLoading = ref(false)
+
+async function onBatchPick(item: OrderItem) {
+  if (batchPickLoading.value) return
+  batchPickLoading.value = true
+  try {
+    const [offers, product] = await Promise.all([
+      getBatchOffers(item.productId, id, item.id),
+      getProduct(item.productId),
+    ])
+    batchPickLine.value = item
+    batchPickOffers.value = offers
+    // Поля меры перечисляются поимённо, а не передаётся товар целиком: `Product`
+    // объявляет часть из них необязательными (поле появилось раньше, чем сервер
+    // начал его отдавать), а `ProductMeasureSource` требует ответа на каждое.
+    batchPickProduct.value = {
+      warehouseUomId: product.warehouseUomId,
+      saleUomId: product.saleUomId,
+      warehouseToSaleFactor: product.warehouseToSaleFactor,
+      weightPerWarehouseUnitKg: product.weightPerWarehouseUnitKg ?? null,
+      pieceLengthM: product.pieceLengthM ?? null,
+      pieceAreaM2: product.pieceAreaM2 ?? null,
+    }
+    showBatchPickModal.value = true
+  } catch {
+    toast.error(t('orders.toast_error_batch_offers'))
+  } finally {
+    batchPickLoading.value = false
+  }
+}
+
+function closeBatchPick() {
+  showBatchPickModal.value = false
+  batchPickLine.value = null
+  batchPickOffers.value = []
+  batchPickProduct.value = null
+}
+
+/**
+ * Применение выбора — тем же `editLine`, что и всякая другая правка строки:
+ * второго пути у выбора партии нет. Отказ показывает сам `editLine`
+ * (`lineEditErrorKey` + тост), и диалог тогда остаётся открытым — человеку есть
+ * что в нём поправить.
+ */
+function onBatchPickApply(picks: BatchPick[] | null) {
+  const line = batchPickLine.value
+  const product = batchPickProduct.value
+  if (!line || !product) return
+  const applied = editLine(
+    line.id,
+    'item',
+    { field: 'batchPicks', picks },
+    { offers: batchPickOffers.value, product },
+  )
+  if (applied) closeBatchPick()
+}
+
 // Named handlers rather than two statements inline: Prettier reformats an inline
 // "a = false; b($event)" onto separate lines, which Vue's expression parser
 // rejects — and the build fails only after the file has been reformatted.
@@ -1524,6 +1602,7 @@ onMounted(loadShipments)
           @split="onItemSplit"
           @correct="onItemCorrect"
           @cost-reason="askCostReason"
+          @batch-pick="onBatchPick"
         />
 
         <GlassPanel data-test="order-services">
@@ -2946,6 +3025,15 @@ onMounted(loadShipments)
       :default-discount-percent="form.defaultDiscountPercent"
       @close="showAddServicesModal = false"
       @add="onServicesAdded"
+    />
+
+    <BatchPickModal
+      :show="showBatchPickModal"
+      :line="batchPickLine"
+      :offers="batchPickOffers"
+      :can-see-cost="canSeeCost"
+      @close="closeBatchPick"
+      @apply="onBatchPickApply"
     />
   </template>
 </template>

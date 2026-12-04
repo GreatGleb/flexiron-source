@@ -49,6 +49,7 @@ export const ALL_FLAGS_ENABLED: FeatureFlags = {
   orderShipments: true,
   orderInvoicesPayments: true,
   orderReturns: true,
+  orderBatchPick: true,
 
   // Notifications
   notificationsPage: true,

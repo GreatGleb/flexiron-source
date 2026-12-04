@@ -183,9 +183,9 @@
 > — `data-test="return-confirm"` в [`OrderCardPage.vue`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue) —
 > читает те же два условия в том же порядке, разойтись с подсказкой им негде. Ключи есть во
 > всех трёх языках:
-> [`i18n/admin/orders.ts:495-496`](../../../frontend_vue/src/i18n/admin/orders.ts#L489-L490) (ru),
-> [`i18n/admin/orders.ts:1028-1029`](../../../frontend_vue/src/i18n/admin/orders.ts#L1003-L1004) (en),
-> [`i18n/admin/orders.ts:1563-1564`](../../../frontend_vue/src/i18n/admin/orders.ts#L1518-L1519) (lt).
+> [`i18n/admin/orders.ts:516-517`](../../../frontend_vue/src/i18n/admin/orders.ts#L489-L490) (ru),
+> [`i18n/admin/orders.ts:1070-1071`](../../../frontend_vue/src/i18n/admin/orders.ts#L1003-L1004) (en),
+> [`i18n/admin/orders.ts:1626-1627`](../../../frontend_vue/src/i18n/admin/orders.ts#L1518-L1519) (lt).
 
 **Где видно:** `/admin/orders/ORD-099`, кнопка подтверждения возврата серая даже после
 отгрузки, и на экране ничто не объясняет причину.

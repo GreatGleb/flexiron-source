@@ -612,3 +612,76 @@
 .page-order-card .glass-input.value-negative {
   color: #ff4d4f;
 }
+
+/* ─── Выбор партии для строки (К4, Р9) ───────────────────────────────────── */
+/* Имена префиксованы `batch-pick-`, а состояние поля — BEM-модификатором
+   `is-over-free` (питфолл #12): `.over-free` без префикса состояния рано или
+   поздно столкнулся бы с чужим правилом. Перед объявлением проверено грепом по
+   `src/styles` и по `<style>` внутри `.vue`, что имена свободны. */
+.batch-pick-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.batch-pick-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.batch-pick-table td {
+  vertical-align: middle;
+}
+
+.batch-pick-table .batch-pick-free-batch {
+  display: block;
+}
+
+.batch-pick-table .batch-pick-free-line {
+  display: block;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.batch-pick-take {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.batch-pick-table .batch-pick-qty {
+  width: 92px;
+  padding: 4px 8px;
+  text-align: right;
+  font-size: 0.85rem;
+}
+
+.batch-pick-table .batch-pick-qty.is-over-free {
+  border-color: #ff4d4f;
+  color: #ff4d4f;
+}
+
+.batch-pick-table .batch-pick-qty-unit {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.batch-pick-summary {
+  margin: 0;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.batch-pick-reason {
+  margin: 0 auto 0 0;
+  font-size: 0.8rem;
+  color: #ff4d4f;
+}
+
+@media (max-width: 600px) {
+  .batch-pick-table .batch-pick-qty {
+    width: 72px;
+  }
+}

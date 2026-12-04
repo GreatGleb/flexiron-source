@@ -244,13 +244,13 @@ PATCH-мок пишется через явный список принимае�
 
 ## БАГ-07 — мастер-флаг `adminFinance` объявлен и не читается ничем
 
-**File:** `frontend_vue/src/config/featureFlags.ts:78`
+**File:** `frontend_vue/src/config/featureFlags.ts:82`
 **Severity:** Low — раздел нельзя выключить целиком, хотя тариф это обещает
 **Источник:** К6 (права)
 
 ### Problem
 
-Флаг объявлен во фронте (`:78`, тип `frontend_vue/src/types/features.ts:67`) и заведён в каталоге
+Флаг объявлен во фронте (`:78`, тип `frontend_vue/src/types/features.ts:68`) и заведён в каталоге
 фич бэкенда уровнем `page` (`backend/alembic/versions/8cf3bfa380dd_phase_12_plans_multi_role.py:165-167`).
 Читателей у него ноль: `grep -rn "adminFinance" frontend_vue/src` даёт пять попаданий — объявление,
 тип и три про i18n-словарь `adminFinance` (`frontend_vue/src/i18n/admin/finance.ts:2`,

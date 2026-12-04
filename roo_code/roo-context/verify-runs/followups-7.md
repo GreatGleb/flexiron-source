@@ -311,7 +311,7 @@ cannot leave one» — и записывает её в `shortage`. Ни одно
 пропускают — плюс 3 партии, `missing = 2`. Сломан заявленный в докблоке `planShipment`
 (`orders.ts:3073-3074`) инвариант «Same planner as the shipment itself, so the dialog cannot
 offer a quantity the write-off would then refuse». Путь пользовательский:
-`OrderCardPage.vue:470` подставляет в поле именно `line.shippable` и ограничивает
+`OrderCardPage.vue:475` подставляет в поле именно `line.shippable` и ограничивает
 `:max` им же (`:2344`) — менеджеру предлагают то количество, которое запись гарантированно
 отклонит. Контроль: та же строка без куска (`quantity` 7) — план 7, отгрузка 7 проходит.
 
@@ -359,7 +359,7 @@ offer a quantity the write-off would then refuse». Путь пользоват�
 - при этом `mockCreateShipment(orderB, [{ quantity: 793 }])` тем же планировщиком проходит
   (ORD-101-SHP-1).
 
-Последствие в UI прямое: `OrderCardPage.vue:470` `shipQty()` берёт `line.shippable` (0),
+Последствие в UI прямое: `OrderCardPage.vue:475` `shipQty()` берёт `line.shippable` (0),
 `:max="line.shippable"` = 0, `shipSelection` отфильтровывает нули, кнопка отгрузки погашена
 через `:disabled="… || shipSelection.length === 0"`. Строку нельзя отгрузить ВООБЩЕ, хотя
 793 из 801 свободны. До коммита та же проба даёт 798 — число тоже неверное, но менеджер мог

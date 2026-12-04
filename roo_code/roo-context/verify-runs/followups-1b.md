@@ -37,7 +37,7 @@
 
 ```
 $ grep -rn "page.goto\|\.reload(" tests/e2e/helpers/ tests/e2e/fixtures.ts
-tests/e2e/helpers/flags.ts:112:  await page.reload()      # setFlag()
+tests/e2e/helpers/flags.ts:113:  await page.reload()      # setFlag()
 tests/e2e/helpers/admin.ts:5:  await page.goto(path)      # navigateToAdmin()
 tests/e2e/helpers/admin.ts:47:  await page.reload()       # switchLanguage()
 tests/e2e/helpers/admin.ts:67:  await page.reload()       # setFeatureFlag()

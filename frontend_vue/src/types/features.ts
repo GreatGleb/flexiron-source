@@ -59,6 +59,7 @@ export interface FeatureFlags {
   orderShipments: boolean
   orderInvoicesPayments: boolean
   orderReturns: boolean
+  orderBatchPick: boolean
 
   // Notifications
   notificationsPage: boolean

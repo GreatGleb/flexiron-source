@@ -484,7 +484,7 @@ markAllAsRead()` и затем `await loadDropdownItems()` (`NotificationDropdow
 
 **7. Права — ни одной функции, которая их проверяет.** Доступ гейтится только фича-флагом (§7):
 роут `/admin/notifications` несёт `meta.featureFlag: 'notificationsPage'` (`router/index.ts:309-312`),
-флаг объявлен `true` (`config/featureFlags.ts:75`) и типизирован (`types/features.ts:64`); на
+флаг объявлен `true` (`config/featureFlags.ts:79`) и типизирован (`types/features.ts:65`); на
 бэкенде это запись каталога фич уровня `page`, а не право
 (`backend/alembic/versions/8cf3bfa380dd_phase_12_plans_multi_role.py:160-162`). В матрице прав (§6)
 уведомлений нет
