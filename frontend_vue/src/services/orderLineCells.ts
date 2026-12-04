@@ -7,6 +7,10 @@
  * cannot drift apart: a change here is a change to both, and a second copy of
  * any of these is forbidden.
  *
+ * The goods table's quantity cell wraps its input in a unit picker (этап 1, Р2)
+ * and therefore reports text rather than an event — the rule that decides what
+ * an edit is (`commitCellText`) is shared, which is the whole point of the file.
+ *
  * Pure module: no Vue, no toast, no composable. The only things it needs from
  * the page are a translation function and the handler that actually applies an
  * edit — both passed in.
@@ -132,7 +136,33 @@ export function canEditCell(
  * A cost typed by hand over goods asks its reason first; every other field goes
  * straight to `apply`. Both handlers come from the caller — nothing is decided
  * here about what a reason is or where it is shown.
+ *
+ * Split out of `commitCellEdit` because the quantity cell is no longer a bare
+ * `<input>`: it carries the unit beside it (`UnitAmountInput`) and reports the
+ * TEXT typed rather than the DOM event. The rule about what counts as an edit
+ * stays here, in one place, for both shapes of the cell.
  */
+export function commitCellText(
+  typedText: string,
+  line: OrderLine,
+  kind: LineKind,
+  field: CellField,
+  apply: (lineId: string, kind: LineKind, op: LineEditOp) => void,
+  askCostReason?: (item: OrderItem, value: number) => void,
+): void {
+  const raw = typedText.trim()
+  const typed = Number(raw)
+  const shown = Number(cellValue(line, field))
+  if (raw === '' || !Number.isFinite(typed) || Math.abs(typed - shown) <= 1e-9) return
+
+  if (field === 'unitCost' && kind === 'item' && askCostReason) {
+    askCostReason(line as OrderItem, typed)
+    return
+  }
+  apply(line.id, kind, opFor(field, typed))
+}
+
+/** The same commit for a cell that is a plain `<input>` — see `commitCellText`. */
 export function commitCellEdit(
   event: Event,
   line: OrderLine,
@@ -142,17 +172,7 @@ export function commitCellEdit(
   askCostReason?: (item: OrderItem, value: number) => void,
 ): void {
   const el = event.target as HTMLInputElement
-  const raw = el.value.trim()
-  const typed = Number(raw)
-  const shown = Number(cellValue(line, field))
-
-  if (raw !== '' && Number.isFinite(typed) && Math.abs(typed - shown) > 1e-9) {
-    if (field === 'unitCost' && kind === 'item' && askCostReason) {
-      askCostReason(line as OrderItem, typed)
-    } else {
-      apply(line.id, kind, opFor(field, typed))
-    }
-  }
+  commitCellText(el.value, line, kind, field, apply, askCostReason)
 
   // Applied, refused or rounded — the cell now shows what the line actually
   // holds. An input still displaying a refused value is what makes an admin

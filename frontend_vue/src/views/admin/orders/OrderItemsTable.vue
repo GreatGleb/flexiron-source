@@ -4,15 +4,20 @@ import { useI18n } from 'vue-i18n'
 import { useUnitLabel } from '@/composables/useUnitLabel'
 import GlassPanel from '@/components/admin/GlassPanel.vue'
 import SvgIcon from '@/components/admin/SvgIcon.vue'
+import UnitAmountInput from '@/components/admin/ui/UnitAmountInput.vue'
+import { convertQuantity, convertibleUnits, wholePieces } from '@/domain/measure'
+import { roundQuantity } from '@/domain/quantity'
+import { orderLineUnit, uomIdFromOrderLineUnit } from '@/domain/uom'
 import { isPriceLocked } from '@/domain/orderPricing'
 import { toPricingLine } from '@/services/orderLines'
-import type { LineEditOp, LineKind } from '@/services/orderLineEdits'
+import { unitChangeRefusal, type LineEditOp, type LineKind } from '@/services/orderLineEdits'
 import type { OrderItem } from '@/types/order'
 import {
   canEditCell,
   canRemoveLine,
   cellValue,
   commitCellEdit,
+  commitCellText,
   isFrozenLine,
   lineMargin,
   lineStateLabel,
@@ -25,9 +30,13 @@ import {
 import '@styles/admin/orders_card.css'
 
 /**
- * The goods table of an order. Lifted out of the card unchanged: same markup,
- * same classes, same data-test — the only new thing is that the card can also
- * use it on the create page, where nothing has been saved yet.
+ * The goods table of an order. Lifted out of the card, and since then one column
+ * has moved: the unit is no longer a column of its own but part of the quantity
+ * cell (`UnitAmountInput`), together with the same quantity expressed in the
+ * other units the line can take and a hint that it will need cutting.
+ *
+ * Everything else is unchanged markup, classes and data-test, because the create
+ * page renders this table too and the e2e suite reaches into it by `data-test`.
  *
  * `mode: 'create'` refuses to offer a cost typed by hand — the server refuses
  * that on `POST items`, and a field that always loses its value is worse than
@@ -100,6 +109,101 @@ function canResetCost(item: OrderItem): boolean {
 function canDelete(item: OrderItem): boolean {
   return canRemoveLine(item)
 }
+
+/** Текущая единица строки идентификатором справочника — в нём ключуется мера. */
+function lineUomId(item: OrderItem): string {
+  return uomIdFromOrderLineUnit(item.unit)
+}
+
+/**
+ * Единицы, в которые строку можно перевести, — ответ домена, а не список
+ * таблицы. Первой идёт текущая единица строки, поэтому у строки без меры он
+ * один и выбор единицы не предлагается вовсе.
+ */
+function lineUnits(item: OrderItem): string[] {
+  return convertibleUnits(item.measure, lineUomId(item))
+}
+
+/**
+ * Из перечня меры — только те единицы, в которые строку действительно можно
+ * перевести, — и спрашивается это у домена, а не решается здесь.
+ *
+ * Р2 запрещает менять единицу после отгрузки, а количество у ЧАСТИЧНО
+ * отгруженной строки править ещё можно. Список, нарисованный по одному
+ * `convertibleUnits`, обещал бы такой строке выбор, каждый вариант которого
+ * `applyLineEdit` отклоняет, — тогда как всё остальное, чего строка уже не
+ * может, на ней просто отсутствует. Отбор идёт тем же `unitChangeRefusal`,
+ * которым руководствуется сама правка: второго правила «когда единицу менять
+ * можно» здесь нет.
+ *
+ * Своя единица остаётся всегда: она не перевод, а то, чем строка уже считается.
+ */
+function selectableUnits(item: OrderItem): string[] {
+  const own = lineUomId(item)
+  return lineUnits(item).filter((uomId) => uomId === own || unitChangeRefusal(item, uomId) === null)
+}
+
+/** Подписи для любого перечня единиц этой строки — один способ на всех. */
+function unitLabelsFor(uomIds: string[]): string[] {
+  return uomIds.map((uomId) => unitLabel(uomId))
+}
+
+/**
+ * Ввод числа идёт тем же путём, что и раньше: то же решение «правка это или
+ * нет» (`commitCellText`) и та же операция количества. Отличается только форма
+ * входа — текст поля, потому что единицу рядом с полем рисует компонент.
+ */
+function onQuantityTyped(item: OrderItem, typedText: string) {
+  commitCellText(typedText, item, 'item', 'quantity', (lineId, kind, op) =>
+    emit('edit', lineId, kind, op),
+  )
+}
+
+/**
+ * Смена единицы строки (Р2) — операция `unit`. Количество, себестоимость и
+ * цены за единицу пересчитывает `applyLineEdit`, а не таблица: здесь только
+ * выбор человека, переведённый из id справочника в код, каким строка его хранит.
+ */
+function onUnitPicked(item: OrderItem, uomId: string) {
+  const unit = orderLineUnit(uomId)
+  // Та же единица — не правка; клик по текущему варианту не пачкает карточку.
+  if (unit === item.unit) return
+  emit('edit', item.id, 'item', { field: 'unit', value: unit })
+}
+
+/**
+ * То же количество в остальных доступных единицах; у строки без меры — пусто.
+ *
+ * Перечень берётся у `lineUnits`, а не собирается здесь вторым вызовом
+ * `convertibleUnits`: единицы строки называет один вызов, и порядок у него
+ * детерминированный. Отбирать его для выбора (`selectableUnits`) здесь
+ * намеренно не надо — производная строка говорит, ЧЕМ ЕЩЁ это количество
+ * является, и после отгрузки это остаётся правдой, хотя выбрать другую единицу
+ * уже нельзя.
+ */
+function derivedQty(item: OrderItem): string {
+  const measure = item.measure
+  if (measure === null) return ''
+  const own = lineUomId(item)
+  return lineUnits(item)
+    .filter((uomId) => uomId !== own)
+    .map((uomId) => {
+      const quantity = convertQuantity(item.quantity, own, uomId, measure)
+      return quantity === null ? '' : `${roundQuantity(quantity)} ${unitLabel(uomId)}`
+    })
+    .filter((part) => part !== '')
+    .join(' · ')
+}
+
+/**
+ * Р5: целых хлыстов (листов) из этого количества не выходит. Подсказка, а не
+ * запрет — ввод не блокируется и строка не краснеет: продажа резом появится
+ * этапом 4, а пока металл режут и так.
+ */
+function requiresCut(item: OrderItem): boolean {
+  const pieces = wholePieces(item.quantity, lineUomId(item), item.measure)
+  return pieces !== null && !pieces.whole
+}
 </script>
 
 <template>
@@ -120,7 +224,6 @@ function canDelete(item: OrderItem): boolean {
           <tr>
             <th>{{ t('orders.col_line') }}</th>
             <th>{{ t('orders.col_product') }}</th>
-            <th>{{ t('orders.col_unit') }}</th>
             <th v-for="cell in LINE_CELLS" :key="cell.field" class="num">
               {{ t(cell.label) }}
             </th>
@@ -152,14 +255,29 @@ function canDelete(item: OrderItem): boolean {
                 {{ t('orders.line_returned', { qty: returnedByLine[item.id] }) }}
               </span>
             </td>
-            <td>{{ unitLabel(item.unit) }}</td>
             <td
               v-for="cell in LINE_CELLS"
               :key="cell.field"
               class="num"
               :data-test="'cell-' + cell.field"
             >
-              <span class="cell-wrap">
+              <UnitAmountInput
+                v-if="cell.field === 'quantity' && canEdit(item, 'quantity')"
+                :model-value="cellValue(item, 'quantity')"
+                :unit="lineUomId(item)"
+                :units="selectableUnits(item)"
+                :unit-labels="unitLabelsFor(selectableUnits(item))"
+                :step="cell.step"
+                input-class="cell-input"
+                input-test="cell-input"
+                @update:model-value="onQuantityTyped(item, $event)"
+                @update:unit="onUnitPicked(item, $event)"
+              />
+              <span v-else-if="cell.field === 'quantity'" class="cell-wrap">
+                <span class="cell-static">{{ cellValue(item, 'quantity') }}</span>
+                <span class="cell-suffix">{{ unitLabel(item.unit) }}</span>
+              </span>
+              <span v-else class="cell-wrap">
                 <input
                   v-if="canEdit(item, cell.field)"
                   class="cell-input"
@@ -220,6 +338,18 @@ function canDelete(item: OrderItem): boolean {
                   </button>
                 </template>
               </span>
+              <span
+                v-if="cell.field === 'quantity' && derivedQty(item)"
+                class="cell-derived"
+                data-test="line-qty-derived"
+                >{{ derivedQty(item) }}</span
+              >
+              <span
+                v-if="cell.field === 'quantity' && requiresCut(item)"
+                class="cell-hint"
+                data-test="line-requires-cut"
+                >{{ t('orders.line_requires_cut') }}</span
+              >
             </td>
             <td
               v-if="canSeeCost"

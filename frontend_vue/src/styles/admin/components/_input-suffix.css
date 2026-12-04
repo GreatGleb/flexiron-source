@@ -53,3 +53,31 @@
   background: rgba(0, 0, 0, 0.25);
   color: #1890ff;
 }
+
+/* --- NUMBER + UNIT, SIDE BY SIDE ---
+   `UnitAmountInput`: a quantity and the unit it is counted in, inline. Not the
+   full-height field box `.input-with-suffix` builds — a line-table input is
+   about 22px tall, and a 41px box would set the height of every row on the page.
+
+   The `.input-with-suffix` class stays on the wrapper on purpose: `SuffixSelect`
+   finds its own list through it, to tell a click on this unit from a click on the
+   currency picker in another column. Only the box is undone, and by specificity
+   rather than by load order (pitfall #73). */
+.input-with-suffix.unit-amount {
+  width: auto;
+  height: auto;
+  display: inline-flex;
+  vertical-align: middle;
+}
+/* `.cell-input`, а не `.glass-input`: в таблице строк поле несёт свой класс, и
+   правило, написанное под другой, не сработало бы вовсе. Проверено — до этой
+   правки отступ справа оставался и число упиралось в подпись единицы. */
+.input-with-suffix.unit-amount input {
+  padding-right: 0;
+}
+.input-with-suffix.unit-amount .input-suffix {
+  position: static;
+  height: auto;
+  padding: 2px 6px;
+  font-size: 0.72rem;
+}

@@ -21,6 +21,16 @@ import '@styles/admin/components/_input-suffix.css'
 const props = defineProps<{
   modelValue: string
   options: string[]
+  /**
+   * What each option reads as, in the same order as `options`.
+   *
+   * A unit has two names: the catalogue id it travels as (`uom-kg`) and the word
+   * the reader knows it by (`кг` / `kg`). The list shows the word and emits the
+   * id. Without this the label would have to be the value, and the caller would
+   * have to turn it back into a code — which is how a localized string ends up in
+   * stored data (the defect `orderLineUnit` in `domain/uom.ts` describes).
+   */
+  optionLabels?: string[]
   /** What the trigger shows, when that is not the value itself. */
   displayValue?: string
   /** `data-test` for the trigger — a fragment has no root to inherit one. */
@@ -44,6 +54,11 @@ const label = computed(() => props.displayValue ?? props.modelValue)
 
 function optionAttrs(option: string): Record<string, string> {
   return props.optionAttr ? { [`data-${props.optionAttr}`]: option } : {}
+}
+
+/** The word shown for an option; the value stays the option itself. */
+function optionLabel(option: string, index: number): string {
+  return props.optionLabels?.[index] ?? option
 }
 
 function select(option: string) {
@@ -71,14 +86,14 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
   </div>
   <div class="custom-select-list" :class="{ open }">
     <div
-      v-for="opt in options"
+      v-for="(opt, index) in options"
       :key="opt"
       class="custom-select-option"
       :data-test="optionTest"
       v-bind="optionAttrs(opt)"
       @click="select(opt)"
     >
-      {{ opt }}
+      {{ optionLabel(opt, index) }}
     </div>
   </div>
 </template>
