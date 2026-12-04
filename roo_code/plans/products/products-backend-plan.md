@@ -157,7 +157,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 каталог кодов: каталог живёт в доменном файле (§2 соглашений). Подстрочность
 (`NOT_FOUND` внутри `PRODUCT_NOT_FOUND`) сегодня не бьёт: сравнение подстрокой в проекте снято,
 `grep -rn "code.includes(" frontend_vue/src` пуст, а причина записана в
-`frontend_vue/src/services/orderLineEdits.ts:297-305`. Само правило §2 при этом остаётся
+`frontend_vue/src/services/orderLineEdits.ts:437-445`. Само правило §2 при этом остаётся
 нарушенным — адресат вопроса не владелец, см. раздел 8, строка 7.
 
 ---
@@ -587,7 +587,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 (`frontend_vue/src/services/mocks/products.ts:13910-13918`, выборка —
 `registerProductBatchLookup` (`frontend_vue/src/services/mocks/warehouse.ts:1458-1464`)), `avgSalePrice` — из отгруженного нетто
 строк заказов, что засчитываются продажей
-(`frontend_vue/src/services/mocks/orders.ts:1358-1372`). Значит копию двигает **каждое** место,
+(`frontend_vue/src/services/mocks/orders.ts:1370-1384`). Значит копию двигает **каждое** место,
 меняющее слагаемое, а не только четыре очевидных.
 
 | № | событие | где записано сегодня | что двигает |
@@ -600,16 +600,16 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 | 6 | движение `return`, не двигающее обрезок | `frontend_vue/src/services/mocks/warehouse.ts:1358-1360` | `avgCostPrice` |
 | 7 | коррекция прихода (`correction` с `referenceType === 'receipt'`) — выставляет остаток **напрямую** | `frontend_vue/src/services/mocks/warehouse.ts:1361-1365` | `avgCostPrice` |
 | 8 | пересчёт остатков из журнала (`syncBatchQuantities`) | `frontend_vue/src/services/mocks/warehouse.ts:425-438` | `avgCostPrice` — на бэкенде это старт с сохранённого журнала, и копия обязана пережить его так же |
-| 9 | отгрузка строки заказа | `shippedQuantity` — `frontend_vue/src/services/mocks/orders.ts:3624` | `avgSalePrice` |
-| 10 | **отмена отгрузки** | `frontend_vue/src/services/mocks/orders.ts:3771` | `avgSalePrice` — `shippedQuantity` уменьшается, возврата при этом нет |
-| 11 | возврат строки заказа | `returnedQuantity` — `frontend_vue/src/services/mocks/orders.ts:4200` | `avgSalePrice` |
-| 12 | смена статуса заказа через границу `countsAsSale` — подтверждение черновика, аннулирование, полный возврат и обратный переход | предикат `frontend_vue/src/domain/orderStatus.ts:121-123`, отсечка `frontend_vue/src/services/mocks/orders.ts:1362` | `avgSalePrice` — ни отгрузки, ни возврата строки при этом не происходит |
-| 13 | правка ценообразования строки (`unitCost`, `costSource`, `marginPercent`, `discountPercent`, `manualUnitPrice`/`namedUnitPrice`) | `frontend_vue/src/services/mocks/orders.ts:2432`, состав слагаемого — `frontend_vue/src/services/orderLines.ts:46-61` | `avgSalePrice` — количество то же, нетто другое |
-| 14 | коррекция строки после документа (`unitPrice`/`unitCost`) | `frontend_vue/src/services/mocks/orders.ts:2825-2842` | `avgSalePrice` |
-| 15 | добавление строки с этим товаром | `mockAddOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2230` | `avgSalePrice` |
-| 16 | удаление строки заказа | `mockDeleteOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2560-2573` | `avgSalePrice` |
-| 17 | деление строки при частичной отгрузке | `frontend_vue/src/services/mocks/orders.ts:2979`, `:3008` | `avgSalePrice` — сумма слагаемых сохраняется, но строк становится две; обработчик обязан **пересчитать заново**, а не подвинуть дельтой |
-| 18 | удаление заказа целиком | `frontend_vue/src/services/mocks/orders.ts:2117`, `:2133` | `avgSalePrice` — все его строки перестают быть слагаемыми |
+| 9 | отгрузка строки заказа | `shippedQuantity` — `frontend_vue/src/services/mocks/orders.ts:3660` | `avgSalePrice` |
+| 10 | **отмена отгрузки** | `frontend_vue/src/services/mocks/orders.ts:3807` | `avgSalePrice` — `shippedQuantity` уменьшается, возврата при этом нет |
+| 11 | возврат строки заказа | `returnedQuantity` — `frontend_vue/src/services/mocks/orders.ts:4236` | `avgSalePrice` |
+| 12 | смена статуса заказа через границу `countsAsSale` — подтверждение черновика, аннулирование, полный возврат и обратный переход | предикат `frontend_vue/src/domain/orderStatus.ts:121-123`, отсечка `frontend_vue/src/services/mocks/orders.ts:1374` | `avgSalePrice` — ни отгрузки, ни возврата строки при этом не происходит |
+| 13 | правка ценообразования строки (`unitCost`, `costSource`, `marginPercent`, `discountPercent`, `manualUnitPrice`/`namedUnitPrice`) | `frontend_vue/src/services/mocks/orders.ts:2446`, состав слагаемого — `frontend_vue/src/services/orderLines.ts:46-61` | `avgSalePrice` — количество то же, нетто другое |
+| 14 | коррекция строки после документа (`unitPrice`/`unitCost`) | `frontend_vue/src/services/mocks/orders.ts:2861-2878` | `avgSalePrice` |
+| 15 | добавление строки с этим товаром | `mockAddOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2242` | `avgSalePrice` |
+| 16 | удаление строки заказа | `mockDeleteOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2596-2609` | `avgSalePrice` |
+| 17 | деление строки при частичной отгрузке | `frontend_vue/src/services/mocks/orders.ts:3015`, `:3044` | `avgSalePrice` — сумма слагаемых сохраняется, но строк становится две; обработчик обязан **пересчитать заново**, а не подвинуть дельтой |
+| 18 | удаление заказа целиком | `frontend_vue/src/services/mocks/orders.ts:2129`, `:2145` | `avgSalePrice` — все его строки перестают быть слагаемыми |
 
 **Что из этого следует для С11.** Обработчик копии не складывает дельты: событий, выставляющих
 величину напрямую (7) и пересобирающих состав слагаемых (17, 18), достаточно, чтобы дельтовый
@@ -781,7 +781,7 @@ cd frontend_vue && CONTRACT_REFS=roo_code/plans/products/products-backend-plan.m
 7. **Адресат — не владелец, а сквозной план соглашений.** Правило §2 «ни один код не является
    подстрокой другого» противоречит требованию сквозного правила 3 держать
    `AUDIT_ENTRY_NOT_FOUND`, и нарушено оно в проекте массово. Сравнение подстрокой снято
-   (`frontend_vue/src/services/orderLineEdits.ts:297-305`), то есть правило больше ничего не
+   (`frontend_vue/src/services/orderLineEdits.ts:437-445`), то есть правило больше ничего не
    защищает. Переименовывать ли коды доменов ради него — вопрос к плану соглашений, и этот план
    его не решает.
 8. **Адресат — не владелец, а сквозной план идемпотентности.** Перечень доменов с атомарным Save

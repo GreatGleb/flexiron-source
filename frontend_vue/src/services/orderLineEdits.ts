@@ -12,6 +12,8 @@
  */
 import type { OrderItem, OrderService } from '@/types/order'
 import { errorMessageKey } from './apiErrorCode'
+import { convertQuantity, convertibleUnits, priceIn, wholeInPieces } from '@/domain/measure'
+import { orderLineUnit, uomIdFromOrderLineUnit } from '@/domain/uom'
 import {
   applyCostChange,
   applyDiscountEdit,
@@ -54,10 +56,29 @@ export type LineEditOp =
   | { field: 'marginPercent'; value: number }
   /** A cost entered by hand. On goods the reason is mandatory — see below. */
   | { field: 'unitCost'; value: number; reason?: string }
+  /**
+   * Единица, в которой строка выражает своё количество (Р2). Значение — код
+   * строки заказа (`'kg'`, `'t'`), тот же, что лежит в `OrderItem.unit`.
+   *
+   * Не «подпись», а операция: количество, себестоимость и цены за единицу
+   * пересчитываются вместе, и сумма строки от этого не двигается. Присвоение
+   * одного поля `unit` оставляло бы количество и деньги в ПРЕЖНЕЙ единице —
+   * строка после такой «смены» врала бы и о весе, и о цене.
+   */
+  | { field: 'unit'; value: string }
   | { field: 'resetPrice' }
   | { field: 'resetCost' }
 
-/** Wire shape of a line edit — what `PATCH .../items/:id` accepts. */
+/**
+ * Wire shape of a line edit — what `PATCH .../items/:id` accepts.
+ *
+ * Тип собран из `Partial<OrderItem & OrderService>`, и по виду ключа нельзя
+ * сказать, поле это или правка. Решает `deltaToOps`: что он разбирает в
+ * операцию — правка, остальное сервер кладёт в строку как есть. Полем сегодня
+ * остаётся один `productName`; `unit` им быть перестал (задача 5г этапа 1,
+ * решение Р2) — до неё мок клал его в строку присваиванием, и количество, обе
+ * цены за единицу и раскладка оставались в ПРЕЖНЕЙ единице.
+ */
 export type LineEditDelta = Partial<OrderItem & OrderService> & {
   lineTotal?: number
   resetPrice?: boolean
@@ -126,6 +147,110 @@ function clearManualCost(line: OrderItem | OrderService, pricing: PricingLine): 
 }
 
 /**
+ * Почему строку нельзя перевести в эту единицу — или `null`, если можно.
+ *
+ * ОДИН ответ на вопрос, который задают двое: клиент — чтобы отказать на месте и
+ * не отправлять запрос, мок-сервер — чтобы отказать статусом и не оставить
+ * следов (§1 правило 6 аудита). Записанный у каждого отдельно, он разошёлся бы
+ * на первой правке, и карточка начала бы обещать то, что сервер отклоняет (Л5).
+ *
+ * Своего справочника единиц здесь нет и своей таблицы кодов тоже: «какие
+ * единицы строке доступны» отвечает `convertibleUnits`, «сколько это в другой
+ * единице» — `convertQuantity`, «бывает ли такое количество в штуках» —
+ * `wholeInPieces`. Все три живут в `domain/measure.ts`.
+ *
+ * `UNIT_NOT_IN_CATALOG` сюда не входит намеренно: справочник единиц — это
+ * настройки арендатора, которых у строки нет. Его спрашивает тот, у кого он
+ * есть, — сервер, перед вызовом этой функции.
+ */
+export function unitChangeRefusal(line: OrderItem | OrderService, toUomId: string): string | null {
+  // У услуги нет ни единицы, ни меры: переводить нечего, и «ничего» — это не
+  // разрешение, а отсутствие пути (`OrderService` не объявляет поля `unit`).
+  if (!isGoods(line)) return 'UNIT_NOT_CONVERTIBLE'
+  // Р2: единица держится, пока по строке ничего не уехало. Отгруженное названо
+  // в накладной в ТОЙ единице, и перевыражение строки сделало бы накладную
+  // непроверяемой. Проверяется первым — это запрет на операцию целиком, а не
+  // свойство выбранной единицы.
+  if (line.shippedQuantity > 0) return 'UNIT_CHANGE_AFTER_SHIPMENT'
+  const fromUomId = uomIdFromOrderLineUnit(line.unit)
+  if (!convertibleUnits(line.measure, fromUomId).includes(toUomId)) return 'UNIT_NOT_CONVERTIBLE'
+  const quantity = convertQuantity(line.quantity, fromUomId, toUomId, line.measure)
+  if (quantity === null) return 'UNIT_NOT_CONVERTIBLE'
+  if (!wholeInPieces(quantity, toUomId)) return 'QUANTITY_NOT_WHOLE'
+  return null
+}
+
+/**
+ * Р2: смена единицы строки — пересчёт, а не новая подпись.
+ *
+ * Пересчитываются ВМЕСТЕ количество и всё, что названо «за единицу»:
+ * себестоимость, хранимая цена (`manualUnitPrice` / `namedUnitPrice` — модулю
+ * цены они приходят одним полем), себестоимость, введённая руками, и обе
+ * величины каждой доли раскладки. Количество идёт через `convertQuantity`,
+ * деньги — через `priceIn`, и это один и тот же снимок меры строки (Р3):
+ * второго множителя единиц в этом файле нет.
+ *
+ * Доля раскладки переводится ОБОИМИ полями по той же причине, по которой их
+ * вместе переводит `fifoShareInLineUnit`: доля, у которой умножили количество
+ * и оставили цену, отвечает деньгами за тонну на вопрос о килограммах.
+ *
+ * Проценты — наценка и скидка — не трогаются: цена и себестоимость умножились
+ * на одно и то же число, и их отношение не изменилось. Отсюда же и приёмка:
+ * сумма строки остаётся прежней до цента, потому что `calcLine` округляет
+ * только произведение, а цена хранится в полной точности (Р1).
+ */
+function applyUnitChange(
+  line: OrderItem | OrderService,
+  pricing: PricingLine,
+  value: string,
+): PricingLine {
+  const toUomId = uomIdFromOrderLineUnit(value)
+  const refusal = unitChangeRefusal(line, toUomId)
+  if (refusal) throw new Error(refusal)
+  // `unitChangeRefusal` уже пропустило только товар с путём до этой единицы,
+  // поэтому ниже `isGoods` — сужение типа, а не вторая проверка.
+  if (!isGoods(line)) throw new Error('UNIT_NOT_CONVERTIBLE')
+
+  const measure = line.measure
+  const fromUomId = uomIdFromOrderLineUnit(line.unit)
+  // Путь между этими двумя единицами `unitChangeRefusal` уже нашёл, поэтому
+  // `null` ниже недостижим; сторож оставлен, чтобы недостижимость была видна
+  // как отказ, а не как молчаливая подстановка исходного числа.
+  const amountIn = (q: number): number => {
+    const value = convertQuantity(q, fromUomId, toUomId, measure)
+    if (value === null) throw new Error('UNIT_NOT_CONVERTIBLE')
+    return value
+  }
+  const moneyIn = (p: number): number => {
+    const value = priceIn(p, fromUomId, toUomId, measure)
+    if (value === null) throw new Error('UNIT_NOT_CONVERTIBLE')
+    return value
+  }
+
+  const stored = pricing.manualUnitPrice
+  const manualCost = line.manualUnitCost
+  const quantity = amountIn(pricing.quantity)
+  const unitCost = moneyIn(pricing.unitCost)
+  const price = stored === null ? null : moneyIn(stored)
+  const nextManualCost = manualCost === null ? null : moneyIn(manualCost)
+  const allocations = line.allocations.map((a) => ({
+    ...a,
+    quantity: amountIn(a.quantity),
+    unitCost: moneyIn(a.unitCost),
+  }))
+
+  // Количество идёт через правку количества модуля цены: её отказы — часть
+  // смены единицы, а не что-то, что смена единицы обходит.
+  const next = applyQuantityEdit(pricing, quantity)
+
+  // Дальше — только запись: всё, что могло отказать, уже отказало.
+  line.unit = orderLineUnit(toUomId)
+  line.manualUnitCost = nextManualCost
+  line.allocations = allocations
+  return { ...next, unitCost, manualUnitPrice: price }
+}
+
+/**
  * Applies one edit to a line in place, including the projection the older parts
  * of the UI read. Throws on anything the model refuses, and throws BEFORE
  * writing anything, so a rejected edit leaves the line exactly as it was.
@@ -183,6 +308,9 @@ export function applyLineEdit(
     case 'resetCost':
       pricing = clearManualCost(line, before)
       break
+    case 'unit':
+      pricing = applyUnitChange(line, before, op.value)
+      break
   }
 
   applyPricing(line, pricing)
@@ -211,18 +339,30 @@ export function lineEditDelta(op: LineEditOp, kind: LineKind): LineEditDelta {
         : { unitCost: op.value }
     case 'resetCost':
       return { manualUnitCost: null }
+    case 'unit':
+      return { unit: op.value }
   }
 }
 
 /**
  * The inverse: a delta off the wire, read as edits in a fixed, documented order.
  *
- * The order matters and is the one the model describes — quantity first, then the
- * rules (margin, discount), then a price that overrides them, then the cost. A
- * caller that needs a different order sends the edits one request at a time.
+ * The order matters and is the one the model describes — the unit first, then
+ * quantity, then the rules (margin, discount), then a price that overrides them,
+ * then the cost. A caller that needs a different order sends the edits one
+ * request at a time.
+ *
+ * Единица идёт ПЕРЕД количеством, и это не вкус: количество в теле выражено уже
+ * в НОВОЙ единице — его туда положил тот же человек, который единицу и сменил.
+ * Применить его раньше смены значило бы прочитать новое число как старую
+ * единицу, а потом ещё раз перевести — то есть умножить на коэффициент дважды.
+ *
+ * У услуги единицы нет вовсе (`OrderService` не объявляет поля `unit`), поэтому
+ * из её тела правка единицы и не собирается.
  */
 export function deltaToOps(delta: LineEditDelta, kind: LineKind): LineEditOp[] {
   const ops: LineEditOp[] = []
+  if (kind === 'item' && delta.unit !== undefined) ops.push({ field: 'unit', value: delta.unit })
   if (delta.quantity !== undefined) ops.push({ field: 'quantity', value: delta.quantity })
   if (delta.resetPrice) ops.push({ field: 'resetPrice' })
   if (delta.marginPercent !== undefined) {

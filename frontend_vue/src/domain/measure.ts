@@ -353,3 +353,18 @@ export function wholePieces(
   const pieces = roundQuantity(metersInQuantity / metersPerPiece)
   return { pieces, whole: Number.isInteger(pieces) }
 }
+
+/**
+ * Р5: количество в штуках бывает только целым; метры и килограммы — свободно.
+ *
+ * Правило одно, а спрашивают его двое: дверь, где строка заводится
+ * (`mockAddOrderItem`), и дверь, где у строки меняют единицу
+ * (`unitChangeRefusal`). Записанное у каждой двери отдельно, оно разошлось бы
+ * на первой же правке — добавить строку в половине штуки было бы нельзя, а
+ * перевести существующую в штуки с дробным остатком можно (Л5). Живёт здесь, а
+ * не рядом с проверками: про то, какая единица считается штуками, знает этот
+ * модуль и только он (`UOM_PCS` выше).
+ */
+export function wholeInPieces(q: number, uomId: string): boolean {
+  return uomId !== UOM_PCS || Number.isInteger(q)
+}

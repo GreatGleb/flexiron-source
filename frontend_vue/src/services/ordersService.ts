@@ -152,6 +152,14 @@ export async function addOrderItem(
  * made against; a signature of `Partial<OrderItem>` would hide all four from
  * whoever implements the real endpoint. Build the edit itself with
  * `lineEditDelta`, never by hand.
+ *
+ * `unit` в этом теле — ТОЖЕ правка, а не поле строки (задача 5г этапа 1,
+ * решение Р2). Выглядит оно как поле — ключ `unit` со строковым значением, —
+ * но сервер не кладёт его в строку: он пересчитывает ею количество, обе цены
+ * за единицу и раскладку (`deltaToOps` ставит эту правку ПЕРВОЙ, до
+ * количества, потому что количество в том же теле выражено уже в новой
+ * единице). Принимавшее его как поле хранилище оставляло количество и деньги
+ * в прежней единице, и строка после такой «смены» врала об обоих.
  */
 export async function updateOrderItem(
   orderId: string,

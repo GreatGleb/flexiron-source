@@ -121,6 +121,28 @@ describe('one edit, applied the same way on both sides', () => {
     expectSameOnBothSides({ field: 'unitCost', value: 105, reason: 'Supplier invoice' })
   })
 
+  it('unit', () => {
+    // `prod-001` продаётся в штуках, и переводить его некуда: строка для этой
+    // правки берётся на `prod-003` — склад в тоннах, продажа в килограммах.
+    // Инвариант тот же: правка, применённая на клиенте, и та же правка,
+    // применённая моком, дают ОДНУ строку. Разойдись они — отложенное
+    // сохранение спрятало бы расхождение до следующей перезагрузки.
+    const orderId = freshOrder().id
+    const item = mockAddOrderItem(orderId, {
+      productId: 'prod-003',
+      quantity: 100,
+      unit: 'kg',
+      unitPrice: 3.2,
+    })
+    const op: LineEditOp = { field: 'unit', value: 't' }
+    const local = copy(item)
+
+    applyLineEdit(local, op, { defaultDiscountPercent: 0 })
+    const stored = mockUpdateOrderItem(orderId, item.id, lineEditDelta(op, 'item'))
+
+    expect(local).toEqual(stored)
+  })
+
   it('reset to the computed price, re-applying the order default', () => {
     const { orderId, item } = orderWithLines()
     // The order default is what "computed" means, and the server reads it from
@@ -412,7 +434,7 @@ describe('the wire format round-trips', () => {
   ]
 
   it('turns every goods edit into a delta and back', () => {
-    for (const op of ops) {
+    for (const op of [...ops, { field: 'unit', value: 't' } as LineEditOp]) {
       expect(deltaToOps(lineEditDelta(op, 'item'), 'item')).toEqual([op])
     }
   })
@@ -433,6 +455,22 @@ describe('the wire format round-trips', () => {
       { field: 'quantity', value: 5 },
       { field: 'marginPercent', value: 40 },
       { field: 'unitPrice', value: 130 },
+    ])
+  })
+
+  it('puts the unit BEFORE the quantity — the quantity in the body is already in it', () => {
+    // Порядок здесь и есть правильность: количество в теле выражено в НОВОЙ
+    // единице, и применённое раньше смены оно было бы прочитано как старая, а
+    // потом переведено ещё раз — то есть умножено на коэффициент дважды.
+    expect(deltaToOps({ quantity: 0.1, unit: 't' }, 'item')).toEqual([
+      { field: 'unit', value: 't' },
+      { field: 'quantity', value: 0.1 },
+    ])
+  })
+
+  it('не собирает правку единицы из тела услуги — единицы у услуги нет вовсе', () => {
+    expect(deltaToOps({ unit: 't', quantity: 3 }, 'service')).toEqual([
+      { field: 'quantity', value: 3 },
     ])
   })
 

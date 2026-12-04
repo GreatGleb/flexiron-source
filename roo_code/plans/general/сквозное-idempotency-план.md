@@ -123,9 +123,9 @@
 |---|---|
 | отправка письма BCC | `frontend_vue/src/services/bccService.ts:43` |
 | запись письма в историю BCC | `frontend_vue/src/services/bccService.ts:64` |
-| создание отгрузки | `frontend_vue/src/services/ordersService.ts:299` |
-| создание платежа | `frontend_vue/src/services/ordersService.ts:366` |
-| возврат по заказу | `frontend_vue/src/services/ordersService.ts:400` |
+| создание отгрузки | `frontend_vue/src/services/ordersService.ts:307` |
+| создание платежа | `frontend_vue/src/services/ordersService.ts:374` |
+| возврат по заказу | `frontend_vue/src/services/ordersService.ts:408` |
 
 Команда замера и её вывод — `/tmp/proof-idem-now.txt`, строка «вызовов с ключом: 5».
 
@@ -158,14 +158,14 @@
   удалений заказа — `:116`, `:168`, `:190`, `:198`, `:214`, `:398`.
 - Мок читает заголовок в `ifMatchVersion` (`frontend_vue/src/services/mocks/index.ts:1555-1560`) и
   подставляет его в разбор `DELETE` (`:1548`); **нет заголовка — проверки нет**.
-- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2006`),
-  переводит `frontend_vue/src/services/orderLineEdits.ts:374`, обрабатывает карточка
+- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2018`),
+  переводит `frontend_vue/src/services/orderLineEdits.ts:514`, обрабатывает карточка
   (`frontend_vue/src/composables/useOrderCard.ts:542`): тост, сброс очереди, перезагрузка.
 - **У одного из шести удалений версия не шлётся, и это не дефект.** Удаление записи истории
   вызывают двое: карточка заказа — с версией (`frontend_vue/src/composables/useOrderCard.ts:342`,
   `deleteOrderAuditEntry(id, entryId, atVersion())`), общая лента — без неё
   (`frontend_vue/src/services/auditFeedService.ts:52`, та же функция двумя аргументами против
-  трёх у объявления `frontend_vue/src/services/ordersService.ts:194-200`). §11 соглашений называет
+  трёх у объявления `frontend_vue/src/services/ordersService.ts:202-208`). §11 соглашений называет
   это правилом, а не упущением: «удаление записи истории из общей ленты от проверки версии
   освобождено» (`roo_code/roo-context/api/00-conventions.md:924-925`) — тот, кто заказа не
   открывал, версии заявить не может.
@@ -266,9 +266,9 @@
 |---|---|---|---|
 | `POST /api/bcc/send` | 3 — письмо не отзывается | ключ шлётся (`frontend_vue/src/services/bccService.ts:43`) | да |
 | `POST /api/bcc/log` | 4 — разделов удаления в bcc.md ноль | ключ шлётся (`frontend_vue/src/services/bccService.ts:64`) | да |
-| `POST /api/orders/:id/shipments` | 1 — движение склада | ключ шлётся (`frontend_vue/src/services/ordersService.ts:299`) | да |
-| `POST /api/orders/:id/payments` | 2 — деньги | ключ шлётся (`frontend_vue/src/services/ordersService.ts:366`) | да |
-| `POST /api/orders/:id/returns` | 1 и 2 | ключ шлётся (`frontend_vue/src/services/ordersService.ts:400`) | да |
+| `POST /api/orders/:id/shipments` | 1 — движение склада | ключ шлётся (`frontend_vue/src/services/ordersService.ts:307`) | да |
+| `POST /api/orders/:id/payments` | 2 — деньги | ключ шлётся (`frontend_vue/src/services/ordersService.ts:374`) | да |
+| `POST /api/orders/:id/returns` | 1 и 2 | ключ шлётся (`frontend_vue/src/services/ordersService.ts:408`) | да |
 | `POST /api/orders/:id/shipments/:id/cancel` | 1 — двигает склад | БАГ-09: ключа нет, это нарушение | да |
 | `POST /api/bcc/events/:eventId/response` и `.../no-response` | 4 — удалить строку нечем | БАГ-03: ключа нет, это нарушение | да |
 

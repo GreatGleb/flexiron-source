@@ -83,6 +83,7 @@ import {
   applyLineEdit,
   canDeleteLine,
   deltaToOps,
+  unitChangeRefusal,
   type LineEditContext,
   type LineEditDelta,
 } from '@/services/orderLineEdits'
@@ -137,6 +138,7 @@ import {
   fromWarehouseQuantity,
   priceIn,
   toWarehouseQuantity,
+  wholeInPieces,
 } from '@/domain/measure'
 import type { LineMeasure } from '@/domain/measure'
 import { roundQuantity } from '@/domain/quantity'
@@ -209,9 +211,19 @@ function recalcOrder(order: StoreOrder): void {
 
   // A breakdown can cover less than the line (a shortage priced as an estimate)
   // but never more — that would write off stock the order never asked for.
+  //
+  // Обе стороны округляются ОДНИМ правилом, и это правило — складское
+  // (`roundQuantity`, шесть знаков, `domain/quantity.ts`). Раньше слева стоял
+  // `round2`, а справа сырое количество, и сравнение рубля с копейкой отклоняло
+  // честную строку: 0,10656 т раскладки превращались в 0,11 и «превышали»
+  // ровно те же 0,10656 т строки. На штуках и килограммах это не всплывало —
+  // там два знака и есть вся точность, — а строка в тоннах (0,888 кг/м × 120 м)
+  // не сохранялась вовсе. Копейка здесь не мера металла: 0,01 т — это десять
+  // килограммов. Та же правка и по той же причине уже стоит у соседа на этой
+  // стороне границы — `syncShortages` считает недостачу `roundQuantity`.
   for (const item of order.items) {
-    const allocated = round2(item.allocations.reduce((sum, a) => sum + a.quantity, 0))
-    if (allocated > item.quantity) {
+    const allocated = roundQuantity(item.allocations.reduce((sum, a) => sum + a.quantity, 0))
+    if (allocated > roundQuantity(item.quantity)) {
       throw refuse(`ALLOCATION_EXCEEDS_QUANTITY: ${item.id}`)
     }
   }
@@ -2308,8 +2320,10 @@ export function mockAddOrderItem(
   }
   // Р5: pieces are whole only; metres and kilograms are free. Metres that do
   // not divide by the piece length are a "needs cutting" hint, not a refusal —
-  // that hint is task 8 of the plan, not this one.
-  if (unitId === 'uom-pcs' && !Number.isInteger(data.quantity)) {
+  // that hint is task 8 of the plan, not this one. Какая единица считается
+  // штуками, знает `domain/measure.ts` и только он: вторая такая проверка
+  // рядом со сменой единицы разошлась бы с этой на первой правке (Л5).
+  if (!wholeInPieces(data.quantity, unitId)) {
     throw refuse('QUANTITY_NOT_WHOLE')
   }
 
@@ -2443,9 +2457,28 @@ export function mockUpdateOrderItem(
   // Everything the body claims, checked before anything acts on it — §1, rule 6.
   validateLineEdit(delta)
 
+  const before = order.items[idx]!
+  // ── Смена единицы: отказы ДО первой записи (§1, правило 6) ───────────────
+  //
+  // Сервер отвечает за всё, что клиент мог не проверить, и отвечает ДО того,
+  // как что-нибудь изменится: отказ не вправе оставить ни строку, ни запись о
+  // дефиците, ни поднятую версию заказа.
+  //
+  // Справочник единиц спрашивается здесь, а не в `unitChangeRefusal`: настройки
+  // арендатора есть у сервера и нет у строки. Остальные три отказа — правило
+  // домена, и у него один экземпляр на проект (`unitChangeRefusal`): карточка
+  // отказывает тем же правилом, не отправляя запрос.
+  if (delta.unit !== undefined) {
+    const nextUnitId = uomIdFromOrderLineUnit(delta.unit)
+    if (!mockGetSettings().uoms.some((u) => u.id === nextUnitId)) {
+      throw refuse('UNIT_NOT_IN_CATALOG')
+    }
+    const refusal = unitChangeRefusal(before, nextUnitId)
+    if (refusal) throw refuse(refusal)
+  }
+
   // Typing a cost by hand is behind a right, and it is refused here rather than in
   // the card: the button is a suggestion, the server is the answer.
-  const before = order.items[idx]!
   // `manualUnitCost: null` is the wire form of "back to the warehouse figure" —
   // still a cost decision, so it goes through the same right.
   const settingCost = delta.manualUnitCost !== undefined
@@ -2459,9 +2492,12 @@ export function mockUpdateOrderItem(
     applyLineEdit(draft, op, ctx)
   }
 
-  // Non-pricing fields pass through untouched.
+  // The one non-pricing field that passes through untouched. `unit` is no longer
+  // one of them: it travelled this way until stage 1, task 5г, and a line whose
+  // caption changed while its quantity, its cost and its price stayed in the old
+  // unit lied about all three. It is an edit now and it went through `deltaToOps`
+  // above — first in the list, before the quantity.
   if (delta.productName !== undefined) draft.productName = delta.productName
-  if (delta.unit !== undefined) draft.unit = delta.unit
 
   order.items[idx] = draft
   if (actor && draft.unitCost !== before.unitCost) {
@@ -5227,6 +5263,7 @@ const ORDERS_REFUSAL_STATUS: Record<string, number> = {
   ZERO_QUANTITY: 422,
   UNIT_NOT_IN_CATALOG: 422,
   UNIT_NOT_CONVERTIBLE: 422,
+  UNIT_CHANGE_AFTER_SHIPMENT: 422,
   QUANTITY_NOT_WHOLE: 422,
   OFFCUTS_EXCEED_QUANTITY: 422,
   BATCH_PRODUCT_MISMATCH: 422,

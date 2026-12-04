@@ -75,13 +75,13 @@
 кода, а не из вкуса:
 
 - **Ни один код не является подстрокой другого.** Фронт местами сравнивает код подстрокой
-  (`services/orderLineEdits.ts:343-354`), поэтому «услуги нет в каталоге» называется
-  `CATALOG_SERVICE_NOT_FOUND`, а не `SERVICE_NOT_FOUND` (`mocks/orders.ts:389-392`).
+  (`services/orderLineEdits.ts:483-494`), поэтому «услуги нет в каталоге» называется
+  `CATALOG_SERVICE_NOT_FOUND`, а не `SERVICE_NOT_FOUND` (`mocks/orders.ts:401-404`).
 - **Отказ несёт код, а не текст.** Голого `throw new Error(` в моках больше нет — во всех
   18 модулях `services/mocks/*.ts` (кроме `*.spec.ts`) отказы кладут код в `ApiRequestError.code`
   (`rg -c "throw new Error\(" frontend_vue/src/services/mocks/*.ts` не даёт ни одного
   совпадения вне спек). Числа 105 и 52 у `orders.ts` и `warehouse.ts` не исчезли, а сменили
-  форму: файлы бросают те же отказы через свой хелпер — `refuse(...)` (`mocks/orders.ts:5269`,
+  форму: файлы бросают те же отказы через свой хелпер — `refuse(...)` (`mocks/orders.ts:5306`,
   `grep -c "throw refuse(" .../orders.ts` → 105) и `deny(...)` (`mocks/warehouse.ts:2079`, тот
   же `grep -c` с `deny(` → 52), оба возвращают `ApiRequestError`. Текст всё ещё доходит до
   человека вместо перевода в заказах (`useOrderCreate.ts:479`, `error.value = String(e)`);
@@ -135,8 +135,8 @@ notifications 1, products 4, services 1, settings 7, suppliers 10, warehouse 6),
 
 - **Ответ, сшитый из нескольких источников, обязан фильтровать каждый.** Лента аудита собирается
   из девяти логов (`services/auditFeedService.ts`, `mocks/auditFeed.ts:15-31`), сводка CRM читает
-  два хранилища (`mocks/orders.ts:1632-1640`), реестр входящих и сводка счетов клиента считаются
-  по заказам (`mocks/orders.ts:4467-4536`, `:5119-5161`). Один пропущенный фильтр течёт именно
+  два хранилища (`mocks/orders.ts:1644-1652`), реестр входящих и сводка счетов клиента считаются
+  по заказам (`mocks/orders.ts:4503-4572`, `:5155-5197`). Один пропущенный фильтр течёт именно
   туда, где это заметно меньше всего.
 - **Фронт про арендатора не знает ничего.** Ни в одном типе, ни в одном сервисе нет ни `tenantId`,
   ни заголовка арендатора — проверено грепом в каждом из семнадцати аудитов. Это правильно и
@@ -357,7 +357,7 @@ psql. Там `user` есть наименьшее право, а `owner` наи�
 `crud/action.py:512-516`).
 Единственный работающий отказ по праву — в моке заказов, и код у него другой: `FORBIDDEN_`
 плюс имя права заглавными, то есть `FORBIDDEN_MANUALCOST`, `FORBIDDEN_CORRECTION`
-(`mocks/orders.ts:1917`, словарь сообщений — `services/orderLineEdits.ts:343-344`). Приведение
+(`mocks/orders.ts:1929`, словарь сообщений — `services/orderLineEdits.ts:483-484`). Приведение
 к единому `403` — работа, а не описание.
 
 ### 6.6. Кто что получает — решается доменом, а не общим правилом
@@ -407,7 +407,7 @@ psql. Там `user` есть наименьшее право, а `owner` наи�
   разойтись они должны уметь.
 
 Состояние кода: `seeCost` применяется ровно к записям истории заказа с `sensitive: 'cost'`
-(`mocks/orders.ts:1431-1433`); `unitCost`, `costSource`, `allocations` и `marginPercent`
+(`mocks/orders.ts:1443-1445`); `unitCost`, `costSource`, `allocations` и `marginPercent`
 отдаются всем. Та же величина открыта всем в услугах (`views/admin/products/ServicesPage.vue:274`,
 `ServiceCardPage.vue:131`), на складе и в восьми страницах аналитики. Признак
 `sensitive: 'cost' | null` есть только у записи заказа (`types/order.ts:633-648`), строка общей
@@ -421,7 +421,7 @@ psql. Там `user` есть наименьшее право, а `owner` наи�
 `GET /api/settings/order-permissions` (`mocks/settings.ts:66-70`, `:435-444`). Применяет их
 домен orders: `canSeeCost`, `canSetManualCost`, `canCorrect`
 (`composables/useOrderPermissions.ts:23-32`) и `requireRight`/`maySeeCost` на «сервере» мока
-(`mocks/orders.ts:1914-1919`, `:1434-1437`).
+(`mocks/orders.ts:1926-1931`, `:1446-1449`).
 
 Отдельным эндпоинтом это сделано намеренно: сервер обязан иметь ответ, даже когда экран
 настроек не открыт (`mocks/settings.ts:475-484`), а пустой дефолт
@@ -653,7 +653,7 @@ comm -23 /tmp/fe_keys.txt /tmp/be_keys.txt   # шесть; обратная ра
 идёт в эндпоинт своей сущности — девять эндпоинтов это про то, **кто вправе** удалять, а не про
 адрес, и `entityId` в пути превращается в проверку принадлежности:
 `DELETE` на путь `<сущность>/:id/audit/:entryId` — девять функций клиента
-(`productsService.ts:128`, `clientsService.ts:45`, `suppliersService.ts:83`, `ordersService.ts:196`
+(`productsService.ts:128`, `clientsService.ts:45`, `suppliersService.ts:83`, `ordersService.ts:204`
 и пять складских `apiDelete` — `warehouseService.ts:352-392`). Своего `DELETE` у ленты нет
 намеренно: второй путь к той же записи — второе правило о том, кто её вправе убрать
 (`services/auditFeedService.ts:49-77`). Строка ленты ключуется тройкой `entityType + entityId +
@@ -666,13 +666,13 @@ entryId` одной функцией `auditRowKey` (`types/audit.ts:86-92`).
 **Неизвестный `entryId` — отказ, а не тихий no-op**: `AUDIT_ENTRY_NOT_FOUND` бросают пять
 складских удалений (`services/mocks/warehouse.ts:1954`, `:1971`, `:1984`, `:1998`, `:2014`), поставщик
 (`mocks/suppliers.ts:466`) и клиент (`mocks/clients.ts:1142`); у заказа код свой —
-`ORDER_AUDIT_ENTRY_NOT_FOUND` (`services/orderLineEdits.ts:360`). Молчание неотличимо от успеха, и
+`ORDER_AUDIT_ENTRY_NOT_FOUND` (`services/orderLineEdits.ts:500`). Молчание неотличимо от успеха, и
 клиент сотрёт у себя строку, которая на сервере осталась.
 
 Три наблюдения, каждое видно только поперёк доменов:
 
 - **Свой журнал пишет ровно один домен из девяти.** Заказы — через единственный `appendHistory`
-  (`mocks/orders.ts:1933-1952`), шесть вызывающих. У остальных лог **засеян и не пополняется**:
+  (`mocks/orders.ts:1945-1964`), шесть вызывающих. У остальных лог **засеян и не пополняется**:
   товары (`mocks/products.ts` — ни одного `push`), клиенты, поставщики, и все пять складских
   журналов (`mocks/warehouse.ts` — ни одного `push`). То есть удалить запись можно, а появиться ей
   неоткуда.
@@ -761,7 +761,7 @@ entryId` одной функцией `auditRowKey` (`types/audit.ts:86-92`).
 который и присваивает `id`, `isRead: false` и `createdAt`.
 
 Вызывающие — четыре домена, и **каждый вызов защищён условием перехода**:
-`orders` (`mocks/orders.ts:1896` при `oldStatus !== status`, `:4353` при `!wasReady && fullyReserved`,
+`orders` (`mocks/orders.ts:1908` при `oldStatus !== status`, `:4389` при `!wasReady && fullyReserved`,
 `:4001` при `payment.amount > 0` — возврат денег не «поступление оплаты»),
 `warehouse` (`services/mocks/warehouse.ts:857` создание партии, `:1791` только **вновь открытая** нехватка),
 `finance` (`mocks/finance.ts:70` первое обнаружение просрочки, `:486` при `!wasOverdue && …`),
@@ -791,7 +791,7 @@ entryId` одной функцией `auditRowKey` (`types/audit.ts:86-92`).
   есть запись принадлежит пользователю, а не арендатору; мок этого не знает — лента у него одна на
   всех.
 - **Сборка сида событий не рождает** — `seedQuietly` плюс флаг `seeding`, который `emit` проверяет
-  первой строкой (`mocks/notifications.ts:504-515`, зовётся из `mocks/orders.ts:4990`, `:4676`).
+  первой строкой (`mocks/notifications.ts:504-515`, зовётся из `mocks/orders.ts:5026`, `:4676`).
 - **Канал доставки сегодня один — лента в интерфейсе.** С почтовыми настройками уведомления не
   связаны ничем, поля «отправлено письмом» в модели нет. Модуль `notifications` роутов не имеет.
   Под П54 каналов становится два.
@@ -935,7 +935,7 @@ entryId` одной функцией `auditRowKey` (`types/audit.ts:86-92`).
 до ответа сервера (П47, §15).
 
 **Версия спрашивается только в одном домене.** `If-Match` ставит `ifMatch()` в
-`services/ordersService.ts:41-43` и шлют шесть удалений заказа (`:113`, `:166`, `:188`, `:196`,
+`services/ordersService.ts:41-43` и шлют шесть удалений заказа (`:113`, `:174`, `:196`, `:204`,
 `:211`, `:395`); мок читает его в `ifMatchVersion` (`mocks/index.ts:1596`) и **пропускает
 проверку, когда заголовка нет** — тот, кто заказа не читал, версии заявить не может (`:1416-1421`).
 Отсюда правило: удаление записи истории из общей ленты от проверки версии освобождено
@@ -983,7 +983,7 @@ interface TranslatedString { ru: string; en: string; lt: string }   // types/i18
 и далее); общего помощника **на чтение нет** — все три помощника `types/i18n.ts` про запись.
 
 **И там, где цепочки нет, правило нарушено.** Каталог в заказах читается одной константой:
-`const CATALOGUE_LANGUAGE = 'en'` (`services/mocks/orders.ts:385`), и по ней берутся имя товара
+`const CATALOGUE_LANGUAGE = 'en'` (`services/mocks/orders.ts:397`), и по ней берутся имя товара
 (`:336`, `:462`) и имя услуги (`:378`). Услуга, названная только по-литовски, попадает в заказ
 пустой строкой — ровно случай, который правило запрещает. Работа отсюда состоит из двух частей:
 помощник чтения на все места и снятие константы каталога.
@@ -1036,7 +1036,7 @@ interface PaginationParams { page: number; pageSize: number }     // types/api.t
   По той же причине счёт по странице — не счёт, и для сводки CRM заведён отдельный эндпоинт
   (`types/order.ts:45-48`, `services/ordersService.ts:50-51`).
 - **Поведение без `sortBy` разное у соседей, и это два разных API.** Заказы сортируют по
-  `createdAt DESC` умолчанием (`mocks/orders.ts:1595-1596`), товары отдают порядок хранилища
+  `createdAt DESC` умолчанием (`mocks/orders.ts:1607-1608`), товары отдают порядок хранилища
   (`mocks/products.ts:14001-14010`), список платежей и архив не сортируются вовсе
   (`contract-sync-finance-bugs.md`, БАГ-05). Контракт обязан назвать умолчание по каждому списку.
 - **Пустая строка фильтра доезжает до сервера буквально.** `apiGet` кладёт каждый параметр в
@@ -1129,7 +1129,7 @@ interface PaginationParams { page: number; pageSize: number }     // types/api.t
   `default_discount_percent=0` — `backend/app/modules/settings/shared/models.py:51-71`, автосоздание
   `settings/features/crud/domain.py:196-198`). Сквозная беда: **эти значения продублированы
   константами во фронте почти в каждом домене** — заказ пишет литералами скидку, НДС и валюту
-  (`mocks/orders.ts:1681-1685`), партия — `'EUR'` (`useWarehouseBatch.ts:120`), услуга —
+  (`mocks/orders.ts:1693-1697`), партия — `'EUR'` (`useWarehouseBatch.ts:120`), услуга —
   `'cur-eur'`/`'uom-pcs'` (`ServicesPage.vue:59-60`), поставщик — список `EUR/USD/PLN/GBP`
   (`components/admin/SupplierFormSections.vue:58-63`), BCC — четыре единицы
   (`BccRequestPage.vue:333`), CRM — знак `€` в форматтере (`SalesCrmPage.vue:43-45`), аналитика —
@@ -1303,7 +1303,7 @@ save-режим.
   «бэкенд сделает ровно этот пересчёт при старте с сохранённого журнала»
   (`services/mocks/warehouse.ts:417-444`).
 - **Осознанные снимки — не денормализация, а заморозка.** Реквизиты клиента, попавшие в заказ
-  (`clientName`, `clientVatCode`, `clientAddress`, `clientPaymentTermsDays` — `mocks/orders.ts:1670-1675`),
+  (`clientName`, `clientVatCode`, `clientAddress`, `clientPaymentTermsDays` — `mocks/orders.ts:1682-1687`),
   имя и себестоимость услуги в строке заказа (`:2415-2422`), тексты уведомлений, имя автора в записи
   аудита. Документ обязан говорить то, что говорил в день выписки; сервер обязан знать, что это
   решение, а не оптимизация.
@@ -1340,7 +1340,7 @@ save-режим.
 
 - **`avgCostPrice` и `avgSalePrice` товара** — выводятся из партий склада и строк заказов, то есть
   из **двух** чужих модулей сразу (`services/mocks/products.ts:13941-13954`; регистрация извне —
-  `services/mocks/warehouse.ts:1458`, `services/mocks/orders.ts:1358`);
+  `services/mocks/warehouse.ts:1458`, `services/mocks/orders.ts:1370`);
 - **`priceHistory` поставщика** — склеивается из прайс-леджера и журнала BCC
   (`services/mocks/suppliers.ts:357-384`); трём полям типа (`stock`, `source`, `status`) в схеме
   нужно место, которого сегодня нет.
@@ -1411,14 +1411,14 @@ save-режим.
 - **Идентификатор, выведенный из длины массива, столкнётся с существующим после удаления**:
   товары (`mocks/products.ts:14116`), обрезки и счётчики склада (`services/mocks/warehouse.ts:268-271`).
   Заказы от этого защищены отдельным счётчиком, и причина записана: из id собираются номера
-  накладных и счетов (`mocks/orders.ts:1402-1404`, `:1659-1661`).
+  накладных и счетов (`mocks/orders.ts:1414-1416`, `:1671-1673`).
 - **`Date.now()` в качестве id даёт коллизию у двух объектов одной миллисекунды**
   (`SupplierCardConfigPage.vue:316`, `:410`, `:458`; `mocks/config.ts:274`, `:312`). Временный id
   клиента — это `tmp-<…>`, и постоянный обязан выдать сервер (`mocks/categories.ts:1507`).
 - **Два пространства id в одном домене — известный класс дефекта**: поставщик (`sup-001` против
   `'1'…'6'`), обрезок (`who-NNN` против `offcut-NNN`), документ платежа (`pdoc-N` против `fileId`).
 - **`entityId` — идентификатор, а не номер документа**, хотя у заказа они похожи: `id` = `ORD-1`,
-  `orderNumber` = `ORD-2026-1` (`mocks/orders.ts:602-603`), и переход строится по первому.
+  `orderNumber` = `ORD-2026-1` (`mocks/orders.ts:614-615`), и переход строится по первому.
 - **`entryId` уникален глобально** — решено 2026-09-08 (П38): журнал стал одной таблицей, ключ
   UUIDv7. Прежнее правило «уникален внутри своего лога» отменено вместе с раздельными таблицами.
   Выбор ключа следует общему правилу: **читает человек — счётчик, читает только машина — UUID.**
