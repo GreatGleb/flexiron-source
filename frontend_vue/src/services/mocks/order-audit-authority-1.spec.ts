@@ -140,6 +140,7 @@ describe('AUTHORITY — what a client may dictate', () => {
         allocations: [
           {
             batchId: 'whb-does-not-exist',
+            batchNumber: 'П-0000',
             offcutId: null,
             quantity: 4,
             unitCost: 0.01,

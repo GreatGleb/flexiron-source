@@ -19,15 +19,15 @@
 
 ## БАГ-01 — право `seeCost` обходится через общую ленту: записи истории с ценой видны тому, кому цена закрыта
 
-**File:** `frontend_vue/src/services/mocks/auditFeed.ts:43-60`, `frontend_vue/src/types/audit.ts:63-74`, `frontend_vue/src/services/mocks/orders.ts:5266-5273`
+**File:** `frontend_vue/src/services/mocks/auditFeed.ts:43-60`, `frontend_vue/src/types/audit.ts:63-74`, `frontend_vue/src/services/mocks/orders.ts:5289-5296`
 **Severity:** High — то же право, обойдённое другой дорогой: карточка заказа его соблюдает, а лента отдаёт те же записи целиком.
 **Источник:** К6 (обязанности сервера: права), К4 (форма ответа теряет поле)
 
 ### Problem
 
 Запись истории заказа сама говорит, выдаёт ли она себестоимость: `sensitive: 'cost' | null`
-(`frontend_vue/src/types/order.ts:635-650`), и поле объявлено обязательным именно для того,
-чтобы «узнавать себестоимость по словам» не стало правилом (`frontend_vue/src/types/order.ts:644-648`).
+(`frontend_vue/src/types/order.ts:652-667`), и поле объявлено обязательным именно для того,
+чтобы «узнавать себестоимость по словам» не стало правилом (`frontend_vue/src/types/order.ts:661-665`).
 
 Мок заказа это право применяет **на сервере**, а не занавеской:
 
@@ -37,11 +37,11 @@ if (!maySeeCost()) {
 }
 ```
 
-(`frontend_vue/src/services/mocks/orders.ts:1481-1483`, право — `:1485-1488`; карточка вешает
+(`frontend_vue/src/services/mocks/orders.ts:1502-1504`, право — `:1506-1509`; карточка вешает
 вторую, признанную вторичной, занавеску — `frontend_vue/src/views/admin/orders/OrderCardPage.vue:305-307`.)
 
 Общая лента идёт мимо этой функции. `orderAuditSources()` отдаёт `o.auditLog` из хранилища как
-есть (`frontend_vue/src/services/mocks/orders.ts:5266-5273`), `toRows` собирает строку из девяти
+есть (`frontend_vue/src/services/mocks/orders.ts:5289-5296`), `toRows` собирает строку из девяти
 полей и `sensitive` среди них нет (`frontend_vue/src/services/mocks/auditFeed.ts:47-60`), а
 `AuditFeedRow` такого поля не объявляет вовсе (`frontend_vue/src/types/audit.ts:63-74`). То есть:
 
@@ -50,7 +50,7 @@ if (!maySeeCost()) {
   (`frontend_vue/src/services/mocks/index.ts:395-410`);
 - клиент **не смог бы** их скрыть даже при желании: признака в строке нет, а по трём переводам
   `property` его не опознать — ровно то, о чём предупреждает комментарий типа
-  (`frontend_vue/src/types/order.ts:644-646`).
+  (`frontend_vue/src/types/order.ts:661-663`).
 
 Почему не видно в демо: профиль по умолчанию — `owner` (`role: 'owner'` в блоке `profile` файла `frontend_vue/src/services/mocks/settings.ts`),
 а `seeCost` разрешён `owner`, `admin`, `accounting` (`frontend_vue/src/services/mocks/settings.ts:66-70`). Достаточно профиля с ролью
@@ -155,14 +155,14 @@ function auditDay(timestamp: string): string {
 без пояса) и полный ISO с `Z` (`frontend_vue/src/services/mocks/auditClock.ts:26-29`; сиды —
 `frontend_vue/src/mocks/warehouse-stock.ts:26`, `frontend_vue/src/services/mocks/clients.ts:49`).
 Записи, созданные во время работы, пишутся строго в UTC:
-`timestamp: new Date().toISOString()` (`frontend_vue/src/services/mocks/orders.ts:1985`).
+`timestamp: new Date().toISOString()` (`frontend_vue/src/services/mocks/orders.ts:2006`).
 
 Таблица при этом печатает **местное** время: `parsed.toLocaleString(...)` без указания зоны
 (`frontend_vue/src/views/admin/settings/LogsSettings.vue:96-106`), и для ISO-штампа с `Z`
 `Date` переводит его в зону браузера.
 
 Отсюда расхождение на границе суток. Пользователь в зоне UTC+3 меняет статус заказа в 23:30
-местного времени — запись получает штамп `…T20:30:00Z` (`frontend_vue/src/services/mocks/orders.ts:1985`),
+местного времени — запись получает штамп `…T20:30:00Z` (`frontend_vue/src/services/mocks/orders.ts:2006`),
 таблица показывает её сегодняшним числом, а фильтр «от сегодня» её не находит: `slice(0, 10)`
 даёт сегодняшнюю UTC-дату только до 21:00 местного времени. Правило общее: смещение зоны на N
 часов делает неверными последние N часов суток при положительном смещении и первые |N| — при

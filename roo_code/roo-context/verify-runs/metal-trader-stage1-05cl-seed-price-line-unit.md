@@ -22,12 +22,12 @@
 $ grep -n "warehouseToSaleFactor" frontend_vue/src/services/mocks/orders.ts frontend_vue/src/services/mocks/warehouse.ts
 (пусто)
 $ grep -nE "[^0-9]1000[^0-9]" frontend_vue/src/services/mocks/orders.ts frontend_vue/src/services/mocks/warehouse.ts
-frontend_vue/src/services/mocks/orders.ts:3471:    // терять третий знак у тонн и метров. 1000 кг недостачи — это 1 т, но 1001,5 кг
+frontend_vue/src/services/mocks/orders.ts:3494:    // терять третий знак у тонн и метров. 1000 кг недостачи — это 1 т, но 1001,5 кг
 frontend_vue/src/services/mocks/warehouse.ts:843:    // The money that arrived, spread over the unit the shelf keeps. 1000 kg at
 $ grep -n "priceIn(" frontend_vue/src/services/mocks/orders.ts frontend_vue/src/services/mocks/warehouse.ts
 frontend_vue/src/services/mocks/warehouse.ts:202:    priceIn(
-frontend_vue/src/services/mocks/orders.ts:385:    const inLineUnit = priceIn(
-frontend_vue/src/services/mocks/orders.ts:3850:        priceIn(
+frontend_vue/src/services/mocks/orders.ts:402:    const inLineUnit = priceIn(
+frontend_vue/src/services/mocks/orders.ts:3873:        priceIn(
 ```
 `warehouseToSaleFactor` нет ни в одном из двух файлов; оба вхождения `1000` — в комментариях про
 округление и про закупку, к переводу цены отношения не имеют и до этой задачи стояли там же. Вызовов

@@ -591,6 +591,9 @@ describe('выбор партий на строке', () => {
     expect(line.allocations).toEqual([
       {
         batchId: 'whb-pick',
+        // Номер приехал из того же предложения, из которого взяты цена и свободное
+        // (К4): карточка складской записи не видит и спрашивать её не вправе.
+        batchNumber: 'B-1',
         offcutId: null,
         quantity: 10,
         unitCost: 5,

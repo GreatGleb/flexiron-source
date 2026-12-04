@@ -75,6 +75,7 @@ function offer(over: Partial<BatchOffer> = {}): BatchOffer {
 function allocation(over: Partial<OrderLineAllocation> = {}): OrderLineAllocation {
   return {
     batchId: 'whb-001',
+    batchNumber: 'П-0001',
     offcutId: null,
     quantity: 3,
     unitCost: 5,

@@ -15,6 +15,7 @@ import { toPricingLine } from '@/services/orderLines'
 import { unitChangeRefusal, type LineEditOp, type LineKind } from '@/services/orderLineEdits'
 import type { OrderItem } from '@/types/order'
 import {
+  batchChipState,
   canEditCell,
   canRemoveLine,
   cellValue,
@@ -74,6 +75,12 @@ import '@styles/admin/orders_card.css'
  * у замороженной раскладка уже названа документом, и менять её нечем. Клик
  * только испускает событие: склад и диалог — дело карточки.
  *
+ * Рядом с ним стоит чип партии (`line-batch-chip`, К4): «Авто (FIFO)» или номер
+ * выбранной партии — «П-0012», «П-0012 +1». Он виден при том же флаге и у
+ * ЗАМОРОЖЕННОЙ строки тоже: менять раскладку там нечем, а знать, каким железом
+ * строка закрыта, нужно ровно так же. Что показать, решает `batchChipState`
+ * (`services/orderLineCells.ts`); здесь только ключ перевода и модификатор.
+ *
  * Everything else is unchanged markup, classes and data-test, because the create
  * page renders this table too and the e2e suite reaches into it by `data-test`.
  *
@@ -129,6 +136,25 @@ const lowMarginPercent = computed(() => settings.constants.lowMarginPercent)
 /** Класс подсветки обеих денежных клеток маржи — правило одно, живёт в домене клеток. */
 function marginClassFor(line: OrderLine): string {
   return marginClass(line, lowMarginPercent.value)
+}
+
+/**
+ * Подпись чипа партии (К4, Р9) — три языка, ключами с параметрами.
+ *
+ * Решает, ЧТО показать, не этот компонент: он спрашивает `batchChipState`, и
+ * второго предиката «выбрано руками» в шаблоне нет. Здесь остаётся только
+ * выбор ключа — ровно то, чего чистая функция делать не должна.
+ */
+function batchChipText(item: OrderItem): string {
+  const state = batchChipState(item)
+  if (state.kind === 'auto') return t('orders.batch_chip_auto')
+  if (state.more === 0) return t('orders.batch_chip_one', { number: state.batchNumber })
+  return t('orders.batch_chip_more', { number: state.batchNumber, more: state.more })
+}
+
+/** Модификатор BEM чипа: «авто» и «выбрано» выглядят по-разному. */
+function batchChipClass(item: OrderItem): string {
+  return batchChipState(item).kind === 'auto' ? 'line-batch-chip--auto' : 'line-batch-chip--picked'
 }
 
 /** Who is reading, as one value — the same shape the services table passes. */
@@ -473,6 +499,13 @@ function requiresCut(item: OrderItem): boolean {
             </td>
             <td class="line-state" data-test="line-state">{{ lineStateText(item) }}</td>
             <td class="line-actions">
+              <span
+                v-if="batchPickOn"
+                class="line-batch-chip"
+                :class="batchChipClass(item)"
+                data-test="line-batch-chip"
+                >{{ batchChipText(item) }}</span
+              >
               <button
                 v-if="batchPickOn && !isFrozenLine(item)"
                 v-tooltip="t('orders.btn_batch_pick')"

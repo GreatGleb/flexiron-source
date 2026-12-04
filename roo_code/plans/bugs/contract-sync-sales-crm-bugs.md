@@ -5,11 +5,11 @@
 линзы К2–К4, К6. Аудит: [`roo_code/plans/api/audit/sales-crm.md`](../api/audit/sales-crm.md).
 Область: `frontend_vue/src/services/ordersService.ts:53-55` (клиент домена),
 ветка sales-crm в `frontend_vue/src/services/mocks/index.ts:539-543`,
-`mockGetSalesCrmStats` в `frontend_vue/src/services/mocks/orders.ts:1674-1692`,
+`mockGetSalesCrmStats` в `frontend_vue/src/services/mocks/orders.ts:1695-1713`,
 `SalesCrmStats` в `frontend_vue/src/types/order.ts:45-58`,
 `frontend_vue/src/composables/useSalesCrmDashboard.ts`,
 `frontend_vue/src/views/admin/sales-crm/SalesCrmPage.vue`,
-`frontend_vue/src/services/mocks/orders.spec.ts:3100-3145`,
+`frontend_vue/src/services/mocks/orders.spec.ts:3101-3146`,
 `frontend_vue/tests/e2e/admin/sales-crm/sales-crm.spec.ts`.
 Начато: 2026-09-04.
 
@@ -27,8 +27,8 @@
 
 ## БАГ-01 — `salesMtd` считает заказанное, включая возвращённое, тогда как то же правило в том же файле считает отгруженное минус возвращённое
 
-**File:** `frontend_vue/src/services/mocks/orders.ts:1682-1684` против
-`frontend_vue/src/services/mocks/orders.ts:1409-1421`
+**File:** `frontend_vue/src/services/mocks/orders.ts:1703-1705` против
+`frontend_vue/src/services/mocks/orders.ts:1430-1442`
 **Severity:** High — месячный оборот компании завышен на всё, что клиент вернул, и завышение не
 исчезает никогда: возврат не двигает ни статус, ни сумму заказа.
 **Источник:** К4 (формы и смысл полей), К6 (производные значения)
@@ -58,16 +58,16 @@ for (const item of order.items) {
 
 и причина записана там же прямым текстом: «Goods returned were not sold, and leaving them in names
 an average price for something nobody ended up buying (§7.2)»
-(`frontend_vue/src/services/mocks/orders.ts:1404-1407`).
+(`frontend_vue/src/services/mocks/orders.ts:1425-1428`).
 
 Расхождение не гипотетическое, потому что **возврат ничего из того, что читает `salesMtd`, не
 меняет**:
 
 - статус остаётся тем, что был: `mockCreateReturn` его не присваивает, и `returned` достижим
-  только явным `PATCH /status` (`frontend_vue/src/services/mocks/orders.ts:4352-4393`);
+  только явным `PATCH /status` (`frontend_vue/src/services/mocks/orders.ts:4375-4416`);
 - `totalAmount` остаётся тем, что был: возврат только увеличивает счётчик
   (`item.returnedQuantity = round2(item.returnedQuantity + request.quantity)`,
-  `frontend_vue/src/services/mocks/orders.ts:4359`, с комментарием «Counted beside what shipped,
+  `frontend_vue/src/services/mocks/orders.ts:4382`, с комментарием «Counted beside what shipped,
   never subtracted from it», `:3800-3801`), а в расчёт суммы уходит **заказанное** количество
   (`toPricingLine` отдаёт `line.quantity`, `frontend_vue/src/services/orderLines.ts:55`;
   `recalcOrder` пишет `order.totalAmount = totals.totalNet`,
@@ -75,7 +75,7 @@ an average price for something nobody ended up buying (§7.2)»
 
 То есть заказ на 10 000, из которого клиент вернул девять десятых и получил корректировочные
 счета (`mockCreateInvoice(..., kind: 'correction')`,
-`frontend_vue/src/services/mocks/orders.ts:4363-4369`), даёт в `salesMtd` те же 10 000. Третье
+`frontend_vue/src/services/mocks/orders.ts:4386-4392`), даёт в `salesMtd` те же 10 000. Третье
 определение той же выручки — по выставленным и закрытым документам — живёт в
 `frontend_vue/src/domain/receivable.ts` (`invoiceBalances`), и с первыми двумя тоже не совпадает.
 
@@ -102,7 +102,7 @@ an average price for something nobody ended up buying (§7.2)»
 ## БАГ-02 — KPI подписан знаком `€` константой, валюты в ответе нет, а заказы разных валют складываются в одно число
 
 **File:** `frontend_vue/src/views/admin/sales-crm/SalesCrmPage.vue:43-45`, `:149`;
-`frontend_vue/src/types/order.ts:49-58`; `frontend_vue/src/services/mocks/orders.ts:1682-1684`
+`frontend_vue/src/types/order.ts:49-58`; `frontend_vue/src/services/mocks/orders.ts:1703-1705`
 **Severity:** High — число на дашборде подписано валютой, которой у него нет, и при нескольких
 валютах в хранилище подпись прямо неверна.
 **Источник:** К4, К6 (значения по умолчанию и их владелец)
@@ -125,11 +125,11 @@ function formatCurrency(value: number): string {
 1. **В ответе валюты нет.** У `SalesCrmStats` четыре числовых поля и ни одного поля валюты
    (`frontend_vue/src/types/order.ts:49-58`), тогда как у строки списка она есть
    (`OrderListItem.currency`, `frontend_vue/src/types/order.ts:32`) и у заказа тоже
-   (`Order.currency`, `frontend_vue/src/types/order.ts:504`).
+   (`Order.currency`, `frontend_vue/src/types/order.ts:521`).
 2. **Мок складывает валюты не глядя.** `reduce((sum, o) => round2(sum + o.totalAmount), 0)`
-   (`frontend_vue/src/services/mocks/orders.ts:1684`) — ни группировки, ни фильтра по
+   (`frontend_vue/src/services/mocks/orders.ts:1705`) — ни группировки, ни фильтра по
    `o.currency`. Валюта заказа берётся у настроек при создании
-   (`data.currency ?? 'EUR'`, `frontend_vue/src/services/mocks/orders.ts:1735`; форма подставляет
+   (`data.currency ?? 'EUR'`, `frontend_vue/src/services/mocks/orders.ts:1756`; форма подставляет
    `settings.constants.defaultCurrency`, `frontend_vue/src/composables/useOrderCreate.ts:44`), а
    справочник настроек содержит не одну запись (`EUR`, `USD`, `GBP`, …,
    `frontend_vue/src/services/mocks/settings.ts:72-89`). Курса в проекте нет нигде, то есть
@@ -157,7 +157,7 @@ function formatCurrency(value: number): string {
 
 ## БАГ-03 — `pendingOrders` — единственное из четырёх чисел, посчитанное перечислением статусов
 
-**File:** `frontend_vue/src/services/mocks/orders.ts:1688`
+**File:** `frontend_vue/src/services/mocks/orders.ts:1709`
 **Severity:** Medium — статус, добавленный через настройки, автоматически попадёт в два числа из
 трёх статусных и не попадёт в это никогда.
 **Источник:** К6 (производные значения)
@@ -178,7 +178,7 @@ list of `confirmed | shipped | delivered`, which quietly left out `paid`» (`:11
 
 `pendingOrders` — тот самый список, от которого домен отказался. Функции `isPending` в модуле нет
 (`grep -c "isPending" frontend_vue/src/domain/orderStatus.ts` → `0`), поэтому правило существует в
-двух экземплярах: выражением в моке (`frontend_vue/src/services/mocks/orders.ts:1688`) и фразой в комментарии типа — «Waiting on somebody:
+двух экземплярах: выражением в моке (`frontend_vue/src/services/mocks/orders.ts:1709`) и фразой в комментарии типа — «Waiting on somebody:
 new or confirmed» (`frontend_vue/src/types/order.ts:52-53`).
 
 Последствие измеримо на существующем механизме: статусы принадлежат настройкам — пятнадцать
@@ -209,7 +209,7 @@ new or confirmed» (`frontend_vue/src/types/order.ts:52-53`).
 
 ## БАГ-04 — дата клиента без времени разбирается как UTC и сравнивается с местной полуночью
 
-**File:** `frontend_vue/src/services/mocks/orders.ts:1690` (сравнение),
+**File:** `frontend_vue/src/services/mocks/orders.ts:1711` (сравнение),
 `frontend_vue/src/services/mocks/clients.ts:1085` (формат даты),
 `frontend_vue/src/services/mocks/demoClock.ts:55-61` (тот же формат у сида)
 **Severity:** Medium — клиент, зарегистрированный первого числа, не попадает в счёт «новых за
@@ -229,7 +229,7 @@ monthStart.setHours(0, 0, 0, 0)      // orders.ts:1581-1583
 С ним сравниваются **две даты разной точности**:
 
 - заказ несёт полный инстант — `orderDate.toISOString()`
-  (`frontend_vue/src/services/mocks/orders.ts:584`), при создании то же
+  (`frontend_vue/src/services/mocks/orders.ts:604`), при создании то же
   (`new Date().toISOString()`, `:1668`);
 - клиент несёт день без времени — `new Date().toISOString().slice(0, 10)`
   (`frontend_vue/src/services/mocks/clients.ts:1085`), сид тот же формат
@@ -243,7 +243,7 @@ monthStart.setHours(0, 0, 0, 0)      // orders.ts:1581-1583
 Что делает находку доказанной, а не теоретической: **сам проект уже знает эту ловушку и обходит
 её в другом файле**. `shiftDemoDay` разбирает ту же строку с явным местным временем —
 `new Date(day + 'T00:00:00')` (`frontend_vue/src/services/mocks/demoClock.ts:56`), — а сводка
-разбирает её голым `new Date(c.createdAt)` (`frontend_vue/src/services/mocks/orders.ts:1690`).
+разбирает её голым `new Date(c.createdAt)` (`frontend_vue/src/services/mocks/orders.ts:1711`).
 
 Пояса арендатора при этом нет нигде: `grep -ci "timezone" frontend_vue/src/types/settings.ts` →
 `0`; на бэкенде единственное совпадение — свойство колонки `DateTime(timezone=True)`
@@ -255,7 +255,7 @@ monthStart.setHours(0, 0, 0, 0)      // orders.ts:1581-1583
 Разбирать день так же, как это делает `demoClock` — с явным `'T00:00:00'`, — либо сравнивать
 строками (`c.createdAt >= monthStartDay`), как это уже делает фильтр списка заказов
 (`o.createdAt.slice(0, 10) >= filters.dateFrom`,
-`frontend_vue/src/services/mocks/orders.ts:1620`). Выбор пояса, в котором сервер режет месяц, —
+`frontend_vue/src/services/mocks/orders.ts:1641`). Выбор пояса, в котором сервер режет месяц, —
 решение владельца.
 
 ### Future rule
@@ -267,7 +267,7 @@ monthStart.setHours(0, 0, 0, 0)      // orders.ts:1581-1583
 
 ## БАГ-05 — юнит-спека сводит `activeOrders` руками по более слабому предикату и зелена только из-за сида
 
-**File:** `frontend_vue/src/services/mocks/orders.spec.ts:3117-3126`
+**File:** `frontend_vue/src/services/mocks/orders.spec.ts:3118-3127`
 **Severity:** Medium — тест утверждает не то правило, что код, и не заметит возврата к правилу,
 от которого домен отказался.
 **Источник:** К3/К4 (доказательная база правила)
@@ -291,9 +291,9 @@ it('agrees with counting the orders by hand', () => {
 
 Спека зелёная только потому, что ни один из этих пяти в хранилище не встречается:
 `generateOrders` раздаёт восемь статусов и среди них нет ни одного из пяти
-(`frontend_vue/src/services/mocks/orders.ts:450-459`), а единственная функция, которая статус
+(`frontend_vue/src/services/mocks/orders.ts:467-476`), а единственная функция, которая статус
 пересчитывает, умеет вернуть лишь `cancelled | paid | confirmed | new | shipped | delivered`
-(`statusFromFacts`, `frontend_vue/src/services/mocks/orders.ts:784-796`).
+(`statusFromFacts`, `frontend_vue/src/services/mocks/orders.ts:804-816`).
 
 Инверсия, доказывающая, что проверка не работает: заведи в сиде один заказ в `completed` — и два
 предиката разойдутся, причём покраснеет спека, а не код.
@@ -315,7 +315,7 @@ it('agrees with counting the orders by hand', () => {
 
 ## БАГ-06 — спека `salesMtd` и `newClientsThisMonth` дословно повторяет выражение продакшена, а e2e утверждает два числа из четырёх
 
-**File:** `frontend_vue/src/services/mocks/orders.spec.ts:3128-3144`,
+**File:** `frontend_vue/src/services/mocks/orders.spec.ts:3129-3145`,
 `frontend_vue/tests/e2e/admin/sales-crm/sales-crm.spec.ts:51-54`
 **Severity:** Medium — два из четырёх чисел домена не проверены ничем, что сломалось бы от
 неверного правила.
@@ -397,10 +397,10 @@ const [stats, ordersResult, clientsResult] = await Promise.all([
 ```
 
 Две части. Первая: сам домен не бросает ничего (`mockGetSalesCrmStats` без единого `throw`,
-`frontend_vue/src/services/mocks/orders.ts:1674-1692`), но в это поле попадает код **чужого**
+`frontend_vue/src/services/mocks/orders.ts:1695-1713`), но в это поле попадает код **чужого**
 домена — список заказов умеет отказать четырьмя (`UNKNOWN_SORT_KEY`,
 `UNKNOWN_SORT_DIRECTION`, `INVALID_DATE_FILTER`, `INVALID_PAGE` —
-`frontend_vue/src/services/mocks/orders.ts:1541`, `:1541`, `:1547`, `:1559`). Таблица перевода
+`frontend_vue/src/services/mocks/orders.ts:1562`, `:1562`, `:1568`, `:1580`). Таблица перевода
 кодов в фразы в проекте есть и в соседних файлах вызывается с объяснением, зачем
 (`frontend_vue/src/composables/useOrderCard.ts:418-421`, таблица `ERROR_KEYS` в
 `frontend_vue/src/services/orderLineEdits.ts`); этот композабл её не зовёт. Тот же дефект у списка

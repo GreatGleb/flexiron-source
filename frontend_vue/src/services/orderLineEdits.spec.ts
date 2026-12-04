@@ -212,6 +212,10 @@ describe('one edit, applied the same way on both sides', () => {
     expect(stored.allocations).toEqual([
       {
         batchId: chosen.id,
+        // Номер той же партии, которую выбрали, — и он ВХОДИТ в сравнение
+        // `local` c `stored` выше: сервер и карточка берут его из одного и того же
+        // предложения (К4), и разойтись им здесь негде.
+        batchNumber: 'TEST-EDITS-PICK',
         offcutId: null,
         quantity: 100,
         unitCost: 1,

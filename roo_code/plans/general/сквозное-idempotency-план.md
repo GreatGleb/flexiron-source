@@ -152,13 +152,13 @@
 
 ### 2.4. Версия записи — один домен из семнадцати
 
-- Тип несёт поле: `frontend_vue/src/types/order.ts:579-591` — `version`, необязательное, и
+- Тип несёт поле: `frontend_vue/src/types/order.ts:596-608` — `version`, необязательное, и
   отсутствие означает «клиент версии не видел», а не «версия ноль».
 - Заголовок ставит `ifMatch` (`frontend_vue/src/services/ordersService.ts:41-43`); шлют его шесть
   удалений заказа — `:116`, `:168`, `:190`, `:198`, `:214`, `:398`.
 - Мок читает заголовок в `ifMatchVersion` (`frontend_vue/src/services/mocks/index.ts:1555-1560`) и
   подставляет его в разбор `DELETE` (`:1548`); **нет заголовка — проверки нет**.
-- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2052`),
+- Отказ один: `ORDER_VERSION_CONFLICT` — бросает мок (`frontend_vue/src/services/mocks/orders.ts:2073`),
   переводит `frontend_vue/src/services/orderLineEdits.ts:690`, обрабатывает карточка
   (`frontend_vue/src/composables/useOrderCard.ts:551`): тост, сброс очереди, перезагрузка.
 - **У одного из шести удалений версия не шлётся, и это не дефект.** Удаление записи истории

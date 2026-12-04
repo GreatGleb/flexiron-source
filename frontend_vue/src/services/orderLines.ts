@@ -568,6 +568,10 @@ export function offcutAllocation(
   if (!material.ok) return null
   return {
     batchId: null,
+    // Партии доля не называет — и номера у неё нет: `batchId` здесь `null` по
+    // причине, разобранной выше, а номер чужой партии в доле обрезка был бы
+    // обещанием списать его с полки второй раз.
+    batchNumber: null,
     offcutId: offcut.id,
     quantity: material.material,
     unitCost: batch.unitPrice ?? 0,
@@ -753,6 +757,10 @@ export function batchPickShares(input: {
     total = round2(total + quantity)
     shares.push({
       batchId: pick.batchId,
+      // Номер берётся из того же предложения, из которого взяты единица, цена и
+      // свободное: у обеих сторон (`resolveBatchPicks` мока и `applyBatchPicks`
+      // карточки) это ОДИН вызов, поэтому назвать партию по-разному им негде.
+      batchNumber: offer.batchNumber,
       offcutId: null,
       quantity,
       unitCost: priceIn(offer.unitCost ?? 0, offer.uomId, input.lineUomId, input.measure) ?? 0,
@@ -804,6 +812,11 @@ export interface OrderItemSeed {
   marginPercent: number
   receivedCurrency: string
   batchId?: string | null
+  /**
+   * Номер той партии — чтобы строка могла её назвать. Отсутствует — доля
+   * выходит с `null`: сид не выдумывает имя партии, которого ему не дали.
+   */
+  batchNumber?: string | null
   /** The full FIFO breakdown, when it is known. Wins over `batchId`. */
   allocations?: OrderLineAllocation[]
   discountPercent?: number
@@ -829,6 +842,7 @@ export function buildOrderItem(seed: OrderItemSeed): OrderItem {
       ? [
           {
             batchId: seed.batchId,
+            batchNumber: seed.batchNumber ?? null,
             offcutId: null,
             quantity: seed.quantity,
             unitCost: seed.unitCost,

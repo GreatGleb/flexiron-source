@@ -832,6 +832,7 @@ describe('reservations', () => {
         allocations: [
           {
             batchId: 'whb-001',
+            batchNumber: 'П-0001',
             offcutId: null,
             quantity: 9,
             unitCost: 100,

@@ -8,6 +8,7 @@ import {
   mockGetDeficitList,
 } from './warehouse'
 import { addReservation } from './reservations'
+import { batchChipState } from '../orderLineCells'
 import { round2 } from '@/domain/orderPricing'
 import { ApiRequestError } from '@/types/api'
 import type { OrderItem } from '@/types/order'
@@ -172,6 +173,80 @@ describe('выбранная партия в раскладке новой ст�
     // Строка покрыта целиком и ровно один раз: две доли об одной партии — два
     // решения, а не двойной счёт количества.
     expect(round2(item.allocations.reduce((sum, a) => sum + a.quantity, 0))).toBe(5)
+  })
+})
+
+/**
+ * К4, первый пункт задачи 9: строка умеет НАЗВАТЬ выбранную партию.
+ *
+ * Чип читает долю раскладки (`batchChipState` в `services/orderLineCells.ts`), а
+ * доли строит сервер — поэтому и судить их надо вместе. Спека чипа над
+ * фабричными долями проверяет правило; эта — что сервер правилу даёт то, из чего
+ * оно считается, и что номер в доле тот же, что в списке предложений, а не
+ * второе имя той же партии.
+ */
+describe('строка называет выбранную партию (чип)', () => {
+  it('номер выбранной партии доезжает до чипа строки', async () => {
+    const chosenOne = await freshBatch('prod-001', 5, '2026-01-01T00:00:00Z')
+    const orderId = freshOrder()
+    const item = mockAddOrderItem(orderId, {
+      productId: 'prod-001',
+      quantity: 2,
+      unit: 'pcs',
+      unitPrice: 100,
+      batchPicks: [{ batchId: chosenOne.id, quantity: 2 }],
+    })
+
+    // Номер в доле — тот же, которым партию зовёт список предложений, то есть
+    // тот же, что человек видел в диалоге. Второго имени у партии нет.
+    const offer = mockGetBatchOffers('prod-001', { orderId, lineId: item.id }).find(
+      (o) => o.batchId === chosenOne.id,
+    )!
+    expect(item.allocations[0]!.batchNumber).toBe(offer.batchNumber)
+    expect(batchChipState(item)).toEqual({
+      kind: 'picked',
+      batchNumber: chosenOne.batchNumber,
+      more: 0,
+    })
+  })
+
+  it('две выбранные партии — номер первой и ещё одна', async () => {
+    const first = await freshBatch('prod-001', 5, '2026-02-01T00:00:00Z')
+    const second = await freshBatch('prod-001', 5, '2026-02-02T00:00:00Z')
+    const orderId = freshOrder()
+    const item = mockAddOrderItem(orderId, {
+      productId: 'prod-001',
+      quantity: 4,
+      unit: 'pcs',
+      unitPrice: 100,
+      batchPicks: [
+        { batchId: first.id, quantity: 2 },
+        { batchId: second.id, quantity: 2 },
+      ],
+    })
+
+    expect(batchChipState(item)).toEqual({
+      kind: 'picked',
+      batchNumber: first.batchNumber,
+      more: 1,
+    })
+  })
+
+  it('строка без выбора читается как «авто», хотя раскладка у неё есть', async () => {
+    await freshBatch('prod-001', 10, '2026-03-01T00:00:00Z')
+    const orderId = freshOrder()
+    const item = mockAddOrderItem(orderId, {
+      productId: 'prod-001',
+      quantity: 2,
+      unit: 'pcs',
+      unitPrice: 100,
+    })
+
+    // Доли есть, и номера у них проставлены — «авто» здесь говорит отсутствие
+    // выбора, а не пустая раскладка и не отсутствие номеров.
+    expect(item.allocations.length).toBeGreaterThan(0)
+    expect(item.allocations.every((a) => a.batchNumber !== null)).toBe(true)
+    expect(batchChipState(item)).toEqual({ kind: 'auto' })
   })
 })
 

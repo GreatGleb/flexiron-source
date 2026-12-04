@@ -353,6 +353,23 @@ function generatedQuantity(prod: ProductSpec, rng: () => number): number {
 const LINE_BUDGET = 25000
 
 /**
+ * Номер партии для доли, которую вернул FIFO (Р9, К4).
+ *
+ * Доля FIFO знает только `batchId` — номер живёт в складской записи, и спросить
+ * её может лишь тот, у кого склад есть: сервер. Поэтому номер кладётся в долю
+ * здесь, на выходе очереди, а не ищется потом в карточке, где склада нет.
+ *
+ * `null` — у доли, которая партии не называет: доля обрезка (`offcutId`) ушла с
+ * полки отдельно от партии, а партия, которой на полке больше нет, имени строке
+ * дать не может. Это та же развилка, что у `offcutAllocation` в
+ * `services/orderLines.ts`, и выдумывать номер ни одна из сторон не вправе.
+ */
+function allocationBatchNumber(allocation: { batchId: string | null }): string | null {
+  if (!allocation.batchId) return null
+  return batchById(allocation.batchId)?.batchNumber ?? null
+}
+
+/**
  * The products the demo trades in — read from the catalogue, not copied.
  *
  * The copy that used to sit here listed thirty products with their own names and
@@ -527,6 +544,9 @@ function generateOrders(): StoreOrder[] {
           allocations: fromStock
             ? fifo.allocations.map((a) => ({
                 batchId: a.batchId,
+                // Номер — у складской записи той же партии, по которой FIFO и
+                // прошёл: `allocationBatchNumber` спрашивает её один раз на доле.
+                batchNumber: allocationBatchNumber(a),
                 offcutId: a.offcutId,
                 quantity: a.quantity,
                 unitCost: a.unitCost,
@@ -993,6 +1013,7 @@ function applyScenario(order: StoreOrder, index: number): void {
           priceUomId: templateProduct ? (templateProduct.priceUomId ?? null) : null,
           allocations: fifo.allocations.map((a) => ({
             batchId: a.batchId,
+            batchNumber: allocationBatchNumber(a),
             offcutId: a.offcutId,
             quantity: a.quantity,
             unitCost: a.unitCost,
@@ -3356,6 +3377,7 @@ function topUpLadder(order: StoreOrder, item: OrderItem): OrderLineAllocation[] 
     const inLine = fifoShareInLineUnit(a, lineUomId, item.measure)
     return {
       batchId: a.batchId,
+      batchNumber: allocationBatchNumber(a),
       offcutId: a.offcutId ?? null,
       quantity: inLine.quantity,
       unitCost: inLine.unitCost,
@@ -3421,6 +3443,7 @@ function coverFromStock(
       }
       merged.push({
         batchId: a.batchId,
+        batchNumber: allocationBatchNumber(a),
         offcutId: a.offcutId,
         quantity: inLine.quantity,
         unitCost: inLine.unitCost,

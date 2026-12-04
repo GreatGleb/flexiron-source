@@ -183,9 +183,9 @@
 > — `data-test="return-confirm"` в [`OrderCardPage.vue`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue) —
 > читает те же два условия в том же порядке, разойтись с подсказкой им негде. Ключи есть во
 > всех трёх языках:
-> [`i18n/admin/orders.ts:516-517`](../../../frontend_vue/src/i18n/admin/orders.ts#L489-L490) (ru),
-> [`i18n/admin/orders.ts:1070-1071`](../../../frontend_vue/src/i18n/admin/orders.ts#L1003-L1004) (en),
-> [`i18n/admin/orders.ts:1626-1627`](../../../frontend_vue/src/i18n/admin/orders.ts#L1518-L1519) (lt).
+> [`i18n/admin/orders.ts:521-522`](../../../frontend_vue/src/i18n/admin/orders.ts#L489-L490) (ru),
+> [`i18n/admin/orders.ts:1080-1081`](../../../frontend_vue/src/i18n/admin/orders.ts#L1003-L1004) (en),
+> [`i18n/admin/orders.ts:1640-1641`](../../../frontend_vue/src/i18n/admin/orders.ts#L1518-L1519) (lt).
 
 **Где видно:** `/admin/orders/ORD-099`, кнопка подтверждения возврата серая даже после
 отгрузки, и на экране ничто не объясняет причину.
@@ -459,7 +459,7 @@
 > поэтому сумма сходится по построению и не проверяет ничего. Различает правду и ложь
 > только первая половина. Заявление автора, что `amountVat` в приложении не читает никто,
 > проверено `grep -rn "amountVat" src/`: три попадания — объявление типа
-> (`types/order.ts:443`), запись в моке (`orders.ts:4400`) и новый тест; ни одного
+> (`types/order.ts:460`), запись в моке (`orders.ts:4400`) и новый тест; ни одного
 > чтения в композаблах и шаблонах.
 > Ничего лишнего не сломано: заявленное НЕТТО по-прежнему разворачивается в брутто через
 > `netToGross` (12396.69 → 14999.99, до и после — байт в байт), счёт по отгрузке

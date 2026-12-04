@@ -97,8 +97,8 @@ $ cd frontend_vue && grep -n "useFeatureFlag\|batchPickOn" src/views/admin/order
 
 ```
 $ cd frontend_vue && grep -rn "BATCH_PICK_EXCEEDS_FREE" src --include=*.ts | grep -v spec
-src/services/orderLines.ts:750:    if (pick.quantity > offer.free + 1e-9) throw new Error('BATCH_PICK_EXCEEDS_FREE')
-src/services/mocks/orders.ts:5405:  BATCH_PICK_EXCEEDS_FREE: 422,
+src/services/orderLines.ts:754:    if (pick.quantity > offer.free + 1e-9) throw new Error('BATCH_PICK_EXCEEDS_FREE')
+src/services/mocks/orders.ts:5428:  BATCH_PICK_EXCEEDS_FREE: 422,
 src/services/orderLineEdits.ts:735:  ['BATCH_PICK_EXCEEDS_FREE', 'orders.error_batch_pick_exceeds_free'],
 ```
 
@@ -181,8 +181,8 @@ exit=0
 $ cd frontend_vue && grep -rn "field: 'batchPicks'" src/views src/composables
 src/views/admin/orders/OrderCardPage.vue:1026:    { field: 'batchPicks', picks },
 src/composables/useOrderCard.spec.ts:585:      { field: 'batchPicks', picks: [{ batchId: OFFER.batchId, quantity: 10 }] },
-src/composables/useOrderCard.spec.ts:621:      { field: 'batchPicks', picks: [{ batchId: OFFER.batchId, quantity: 11 }] },
-src/composables/useOrderCard.spec.ts:656:        { field: 'batchPicks', picks: [{ batchId: FACTUAL.batchId, quantity: 10 }] },
+src/composables/useOrderCard.spec.ts:624:      { field: 'batchPicks', picks: [{ batchId: OFFER.batchId, quantity: 11 }] },
+src/composables/useOrderCard.spec.ts:659:        { field: 'batchPicks', picks: [{ batchId: FACTUAL.batchId, quantity: 10 }] },
 ```
 
 Одно место в коде (остальные три — спека, написанная до задачи). Там же единственный вызов:

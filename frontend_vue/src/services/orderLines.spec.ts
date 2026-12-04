@@ -7,6 +7,7 @@ import {
   lineQuantityInBatchUnit,
   lineWeightIn,
   marginFor,
+  offcutAllocation,
   pricingSeedFor,
   splitAllocations,
   stockCostFor,
@@ -73,6 +74,8 @@ describe('buildOrderItem', () => {
     expect(item.allocations).toEqual([
       {
         batchId: 'batch-a',
+        // Номера сиду не дали — доля выходит с `null`, а не с выдуманным именем (К4).
+        batchNumber: null,
         offcutId: null,
         quantity: 10,
         unitCost: 100,
@@ -291,10 +294,36 @@ describe('the picker preview and the line it becomes', () => {
   })
 })
 
+/**
+ * Доля обрезка — та единственная, у которой номера партии НЕТ (К4).
+ *
+ * Кусок ушёл с партии в момент, когда его создали, и партию он не называет:
+ * `batchId` у доли `null` по той же причине. Номер партии-родителя здесь был бы
+ * обещанием списать металл с неё второй раз — и чип строки сказал бы «выбрана
+ * П-0012» там, где выбран кусок с полки.
+ */
+describe('offcutAllocation', () => {
+  it('несёт null вместо номера партии-родителя', () => {
+    const allocation = offcutAllocation(
+      { id: 'ofc-1', quantity: 1, lengthMm: 2000 },
+      { uomId: 'uom-m', unitPrice: 7, currency: 'EUR' },
+    )
+    expect(allocation).not.toBeNull()
+    expect(allocation!.batchNumber).toBeNull()
+    // И это не «номера не нашли», а «партию не называем»: `batchId` тоже `null`,
+    // а цена и мера при этом взяты у партии-родителя и на месте.
+    expect(allocation!.batchId).toBeNull()
+    expect(allocation!.offcutId).toBe('ofc-1')
+    expect(allocation!.quantity).toBe(2)
+    expect(allocation!.unitCost).toBe(7)
+  })
+})
+
 describe('splitAllocations', () => {
   function allocation(over: Partial<OrderLineAllocation> = {}): OrderLineAllocation {
     return {
       batchId: 'b1',
+      batchNumber: 'B-001',
       offcutId: null,
       quantity: 6,
       unitCost: 100,

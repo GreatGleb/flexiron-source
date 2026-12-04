@@ -263,6 +263,39 @@
   text-align: right;
 }
 
+/* К4: чип партии в строке — «Авто (FIFO)» или «П-0012 +1». Имена BEM-модификаторные
+   (питфолл #12): `line-batch-chip`, `line-batch-chip--auto` и
+   `line-batch-chip--picked` проверены грепом по `src --include=*.css
+   --include=*.vue` — до этой правки встречался только `line-batch-pick-btn`.
+   Специфичность та же, что у соседей (`.order-lines-table …`), чтобы вид не
+   решался порядком впрыска постраничного CSS (питфолл #73).
+
+   «Авто» — приглушённый, как и прочая справочная подпись строки
+   (`.line-state`): это не выбор человека, а поведение по умолчанию. Выбранная
+   партия подписана ярче и обведена — её назвали руками, и в ряду одинаковых
+   строк видно именно её. */
+.order-lines-table .line-batch-chip {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 9px;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.order-lines-table .line-batch-chip--auto {
+  color: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.order-lines-table .line-batch-chip--picked {
+  color: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.07);
+}
+
 .order-lines-table .margin-negative {
   color: #ff4d4f;
 }

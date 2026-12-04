@@ -282,7 +282,7 @@ roo_code/roo-context/api/clients.md: ссылок 267, битых 50, глаза
   roo_code/roo-context/api/clients.md:710 → useClientCard.ts:273-304 — нет токена в диапазоне: в 273-304 нет ни одного из: «POST»
   roo_code/roo-context/api/clients.md:715 → types/client.ts:15-49 — нет токена в диапазоне: в 15-49 нет ни одного из: «If-Match»
   roo_code/roo-context/api/clients.md:718 → mocks/index.ts:606-606 — нет токена в диапазоне: в 605-605 нет ни одного из: «totalPages»
-  roo_code/roo-context/api/clients.md:730 → mocks/orders.ts:1720-1725 — нет токена в диапазоне: в 1626-1631 нет ни одного из: «clientPaymentTermsDays»
+  roo_code/roo-context/api/clients.md:730 → mocks/orders.ts:1741-1746 — нет токена в диапазоне: в 1626-1631 нет ни одного из: «clientPaymentTermsDays»
   roo_code/roo-context/api/clients.md:748 → domain/countries.ts:3-18 — нет токена в диапазоне: в 3-18 нет ни одного из: «null»
   roo_code/roo-context/api/clients.md:750 → ClientCreatePage.vue:73-80 — нет токена в диапазоне: в 73-80 нет ни одного из: «address»
 [ссылки] документов 1 · ссылок 267 · битых 50
@@ -421,7 +421,7 @@ roo_code/roo-context/api/clients.md: ссылок 267, битых 50, глаза
   roo_code/roo-context/api/clients.md:710 → useClientCard.ts:273-304 — нет токена в диапазоне: в 273-304 нет ни одного из: «POST»
   roo_code/roo-context/api/clients.md:715 → types/client.ts:15-49 — нет токена в диапазоне: в 15-49 нет ни одного из: «If-Match»
   roo_code/roo-context/api/clients.md:718 → mocks/index.ts:606-606 — нет токена в диапазоне: в 605-605 нет ни одного из: «totalPages»
-  roo_code/roo-context/api/clients.md:730 → mocks/orders.ts:1720-1725 — нет токена в диапазоне: в 1626-1631 нет ни одного из: «clientPaymentTermsDays»
+  roo_code/roo-context/api/clients.md:730 → mocks/orders.ts:1741-1746 — нет токена в диапазоне: в 1626-1631 нет ни одного из: «clientPaymentTermsDays»
   roo_code/roo-context/api/clients.md:748 → domain/countries.ts:3-18 — нет токена в диапазоне: в 3-18 нет ни одного из: «null»
   roo_code/roo-context/api/clients.md:750 → ClientCreatePage.vue:73-80 — нет токена в диапазоне: в 73-80 нет ни одного из: «address»
 [ссылки] документов 1 · ссылок 267 · битых 50

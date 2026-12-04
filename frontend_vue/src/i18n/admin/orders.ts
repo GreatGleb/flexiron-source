@@ -207,6 +207,11 @@ export const adminOrders = {
       batch_pick_btn_auto: 'Авто (FIFO)',
       batch_pick_btn_apply: 'Применить',
       batch_pick_empty: 'Партий по этому товару на складе нет',
+      // Чип партии в строке (К4, Р9). Параметры, а не склейка: порядок номера и
+      // довеска решает язык, а не шаблон.
+      batch_chip_auto: 'Авто (FIFO)',
+      batch_chip_one: '{number}',
+      batch_chip_more: '{number} +{more}',
       toast_error_batch_offers: 'Не удалось загрузить партии по этой строке',
       correct_title: 'Корректировка отгруженной позиции',
       correct_reason_label: 'Причина',
@@ -762,6 +767,11 @@ export const adminOrders = {
       batch_pick_btn_auto: 'Auto (FIFO)',
       batch_pick_btn_apply: 'Apply',
       batch_pick_empty: 'There are no batches of this product on the shelf',
+      // The line's batch chip (К4, Р9). Parameters, not concatenation: the order
+      // of the number and the tail is the language's call, not the template's.
+      batch_chip_auto: 'Auto (FIFO)',
+      batch_chip_one: '{number}',
+      batch_chip_more: '{number} +{more}',
       toast_error_batch_offers: 'Could not load the batches for this line',
       correct_title: 'Correcting a shipped line',
       correct_reason_label: 'Reason',
@@ -1316,6 +1326,10 @@ export const adminOrders = {
       batch_pick_btn_auto: 'Automatiškai (FIFO)',
       batch_pick_btn_apply: 'Taikyti',
       batch_pick_empty: 'Šios prekės partijų sandėlyje nėra',
+      // Partijos ženklelis eilutėje (К4, Р9).
+      batch_chip_auto: 'Automatiškai (FIFO)',
+      batch_chip_one: '{number}',
+      batch_chip_more: '{number} +{more}',
       toast_error_batch_offers: 'Nepavyko įkelti šios eilutės partijų',
       correct_title: 'Išsiųstos eilutės korekcija',
       correct_reason_label: 'Priežastis',

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   ALL_LINE_CELLS,
+  batchChipState,
   canEditCell,
   cellValue,
   commitCellText,
@@ -19,7 +20,7 @@ import type { LineEditOp, LineKind } from './orderLineEdits'
 import { buildOrderItem, buildOrderService, toPricingLine } from './orderLines'
 import { calcLine } from '@/domain/orderPricing'
 import { priceIn, productMeasure, type LineMeasure } from '@/domain/measure'
-import type { OrderItem } from '@/types/order'
+import type { OrderItem, OrderLineAllocation } from '@/types/order'
 import type { UomConversion } from '@/types/settings'
 
 /** One goods line, built through the same factory the app uses. */
@@ -515,5 +516,88 @@ describe('маржа на единицу веса и порог Р8', () => {
       })
       expect(marginClass(svc, LOW)).toBe('is-margin-negative')
     })
+  })
+})
+
+/**
+ * Чип партии в строке (К4, первый пункт задачи 9 плана этапа).
+ *
+ * Судится функция, а не разметка: `batchChipState` отдаёт данные, подпись в трёх
+ * языках собирает таблица. Доли строятся фабрикой, а не берутся у мока, — у
+ * правила ровно один вход (`line.allocations`), и показывать его целиком честнее,
+ * чем прятать за сценарием.
+ */
+describe('batchChipState', () => {
+  /** Доля раскладки, названная целиком: половина формы в ожидании — половина теста. */
+  function share(over: Partial<OrderLineAllocation> = {}): OrderLineAllocation {
+    return {
+      batchId: 'whb-001',
+      batchNumber: 'П-0012',
+      offcutId: null,
+      quantity: 1,
+      unitCost: 100,
+      currency: 'EUR',
+      source: 'stock',
+      pinned: true,
+      ...over,
+    }
+  }
+
+  function withAllocations(allocations: OrderLineAllocation[]): OrderItem {
+    const item = line({ quantity: 10 })
+    item.allocations = allocations
+    return item
+  }
+
+  it('строка, покрытая только FIFO, — «авто»', () => {
+    // Доли есть, и номера у них есть: «авто» здесь говорит `pinned: false`, а не
+    // пустая раскладка, иначе случай устраивался бы отсутствием данных.
+    const auto = withAllocations([
+      share({ pinned: false }),
+      share({ batchId: 'whb-002', batchNumber: 'П-0013', pinned: false }),
+    ])
+    expect(batchChipState(auto)).toEqual({ kind: 'auto' })
+  })
+
+  it('строка без раскладки вовсе — тоже «авто»', () => {
+    // Ещё не сохранённая строка: выбора нет, и обещать его нечем.
+    expect(batchChipState(withAllocations([]))).toEqual({ kind: 'auto' })
+  })
+
+  it('одна выбранная партия — её номер и ни одной остальной', () => {
+    const one = withAllocations([share(), share({ batchId: 'whb-002', pinned: false })])
+    expect(batchChipState(one)).toEqual({ kind: 'picked', batchNumber: 'П-0012', more: 0 })
+  })
+
+  it('две выбранные партии — номер первой и ещё одна', () => {
+    const two = withAllocations([
+      share(),
+      share({ batchId: 'whb-002', batchNumber: 'П-0013' }),
+      // FIFO добрал остальное — в счёт выбранных он не входит.
+      share({ batchId: 'whb-003', batchNumber: 'П-0014', pinned: false }),
+    ])
+    expect(batchChipState(two)).toEqual({ kind: 'picked', batchNumber: 'П-0012', more: 1 })
+  })
+
+  it('одна партия двумя долями — одна партия, а не две', () => {
+    // Разбивка называет партию дважды (отгруженная часть и остаток); человеку
+    // это по-прежнему одна партия, и «+1» здесь было бы неправдой.
+    const twice = withAllocations([share({ quantity: 4 }), share({ quantity: 6 })])
+    expect(batchChipState(twice)).toEqual({ kind: 'picked', batchNumber: 'П-0012', more: 0 })
+  })
+
+  it('доля без номера партию не называет — строка остаётся «авто»', () => {
+    // Мутационный критерий задачи в виде утверждения: отнимите у выбранной доли
+    // номер, и чип перестаёт обещать выбор, вместо того чтобы показать пустоту.
+    expect(batchChipState(withAllocations([share({ batchNumber: null })]))).toEqual({
+      kind: 'auto',
+    })
+  })
+
+  it('доля обрезка выбором партии не считается', () => {
+    // `offcutAllocation` помечает кусок `pinned: true` — он и правда выбран
+    // руками, — но партии он не называет и номера не несёт (Р9).
+    const offcut = withAllocations([share({ batchId: null, batchNumber: null, offcutId: 'ofc-1' })])
+    expect(batchChipState(offcut)).toEqual({ kind: 'auto' })
   })
 })

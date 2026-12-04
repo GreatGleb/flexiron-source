@@ -415,6 +415,47 @@ export function canRemoveLine(line: OrderLine): boolean {
   return canDeleteLine(toPricingLine(line))
 }
 
+/**
+ * Что чип партии в строке показывает — данными, без подписи и без разметки.
+ *
+ * Правило тут одно: «выбрано» — это доли раскладки с `pinned: true`, то есть
+ * ровно то, что человек назвал глазами (Р9). Всё остальное — очередь FIFO, и
+ * строка, у которой выбранного нет (в том числе ещё не сохранённая и без
+ * раскладки вовсе), читается как «Авто». Второго ответа на вопрос «что из этой
+ * строки выбрано руками» в проекте нет: тем же предикатом открывает диалог
+ * `draftFromAllocations` в `services/batchPickDraft.ts`.
+ *
+ * Номер берётся у доли, а не ищется по складу: `OrderLineAllocation.batchNumber`
+ * приносит его с собой именно затем, чтобы таблица могла назвать партию там,
+ * где склада нет (карточка и страница создания рисуют одну и ту же таблицу).
+ * Доля, у которой номера нет, партию и не называет — она выпадает из счёта, и
+ * строка из одних таких долей остаётся «Авто»: показать «партия неизвестна»
+ * хуже, чем не обещать выбора вовсе.
+ *
+ * Различность считается по партии (`batchId`), а не по номеру: одна партия
+ * приходит в раскладку дважды — отгруженной частью и остатком, — и человеку это
+ * по-прежнему одна партия.
+ *
+ * Подписи здесь нет намеренно: «+1» и «Авто (FIFO)» — три языка, и собирает их
+ * таблица ключами с параметрами. Функция отдаёт числа и строку номера.
+ */
+export type BatchChipState =
+  | { kind: 'auto' }
+  /** Первый выбранный номер и сколько ОСТАЛЬНЫХ различных партий выбрано ещё. */
+  | { kind: 'picked'; batchNumber: string; more: number }
+
+export function batchChipState(line: OrderItem): BatchChipState {
+  const picked = new Map<string, string>()
+  for (const allocation of line.allocations) {
+    if (!allocation.pinned || allocation.batchId === null) continue
+    if (allocation.batchNumber === null) continue
+    if (!picked.has(allocation.batchId)) picked.set(allocation.batchId, allocation.batchNumber)
+  }
+  const first = picked.values().next()
+  if (first.done) return { kind: 'auto' }
+  return { kind: 'picked', batchNumber: first.value, more: picked.size - 1 }
+}
+
 export type Translate = (key: string, params?: Record<string, unknown>) => string
 
 export function lineStateLabel(line: OrderLine, t: Translate): string {

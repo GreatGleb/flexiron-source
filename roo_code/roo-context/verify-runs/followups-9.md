@@ -380,7 +380,7 @@ $ node -e "…разбор src/services/mocks/clients.ts, сортировка �
 | 1 | `OrderCreatePage.vue:280`: `selectedClient.paymentTermsDays` → `0` | `-g "payment terms\|picked with"` | **2 failed** — `expect(new Set(shown.values()).size).toBeGreaterThan(1)` (2110) и `expect(days).toBeGreaterThan(0)` (2141). До правки этот же слом давал `1 passed` |
 | 2 | там же: → `clients[0]!.paymentTermsDays` (чужие условия вместо условий выбранного) | `-g "own payment terms"` | **1 failed** — 2110: все клиенты получили одно число |
 | 3 | `OrderCardPage.vue`: `InputGroup` с условиями удалён целиком (строки 1130–1135) | `-g "picked with"` | **1 failed** — `element(s) not found` на `[data-test="field-payment-terms"]` (2146) |
-| 4 | `mocks/orders.ts:1642`: `clientPaymentTermsDays: client.paymentTermsDays` → `0` (снимок при создании) | `-g "picked with"` | **1 failed** — `Expected: "30 days"`, `Received: "0 days"` (2146) |
+| 4 | `mocks/orders.ts:1663`: `clientPaymentTermsDays: client.paymentTermsDays` → `0` (снимок при создании) | `-g "picked with"` | **1 failed** — `Expected: "30 days"`, `Received: "0 days"` (2146) |
 
 После каждой инверсии файл восстанавливался из копии, снятой до слома;
 `git status --short` после серии показал единственный изменённый файл — спеку.

@@ -39,7 +39,7 @@ cd frontend_vue && grep -rn "margin-negative" src --include=*.css --include=*.sc
 src/styles/admin/orders_card.css:263:.order-lines-table .margin-negative {
 src/views/admin/orders/OrderCardPage.vue:1678:                    :class="{ 'margin-negative': lineMargin(svc) < 0 }"
 src/views/admin/orders/OrderCardPage.vue:2290:                :class="{ 'margin-negative': line.shippable < line.remaining }"
-src/views/admin/orders/OrderItemsTable.vue:433:              :class="{ 'margin-negative': lineMargin(item) < 0 }"
+src/views/admin/orders/OrderItemsTable.vue:459:              :class="{ 'margin-negative': lineMargin(item) < 0 }"
 ```
 
 Это состояние ДО правки: одно объявление и три читателя. Новые имена и новые символы
@@ -55,10 +55,10 @@ git grep -n "line-margin-per-weight|marginPerWeightText|marginWeightUom|isWeight
 
 ```
 cd frontend_vue && grep -rn "margin-negative" src --include=*.css --include=*.scss --include=*.vue | sort
-src/styles/admin/orders_card.css:266:.order-lines-table .margin-negative {
-src/styles/admin/orders_card.css:285:.order-lines-table .is-margin-negative {
+src/styles/admin/orders_card.css:299:.order-lines-table .margin-negative {
+src/styles/admin/orders_card.css:318:.order-lines-table .is-margin-negative {
 src/views/admin/orders/OrderCardPage.vue:2301:                :class="{ 'margin-negative': line.shippable < line.remaining }"
-src/views/admin/orders/OrderItemsTable.vue:69: * and the tenant's `constants.lowMarginPercent`, and the old `margin-negative`
+src/views/admin/orders/OrderItemsTable.vue:70: * and the tenant's `constants.lowMarginPercent`, and the old `margin-negative`
 ```
 
 Из таблицы товаров (`OrderItemsTable.vue`) и из таблицы услуг (клетка `line-margin`
@@ -74,8 +74,8 @@ src/views/admin/orders/OrderItemsTable.vue:69: * and the tenant's `constants.low
 cd frontend_vue && grep -rn "is-margin-low\|is-margin-negative" src --include=*.css --include=*.vue --include=*.ts | grep -v spec | sort
 src/services/orderLineCells.ts:398:  if (totals.marginAmount < 0) return 'is-margin-negative'
 src/services/orderLineCells.ts:399:  return totals.actualMarginPercent < lowMarginPercent ? 'is-margin-low' : ''
-src/styles/admin/orders_card.css:281:.order-lines-table .is-margin-low {
-src/styles/admin/orders_card.css:285:.order-lines-table .is-margin-negative {
+src/styles/admin/orders_card.css:314:.order-lines-table .is-margin-low {
+src/styles/admin/orders_card.css:318:.order-lines-table .is-margin-negative {
 ```
 
 Имена классов рождаются ровно в одном месте — в `marginClass`; шаблоны зовут её, строковых
