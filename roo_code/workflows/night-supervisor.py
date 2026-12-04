@@ -230,7 +230,7 @@ def discard_operator(out_dir, index):
 # сторож поднимает ночь, не зная, с какими флагами её запускал владелец.
 NIGHT_PARAMS = ("workspace", "routing", "operator_prompt", "token_budget", "operator_model",
                 "operator_binary", "max_tasks", "parallel", "max_batches", "idle_limit", "finish_minutes",
-                "gate", "stage_queue")
+                "gate", "stage_queue", "recut_hours")
 PATH_PARAMS = ("workspace", "routing", "operator_prompt", "gate", "stage_queue")
 
 
@@ -239,7 +239,10 @@ PATH_PARAMS = ("workspace", "routing", "operator_prompt", "gate", "stage_queue")
 # минут каждый, — и всякий раз заново читал план, чтобы отрезать одну-две задачи. Здесь он
 # режет весь оставшийся этап ОДИН раз, в файл вне checkout; порции набирает супервизор по
 # готовности depends_on, а сделанное узнаёт по коммитам `night: <id>` — так очередь переживает
-# ночи. Opus зовётся снова, только когда из-за браковок готовых задач не осталось.
+# ночи. Перерезка — по прогрессу, а не по часам ночи (решение владельца 2026-12-04): задачи
+# устаревают от кода, написанного после нарезки. Поводы: (1) закрыта задача плана целиком —
+# звенья следующей опираются на только что написанный код; (2) прошло `--recut-hours` (6) с
+# прошлой нарезки — страховка на длинную задачу плана; (3) из-за браковок не осталось готовых.
 STAGE_CUT = """
 РЕЖИМ ЭТАПА. Сейчас ты режешь ВЕСЬ оставшийся этап одной очередью, а не порцию: правила о размере
 порции и «если доступна одна — дай одну» не действуют. Порции ночи набирает супервизор из твоей
@@ -248,15 +251,37 @@ STAGE_CUT = """
 (по git log) в очередь не включай и в depends_on не называй. Задача будет запущена через часы или
 дни после нарезки: называй места в коде функциями и токенами, а не номерами строк, и не описывай
 код, который появится после предыдущих задач, подробнее, чем это делает план.
+У каждой задачи — поле "plan_task": номер задачи плана, звеном которой она является, строкой
+("5", "8"). Когда приняты все звенья задачи плана, супервизор перерезает этап по свежему коду.
 """
 STAGE_RECUT = """
-ПЕРЕРЕЗКА ЭТАПА. Готовых к запуску задач в очереди этапа не осталось: всё упирается в
-забракованные (причины — выше). Верни НОВУЮ оставшуюся очередь этапа целиком, в режиме этапа:
-забракованные задачи — заново, НОВЫМИ id, с разделом «Прошлые браковки»; задачи, которые от них
-зависели, — с depends_on на новые id. id забракованных задач повторять нельзя: такие задачи
-будут выброшены. Остальные задачи можешь оставить как есть или поправить.
+ПЕРЕРЕЗКА ЭТАПА: {reason}. Верни НОВУЮ оставшуюся очередь этапа целиком, в режиме этапа. Код ушёл
+вперёд с прошлой нарезки: перечитай то, на что опираются оставшиеся задачи, и поправь их тексты
+по коду, который есть сейчас. Забракованные задачи (если причины есть выше) — заново, НОВЫМИ id, с
+разделом «Прошлые браковки»; задачи, которые от них зависели, — с depends_on на новые id. id
+забракованных задач повторять нельзя: такие задачи будут выброшены.
 Оставшаяся очередь этапа (ещё не закоммиченные задачи):
 """
+BLOCKED_REASON = "готовых к запуску задач не осталось — всё упирается в забракованные"
+
+
+def closed_plan_tasks(tasks, committed):
+    """Задачи плана, все звенья которых в очереди этапа приняты."""
+    groups = {}
+    for task in tasks:
+        if task.get("plan_task"):
+            groups.setdefault(str(task["plan_task"]), []).append(task["id"])
+    return sorted(plan for plan, ids in groups.items() if set(ids) <= committed)
+
+
+def progress_reason(stage, committed, hours, now):
+    """Повод перерезать этап по прогрессу или None."""
+    closed = [p for p in closed_plan_tasks(stage["tasks"], committed) if p not in stage.get("closed_seen", [])]
+    if closed:
+        return "закрыта задача плана " + ", ".join(closed)
+    if hours and now - stage.get("cut_at", now) >= hours * 3600:
+        return f"прошло {hours:g} ч с прошлой нарезки"
+    return None
 
 
 def committed_ids(root):
@@ -385,6 +410,8 @@ def main():
     parser.add_argument("--stage-queue", type=Path,
                         help="Режим этапа: очередь всего этапа в этом файле (вне checkout). Нет файла — "
                              "оператор режет этап один раз; порции набираются из очереди")
+    parser.add_argument("--recut-hours", type=float, default=6,
+                        help="Режим этапа: перерезать, если с прошлой нарезки прошло столько часов; 0 — нет")
     parser.add_argument("--resume", action="store_true",
                         help="Продолжить ночь в --out: параметры и срок — из её night.json")
     parser.add_argument("--retry-review", type=Path,
@@ -527,41 +554,70 @@ def main():
             raise ValueError("очередь этапа не прошла preflight: " + checked.stderr.strip()[-400:])
         return queue, dropped
 
+    def write_stage(queue, version):
+        stage = {**queue, "version": version, "cut_at": time.time()}
+        if args.stage_queue.is_file():
+            args.stage_queue.rename(args.stage_queue.with_name(f"{args.stage_queue.stem}.v{version - 1}.json"))
+        args.stage_queue.write_text(json.dumps(stage, ensure_ascii=False, indent=2))
+        unlabeled = [t["id"] for t in queue["tasks"] if not t.get("plan_task")]
+        return stage, (f", без plan_task: {', '.join(unlabeled)}" if unlabeled else "")
+
+    def recut(index, stage, reason, remaining, committed, known, fresh):
+        """Перерезка этапа; (новая очередь этапа, заметка) — исключения отдаёт наверх."""
+        nonlocal spent
+        version = stage.get("version", 1)
+        queue, dropped = stage_operator(
+            index, STAGE_CUT + STAGE_RECUT.format(reason=reason)
+            + json.dumps(remaining, ensure_ascii=False, indent=2) + "\n",
+            committed, {b["task"] for b in known}, blocked_note(fresh))
+        spent = measure(args.out)
+        stage, unlabeled = write_stage(queue, version + 1)
+        return stage, (f"перерезка этапа v{version + 1} ({reason})" + unlabeled
+                       + (f", выброшены повторённые id: {', '.join(dropped)}" if dropped else ""))
+
     def stage_portion(index):
         """Очередь порции из очереди этапа: (путь, очередь) или (None, причина конца ночи)."""
         nonlocal spent
         committed = committed_ids(root)
+        cut_now = False
         if not args.stage_queue.is_file():
             queue, _ = stage_operator(index, STAGE_CUT, committed)
-            args.stage_queue.write_text(json.dumps({**queue, "version": 1}, ensure_ascii=False, indent=2))
-            operator_note["operator"] = "нарезка этапа"
+            _, unlabeled = write_stage(queue, 1)
+            operator_note["operator"] = "нарезка этапа" + unlabeled
             spent = measure(args.out)
+            cut_now = True
         stage = json.loads(args.stage_queue.read_text())
+        stage.setdefault("cut_at", args.stage_queue.stat().st_mtime)
         remaining = [t for t in stage["tasks"] if t["id"] not in committed]
         if not remaining:
             return None, "этап исполнен: все задачи очереди этапа закоммичены"
         known = stage_blocked(args.stage_queue)
+        fresh = [b for b in known if b.get("version", 1) == stage.get("version", 1)]
+        reason = None if cut_now else progress_reason(stage, committed, args.recut_hours, time.time())
+        if reason:
+            try:
+                stage, operator_note["operator"] = recut(index, stage, reason, remaining, committed, known, fresh)
+            except (subprocess.CalledProcessError, ValueError, RuntimeError, json.JSONDecodeError) as error:
+                # Перерезка по прогрессу — улучшение, а не условие работы: старая очередь
+                # годна. Повод гасится до следующего, иначе Opus звали бы на каждой порции.
+                stage = {**stage, "cut_at": time.time(),
+                         "closed_seen": closed_plan_tasks(stage["tasks"], committed)}
+                args.stage_queue.write_text(json.dumps(stage, ensure_ascii=False, indent=2))
+                operator_note["operator"] = f"перерезка ({reason}) не удалась, идём по старой очереди: {error}"[:400]
         tasks = next_portion(stage["tasks"], committed, {b["task"] for b in known}, args.max_tasks)
         if not tasks:
-            version = stage.get("version", 1)
-            fresh = [b for b in known if b.get("version", 1) == version]
+            fresh = [b for b in known if b.get("version", 1) == stage.get("version", 1)]
             if not fresh:
                 return None, "очередь этапа стоит: готовых задач нет, а браковок после нарезки нет"
-            if operator_note.get("operator") == "нарезка этапа":
+            if cut_now:
                 return None, "очередь этапа стоит сразу после нарезки"
-            queue, dropped = stage_operator(
-                index, STAGE_RECUT + json.dumps(remaining, ensure_ascii=False, indent=2) + "\n",
-                committed, {b["task"] for b in known}, blocked_note(fresh))
-            spent = measure(args.out)
-            args.stage_queue.rename(args.stage_queue.with_name(f"{args.stage_queue.stem}.v{version}.json"))
-            stage = {**queue, "version": version + 1}
-            args.stage_queue.write_text(json.dumps(stage, ensure_ascii=False, indent=2))
-            operator_note["operator"] = f"перерезка этапа v{version + 1}" + (
-                f", выброшены повторённые id: {', '.join(dropped)}" if dropped else "")
+            remaining = [t for t in stage["tasks"] if t["id"] not in committed]
+            stage, operator_note["operator"] = recut(index, stage, BLOCKED_REASON, remaining, committed, known, fresh)
             tasks = next_portion(stage["tasks"], committed, {b["task"] for b in known}, args.max_tasks)
             if not tasks:
                 return None, "перерезка этапа не дала готовых задач"
-        portion = {key: value for key, value in stage.items() if key not in ("tasks", "version")}
+        portion = {key: value for key, value in stage.items()
+                   if key not in ("tasks", "version", "cut_at", "closed_seen")}
         path = args.out / f"queue-{index}.json"
         path.write_text(json.dumps({**portion, "tasks": tasks}, ensure_ascii=False, indent=2))
         return path, None
