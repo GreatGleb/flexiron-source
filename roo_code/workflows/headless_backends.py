@@ -339,7 +339,8 @@ class DeepSeekReviewBackend(Backend):
     для чтения (план `ночь-без-опуса-план.md`, П1). Только роль `review`.
 
     Маршрутизация: `model` (по умолчанию `deepseek-v4-pro`), `env_file` с DEEPSEEK_API_KEY,
-    `reasoning_effort` (по умолчанию `max`), `timeout_seconds`, `max_turns`, `api_url`. Результат
+    `reasoning_effort` (по умолчанию `max`), `timeout_seconds`, `max_turns`, `max_cost` ($ на
+    приёмку), `max_tools` (вызовов инструментов), `api_url`. Результат
     скрипт пишет сам. Деньги считаются по журналу вызовов в stdout — `cost()`.
     """
 
@@ -371,6 +372,10 @@ class DeepSeekReviewBackend(Backend):
             argv += ["--env-file", str(Path(self.options["env_file"]).expanduser())]
         if self.options.get("max_turns") is not None:
             argv += ["--max-turns", str(int(self.options["max_turns"]))]
+        if self.options.get("max_cost") is not None:
+            argv += ["--max-cost", str(float(self.options["max_cost"]))]
+        if self.options.get("max_tools") is not None:
+            argv += ["--max-tools", str(int(self.options["max_tools"]))]
         if self.options.get("api_url"):
             argv += ["--api", self.options["api_url"]]
         return argv

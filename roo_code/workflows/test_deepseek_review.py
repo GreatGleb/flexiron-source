@@ -92,7 +92,7 @@ class ReaderTest(RepoCase):
 
 
 class LoopTest(RepoCase):
-    def run_loop(self, answers, max_turns=10):
+    def run_loop(self, answers, max_turns=10, **caps):
         sent = []
 
         def fake_post(body, key, timeout, api=None):
@@ -100,8 +100,26 @@ class LoopTest(RepoCase):
             return answers.pop(0)
         with mock.patch.object(review_mod, "post", fake_post):
             result = review_mod.review("ПРОМПТ", self.reader, "deepseek-v4-pro", "k", "max",
-                                       review_mod.time.monotonic() + 600, max_turns, 1000)
+                                       review_mod.time.monotonic() + 600, max_turns, 1000, **caps)
         return result, sent
+
+    def test_money_cap_stops_before_the_call_that_would_exceed_it(self):
+        # Цена подменена: $0.1 за вызов, чтобы тест не зависел от пика DeepSeek.
+        grep = answer(calls=[("grep", {"pattern": "x"})])
+        flat = mock.patch.object(review_mod.tariff, "cost", lambda model, calls: 0.1 * len(calls))
+        with flat, self.assertRaises(review_mod.OverBudget):
+            # Два вызова — $0.2, третий прикинут в $0.1 и в $0.25 не влезает.
+            self.run_loop([grep, grep, grep, answer(json.dumps(VERDICT))], max_cost=0.25)
+        with flat:
+            result, sent = self.run_loop([grep, answer(json.dumps(VERDICT))], max_cost=0.25)
+        self.assertEqual(json.loads(result), VERDICT)
+
+    def test_tool_cap_takes_tools_away(self):
+        grep = answer(calls=[("grep", {"pattern": "x"}), ("grep", {"pattern": "y"})])
+        result, sent = self.run_loop([grep, answer(json.dumps(VERDICT))], max_tools=2)
+        self.assertEqual(json.loads(result), VERDICT)
+        self.assertIn("tools", sent[0])
+        self.assertNotIn("tools", sent[1])
 
     def test_tool_call_then_verdict(self):
         result, sent = self.run_loop([answer(calls=[("grep", {"pattern": "LIMIT"})]),
@@ -297,6 +315,32 @@ class ReportTest(unittest.TestCase):
         self.assertIn("Тени нет (пик или сбой): 1. Тень стоила: $0.30.", text)
         self.assertIn("### t2, раунд 0", text)
         self.assertIn("- [Л4] `a.spec.ts` — ослаблен тест", text)
+
+
+_spec = importlib.util.spec_from_file_location("shadow_replay", HERE / "shadow-replay.py")
+replay_mod = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(replay_mod)
+
+
+class ReplayTest(unittest.TestCase):
+    def test_diff_is_cut_out_of_the_prompt_and_truncation_is_seen(self):
+        # Как в ядре: DIFF_START + дифф + "\n", следом "\n=== Хвосты…"; дифф git кончается "\n".
+        whole = "x" + replay_mod.DIFF_START + "diff --git a b\n+1\n" + "\n" + "\n=== Хвосты машинных проверок ===\nлоги"
+        self.assertEqual(replay_mod.prompt_diff(whole), ("diff --git a b\n+1\n", False))
+        cut = ("x" + replay_mod.DIFF_START + "diff --git a b\n+1" + replay_mod.TRUNCATED + "120000 символах, полностью — git diff HEAD\n"
+               + "\n" + "\n=== Хвосты машинных проверок ===")
+        self.assertEqual(replay_mod.prompt_diff(cut), ("diff --git a b\n+1", True))
+
+    def test_only_the_last_round_has_a_saved_tree(self):
+        with tempfile.TemporaryDirectory() as temp:
+            run = Path(temp)
+            for name in ("t-review.json", "t-fix1-review.json", "t-fix2-review.json"):
+                (run / name).write_text("{}")
+            self.assertTrue(replay_mod.last_round(run, "t", "-fix2"))
+            self.assertFalse(replay_mod.last_round(run, "t", "-fix1"))
+            self.assertFalse(replay_mod.last_round(run, "t", ""))
+            (run / "u-review.json").write_text("{}")
+            self.assertTrue(replay_mod.last_round(run, "u", ""))
 
 
 if __name__ == "__main__":

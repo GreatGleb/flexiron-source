@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import deepseek_tariff as tariff  # noqa: E402
 from headless_backends import PROVIDER_REFUSAL_PREFIX, PROVIDER_REFUSALS, extract_json_object  # noqa: E402
 
 API = "https://api.deepseek.com/chat/completions"
@@ -83,6 +84,10 @@ GUIDE = ("\n\nИнструменты: read_file, grep, list_files, git (толь
 
 class Refused(RuntimeError):
     """Провайдер отказал так, что повтор не поможет: деньги, ключ, квота."""
+
+
+class OverBudget(RuntimeError):
+    """Следующий вызов вывел бы приёмку за потолок денег: вердикта нет, «не уложилась»."""
 
 
 def log(message):
@@ -214,17 +219,24 @@ def post(body, key, timeout, api=API):
         time.sleep(5 * 2 ** attempt)
 
 
-def review(prompt, reader, model, key, effort, deadline, max_turns, max_tokens, api=API):
+def review(prompt, reader, model, key, effort, deadline, max_turns, max_tokens, api=API,
+           max_cost=None, max_tools=None):
+    """max_cost — потолок денег приёмки в $: перед каждым вызовом прикидывается, что он
+    обойдётся не дешевле прошлого (контекст только растёт); не влезает — OverBudget.
+    max_tools — потолок вызовов инструментов: исчерпан — инструменты убираются, нужен вердикт."""
     messages = [{"role": "user", "content": prompt + GUIDE}]
     nudged = False
+    spent_calls, spent, previous, tools_used = [], 0.0, 0.0, 0
     for turn in range(max_turns + 2):
         left = deadline - time.monotonic()
         if left <= 30:
             raise TimeoutError("время приёмки вышло")
+        if max_cost is not None and spent + previous > max_cost:
+            raise OverBudget(f"потрачено ${spent:.3f}, следующий вызов ~${previous:.3f}, потолок ${max_cost:.2f}")
         body = {"model": model, "messages": messages, "max_tokens": max_tokens}
         if effort:
             body["reasoning_effort"] = effort
-        last = turn >= max_turns
+        last = turn >= max_turns or (max_tools is not None and tools_used >= max_tools)
         if last:
             # Потолок ходов: инструменты убраны, остаётся только вердикт.
             messages.append({"role": "user", "content": "Ходы кончились. Дай вердикт сейчас: только "
@@ -235,11 +247,14 @@ def review(prompt, reader, model, key, effort, deadline, max_turns, max_tokens, 
         usage = answer.get("usage") or {}
         message = answer["choices"][0]["message"]
         calls = message.get("tool_calls") or []
-        print(json.dumps({"time": datetime.now(timezone.utc).isoformat(),
-                          "sent": usage.get("prompt_tokens", 0),
-                          "hit": usage.get("prompt_cache_hit_tokens", 0),
-                          "out": usage.get("completion_tokens", 0),
-                          "tools": [c["function"]["name"] for c in calls]}), flush=True)
+        record = {"time": datetime.now(timezone.utc).isoformat(), "sent": usage.get("prompt_tokens", 0),
+                  "hit": usage.get("prompt_cache_hit_tokens", 0), "out": usage.get("completion_tokens", 0),
+                  "tools": [c["function"]["name"] for c in calls]}
+        print(json.dumps(record), flush=True)
+        spent_calls.append([record["time"], record["sent"], record["hit"], record["out"]])
+        total = tariff.cost(model, spent_calls) or 0.0
+        previous, spent = total - spent, total
+        tools_used += len(calls)
         # reasoning_content отдаётся обратно: в режиме размышлений с инструментами DeepSeek
         # ждёт его в истории хода, иначе рассуждение начинается заново.
         kept = {k: message[k] for k in ("role", "content", "reasoning_content", "tool_calls") if message.get(k)}
@@ -273,6 +288,8 @@ def main(argv=None):
     parser.add_argument("--max-turns", type=int, default=40)
     parser.add_argument("--max-tokens", type=int, default=64000)
     parser.add_argument("--api", default=API, help="адрес chat/completions, совместимый с OpenAI")
+    parser.add_argument("--max-cost", type=float, help="потолок денег приёмки, $")
+    parser.add_argument("--max-tools", type=int, help="потолок вызовов инструментов")
     args = parser.parse_args(argv)
     if args.env_file:
         load_env(args.env_file)
@@ -285,11 +302,14 @@ def main(argv=None):
     model = args.model.split("/")[-1]
     try:
         verdict = review(prompt, Reader(args.root, args.run_dir), model, key, args.reasoning_effort,
-                         deadline, args.max_turns, args.max_tokens, args.api)
+                         deadline, args.max_turns, args.max_tokens, args.api, args.max_cost, args.max_tools)
     except Refused as error:
         # Та же строка, что у автора на aider: ядро по ней останавливает ночь, а не бракует задачу.
         verdict = json.dumps({"status": "blocked", "summary": f"{PROVIDER_REFUSAL_PREFIX}: {error}"[:500],
                               "evidence": [str(error)[:500]], "findings": []}, ensure_ascii=False)
+    except OverBudget as error:
+        log(f"не уложилась: {error}")
+        return 3
     except (RuntimeError, TimeoutError, KeyError, IndexError) as error:
         log(f"приёмка не дала вердикта: {error}")
         return 1
