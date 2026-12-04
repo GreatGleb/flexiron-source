@@ -222,17 +222,19 @@ def post(body, key, timeout, api=API):
 def review(prompt, reader, model, key, effort, deadline, max_turns, max_tokens, api=API,
            max_cost=None, max_tools=None):
     """max_cost — потолок денег приёмки в $: перед каждым вызовом прикидывается, что он
-    обойдётся не дешевле прошлого (контекст только растёт); не влезает — OverBudget.
+    обойдётся как самый дорогой из уже сделанных; не влезает — OverBudget. Прикидка по
+    прошлому вызову не держала потолок: повтор 2026-12-04 — $0.33–0.44 при потолке $0.3,
+    потому что принудительный вердикт с рассуждением дороже дешёвого хода с грепом.
     max_tools — потолок вызовов инструментов: исчерпан — инструменты убираются, нужен вердикт."""
     messages = [{"role": "user", "content": prompt + GUIDE}]
     nudged = False
-    spent_calls, spent, previous, tools_used = [], 0.0, 0.0, 0
+    spent_calls, spent, dearest, tools_used = [], 0.0, 0.0, 0
     for turn in range(max_turns + 2):
         left = deadline - time.monotonic()
         if left <= 30:
             raise TimeoutError("время приёмки вышло")
-        if max_cost is not None and spent + previous > max_cost:
-            raise OverBudget(f"потрачено ${spent:.3f}, следующий вызов ~${previous:.3f}, потолок ${max_cost:.2f}")
+        if max_cost is not None and spent + dearest > max_cost:
+            raise OverBudget(f"потрачено ${spent:.3f}, следующий вызов ~${dearest:.3f}, потолок ${max_cost:.2f}")
         body = {"model": model, "messages": messages, "max_tokens": max_tokens}
         if effort:
             body["reasoning_effort"] = effort
@@ -253,7 +255,7 @@ def review(prompt, reader, model, key, effort, deadline, max_turns, max_tokens, 
         print(json.dumps(record), flush=True)
         spent_calls.append([record["time"], record["sent"], record["hit"], record["out"]])
         total = tariff.cost(model, spent_calls) or 0.0
-        previous, spent = total - spent, total
+        dearest, spent = max(dearest, total - spent), total
         tools_used += len(calls)
         # reasoning_content отдаётся обратно: в режиме размышлений с инструментами DeepSeek
         # ждёт его в истории хода, иначе рассуждение начинается заново.

@@ -114,6 +114,22 @@ class LoopTest(RepoCase):
             result, sent = self.run_loop([grep, answer(json.dumps(VERDICT))], max_cost=0.25)
         self.assertEqual(json.loads(result), VERDICT)
 
+    def test_money_cap_projects_the_dearest_call_not_the_last(self):
+        # Вызовы по $0.2, $0.01, $0.2: после двух потрачено $0.21. Прикидка по последнему ($0.01)
+        # пустила бы третий и вышла за $0.4; по самому дорогому ($0.2) — стоп перед ним.
+        prices = [0.2, 0.01, 0.2, 0.01]
+        grep = answer(calls=[("grep", {"pattern": "x"})])
+        sent = []
+
+        def fake_post(body, key, timeout, api=None):
+            sent.append(body)
+            return grep
+        cost = mock.patch.object(review_mod.tariff, "cost", lambda model, calls: sum(prices[:len(calls)]))
+        with cost, mock.patch.object(review_mod, "post", fake_post), self.assertRaises(review_mod.OverBudget):
+            review_mod.review("ПРОМПТ", self.reader, "deepseek-v4-pro", "k", "max",
+                              review_mod.time.monotonic() + 600, 10, 1000, max_cost=0.4)
+        self.assertEqual(len(sent), 2)
+
     def test_tool_cap_takes_tools_away(self):
         grep = answer(calls=[("grep", {"pattern": "x"}), ("grep", {"pattern": "y"})])
         result, sent = self.run_loop([grep, answer(json.dumps(VERDICT))], max_tools=2)
