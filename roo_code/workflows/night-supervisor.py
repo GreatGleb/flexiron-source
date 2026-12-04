@@ -230,8 +230,80 @@ def discard_operator(out_dir, index):
 # сторож поднимает ночь, не зная, с какими флагами её запускал владелец.
 NIGHT_PARAMS = ("workspace", "routing", "operator_prompt", "token_budget", "operator_model",
                 "operator_binary", "max_tasks", "parallel", "max_batches", "idle_limit", "finish_minutes",
-                "gate")
-PATH_PARAMS = ("workspace", "routing", "operator_prompt", "gate")
+                "gate", "stage_queue")
+PATH_PARAMS = ("workspace", "routing", "operator_prompt", "gate", "stage_queue")
+
+
+# Режим этапа (план «ночь без Опуса», П3). Замер ночи 2026-12-03-2002: оператор звался перед
+# каждой порцией — 10 вызовов по 0.14–0.30 млн токенов лимита, ~17% расхода ночи, по 7–11
+# минут каждый, — и всякий раз заново читал план, чтобы отрезать одну-две задачи. Здесь он
+# режет весь оставшийся этап ОДИН раз, в файл вне checkout; порции набирает супервизор по
+# готовности depends_on, а сделанное узнаёт по коммитам `night: <id>` — так очередь переживает
+# ночи. Opus зовётся снова, только когда из-за браковок готовых задач не осталось.
+STAGE_CUT = """
+РЕЖИМ ЭТАПА. Сейчас ты режешь ВЕСЬ оставшийся этап одной очередью, а не порцию: правила о размере
+порции и «если доступна одна — дай одну» не действуют. Порции ночи набирает супервизор из твоей
+очереди по готовности depends_on, поэтому порядок плана выражай ТОЛЬКО через depends_on: каждая
+задача называет все задачи этой очереди, без которых её нельзя начинать. Уже закоммиченные задачи
+(по git log) в очередь не включай и в depends_on не называй. Задача будет запущена через часы или
+дни после нарезки: называй места в коде функциями и токенами, а не номерами строк, и не описывай
+код, который появится после предыдущих задач, подробнее, чем это делает план.
+"""
+STAGE_RECUT = """
+ПЕРЕРЕЗКА ЭТАПА. Готовых к запуску задач в очереди этапа не осталось: всё упирается в
+забракованные (причины — выше). Верни НОВУЮ оставшуюся очередь этапа целиком, в режиме этапа:
+забракованные задачи — заново, НОВЫМИ id, с разделом «Прошлые браковки»; задачи, которые от них
+зависели, — с depends_on на новые id. id забракованных задач повторять нельзя: такие задачи
+будут выброшены. Остальные задачи можешь оставить как есть или поправить.
+Оставшаяся очередь этапа (ещё не закоммиченные задачи):
+"""
+
+
+def committed_ids(root):
+    """id задач, принятых на этой ветке: ядро коммитит каждую как `night: <id>`."""
+    log = subprocess.check_output(["git", "-C", str(root), "log", "--format=%s", "HEAD"], text=True)
+    return {line[len("night: "):].strip() for line in log.splitlines() if line.startswith("night: ")}
+
+
+def stage_blocked_path(stage_path):
+    return stage_path.with_name(stage_path.name + ".blocked.jsonl")
+
+
+def stage_blocked(stage_path):
+    path = stage_blocked_path(stage_path)
+    if not path.is_file():
+        return []
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def note_stage_blocked(stage_path, items, version):
+    """Браковки — рядом с очередью этапа, а не только в ночи: следующая ночь не возьмёт их снова."""
+    known = {b["task"] for b in stage_blocked(stage_path)}
+    with stage_blocked_path(stage_path).open("a") as stream:
+        for item in items:
+            if item["task"] not in known:
+                known.add(item["task"])
+                stream.write(json.dumps({**item, "version": version}, ensure_ascii=False) + "\n")
+
+
+def next_portion(tasks, committed, blocked, size):
+    """До `size` задач, готовых к запуску, в порядке очереди этапа.
+
+    Готова — каждая зависимость закоммичена или уже взята в эту порцию раньше неё (цепочка:
+    ядро не начнёт зависимую, пока не принята предшественница). Зависимости от закоммиченных
+    из depends_on убираются: ядро отвергает очередь, где depends_on называет id вне неё.
+    """
+    picked, ids = [], set()
+    for task in tasks:
+        if len(picked) >= size:
+            break
+        if task["id"] in committed or task["id"] in blocked:
+            continue
+        unmet = set(task.get("depends_on", [])) - committed
+        if unmet <= ids:
+            picked.append({**task, "depends_on": sorted(unmet)})
+            ids.add(task["id"])
+    return picked
 
 
 def pass_gate(gate, out, routing, index, minutes_left):
@@ -310,6 +382,9 @@ def main():
     parser.add_argument("--gate", type=Path,
                         help="Скрипт-привратник перед каждой порцией: выбирает маршрутизацию по "
                              "лимиту и может ждать (см. pass_gate)")
+    parser.add_argument("--stage-queue", type=Path,
+                        help="Режим этапа: очередь всего этапа в этом файле (вне checkout). Нет файла — "
+                             "оператор режет этап один раз; порции набираются из очереди")
     parser.add_argument("--resume", action="store_true",
                         help="Продолжить ночь в --out: параметры и срок — из её night.json")
     parser.add_argument("--retry-review", type=Path,
@@ -336,6 +411,11 @@ def main():
         resumes = 0
 
     root = args.workspace.resolve()
+    if args.stage_queue:
+        args.stage_queue = args.stage_queue.expanduser().resolve()
+        if args.stage_queue.is_relative_to(root):
+            # Файл в checkout сделал бы дерево грязным, и ядро отвергло бы каждую порцию.
+            parser.error("--stage-queue должен лежать вне checkout")
     args.out.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + (deadline_wall - time.time())
     prompt = args.operator_prompt.read_text()
@@ -387,6 +467,8 @@ def main():
         done_ids.update(completed)
         done_ids.update(b["task"] for b in state.get("blocked", []))
         blocked.extend(b for b in state.get("blocked", []) if b["task"] not in known)
+        if args.stage_queue:
+            note_stage_blocked(args.stage_queue, state.get("blocked", []), stage_version())
         report["batches"].append({"batch": index, "completed": len(completed), "tasks": completed,
                                   "blocked": [b["task"] for b in state.get("blocked", [])],
                                   "status": state["status"], "tokens": state.get("tokens", 0),
@@ -422,6 +504,73 @@ def main():
     last_state = {}
     operator_note = {}
 
+    def stage_version():
+        return json.loads(args.stage_queue.read_text()).get("version", 1) if args.stage_queue.is_file() else 1
+
+    def stage_operator(index, addendum, committed, banned=frozenset(), feedback=""):
+        """Вызов оператора в режиме этапа: (очередь, выброшенные id).
+
+        До проверки ядром из очереди уходит закоммиченное и запрещённое (id забракованных), а из
+        depends_on — ссылки на закоммиченное: ядро отвергает зависимость от id вне очереди.
+        Затем очередь проверяется ядром целиком, как порция.
+        """
+        path, queue, _ = call_operator(root, prompt + addendum, args.operator_model, args.operator_binary,
+                                       args.out, index, done_ids, feedback)
+        dropped = [t["id"] for t in queue["tasks"] if t["id"] in committed or t["id"] in banned]
+        queue["tasks"] = [{**t, "depends_on": [d for d in t.get("depends_on", []) if d not in committed]}
+                          for t in queue["tasks"] if t["id"] not in dropped]
+        if not queue["tasks"]:
+            raise ValueError("оператор не дал ни одной незакоммиченной задачи этапа")
+        path.write_text(json.dumps(queue, ensure_ascii=False, indent=2))
+        checked = runner(["--workspace", str(root), "--queue", str(path), "--routing", str(args.routing)])
+        if checked.returncode:
+            raise ValueError("очередь этапа не прошла preflight: " + checked.stderr.strip()[-400:])
+        return queue, dropped
+
+    def stage_portion(index):
+        """Очередь порции из очереди этапа: (путь, очередь) или (None, причина конца ночи)."""
+        nonlocal spent
+        committed = committed_ids(root)
+        if not args.stage_queue.is_file():
+            queue, _ = stage_operator(index, STAGE_CUT, committed)
+            args.stage_queue.write_text(json.dumps({**queue, "version": 1}, ensure_ascii=False, indent=2))
+            operator_note["operator"] = "нарезка этапа"
+            spent = measure(args.out)
+        stage = json.loads(args.stage_queue.read_text())
+        remaining = [t for t in stage["tasks"] if t["id"] not in committed]
+        if not remaining:
+            return None, "этап исполнен: все задачи очереди этапа закоммичены"
+        known = stage_blocked(args.stage_queue)
+        tasks = next_portion(stage["tasks"], committed, {b["task"] for b in known}, args.max_tasks)
+        if not tasks:
+            version = stage.get("version", 1)
+            fresh = [b for b in known if b.get("version", 1) == version]
+            if not fresh:
+                return None, "очередь этапа стоит: готовых задач нет, а браковок после нарезки нет"
+            if operator_note.get("operator") == "нарезка этапа":
+                return None, "очередь этапа стоит сразу после нарезки"
+            queue, dropped = stage_operator(
+                index, STAGE_RECUT + json.dumps(remaining, ensure_ascii=False, indent=2) + "\n",
+                committed, {b["task"] for b in known}, blocked_note(fresh))
+            spent = measure(args.out)
+            args.stage_queue.rename(args.stage_queue.with_name(f"{args.stage_queue.stem}.v{version}.json"))
+            stage = {**queue, "version": version + 1}
+            args.stage_queue.write_text(json.dumps(stage, ensure_ascii=False, indent=2))
+            operator_note["operator"] = f"перерезка этапа v{version + 1}" + (
+                f", выброшены повторённые id: {', '.join(dropped)}" if dropped else "")
+            tasks = next_portion(stage["tasks"], committed, {b["task"] for b in known}, args.max_tasks)
+            if not tasks:
+                return None, "перерезка этапа не дала готовых задач"
+        portion = {key: value for key, value in stage.items() if key not in ("tasks", "version")}
+        path = args.out / f"queue-{index}.json"
+        path.write_text(json.dumps({**portion, "tasks": tasks}, ensure_ascii=False, indent=2))
+        return path, None
+
+    if args.stage_queue:
+        # Браковки ночи, которые супервизор не успел записать к очереди этапа (умер посреди
+        # порции), — туда же до первой порции: иначе их снова раздадут как готовые.
+        note_stage_blocked(args.stage_queue, blocked, stage_version())
+
     def stop_early():
         if early:
             early.cancel()
@@ -450,6 +599,15 @@ def main():
                 return finish("время вышло")
 
         ready = None
+        if args.stage_queue:
+            try:
+                queue_path, why = stage_portion(index)
+            except (subprocess.CalledProcessError, ValueError, RuntimeError, json.JSONDecodeError) as error:
+                return finish(f"оператор не дал очередь этапа: {error}")
+            if queue_path is None:
+                return finish(why)
+            queue = json.loads(queue_path.read_text())
+            ready = (queue_path, queue, 0)
         if early:
             ready, why = early.take(last_state, done_ids)
             early = None
@@ -475,6 +633,12 @@ def main():
             # Негодная очередь не стоит ночи: следующая порция может быть годной.
             report["batches"].append({"batch": index, "completed": 0, "preflight": checked.stderr.strip()[:400],
                                       **operator_note})
+            if args.stage_queue:
+                # Порция из очереди этапа отвергнута — та же порция наберётся снова. Её задачи
+                # — в браковки этапа: их перережет оператор вместе с причиной.
+                note_stage_blocked(args.stage_queue, [{"task": t["id"], "phase": "preflight",
+                                                       "reason": checked.stderr.strip()[-300:]}
+                                                      for t in queue["tasks"]], stage_version())
             operator_note = {}
             persist()
             # Причина обязана дойти до следующего оператора: без неё он повторяет ту же ошибку.
@@ -485,7 +649,7 @@ def main():
             continue
 
         rejection = ""
-        if args.parallel > 1 and index < args.max_batches:
+        if args.parallel > 1 and index < args.max_batches and not args.stage_queue:
             # Без параллели ядро не пишет событий `batch`, и признака «порция роздана» нет.
             # Снимок сделанного — до ядра: главный поток меняет эти списки после порции,
             # а фоновый вызов в это время может их читать.
