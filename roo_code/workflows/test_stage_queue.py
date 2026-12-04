@@ -24,7 +24,25 @@ supervisor = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(supervisor)
 
 FAKE = _sup.FAKE_CLAUDE.replace("if 'no-edit' not in mode:", "if 'no-edit' not in mode and 'bad' not in task['id']:")
-assert FAKE != _sup.FAKE_CLAUDE
+# Финальная приёмка задачи плана: вердикты из NIGHT_TEST_FINALS по номеру вызова.
+FAKE = FAKE.replace("""if '--restricted' in args:
+""", """if '--restricted' in args and 'финальная приёмка ЗАДАЧИ ПЛАНА' in prompt:
+    calls = pathlib.Path(os.environ['NIGHT_TEST_CALLS'])
+    index = calls.read_text().splitlines().count('final') if calls.exists() else 0
+    with calls.open('a') as stream:
+        stream.write('final\\n')
+    finals = json.loads(os.environ['NIGHT_TEST_FINALS'])
+    print(json.dumps({'is_error': False, 'result': finals[min(index, len(finals) - 1)], 'modelUsage': usage}))
+    raise SystemExit(0)
+if '--restricted' in args:
+""")
+# Каждое звено пишет своё: звено доработки иначе совпало бы с уже принятым текстом.
+FAKE = FAKE.replace("path.write_text('prepared\\n')", "path.write_text('prepared\\n' + task['id'] + '\\n')")
+assert FAKE != _sup.FAKE_CLAUDE and "NIGHT_TEST_FINALS" in FAKE and "+ task['id']" in FAKE
+DONE = json.dumps({"status": "done", "summary": "задача плана принята", "evidence": ["дифф"], "findings": []})
+REJECT = json.dumps({"status": "blocked", "summary": "не всё", "evidence": ["дифф"],
+                     "findings": [{"lens": "критерий 2", "where": "a1.md", "problem": "нет раздела Инверсия"}]},
+                    ensure_ascii=False)
 
 
 def task(task_id, depends_on=(), output=None, plan=None):
@@ -59,10 +77,21 @@ class StageNightTest(unittest.TestCase):
 
     git = _pilot.PilotTest.git
 
-    def night(self, queues, batches, out="night", extra=()):
+    def night(self, queues, batches, out="night", extra=(), finals=None):
         self.out = self.base / out
-        return _sup.SupervisorTest.run_supervisor(self, queues, batches=batches,
+        env = {"NIGHT_TEST_FINALS": json.dumps(finals)} if finals else None
+        return _sup.SupervisorTest.run_supervisor(self, queues, batches=batches, env=env,
                                                   extra=["--stage-queue", str(self.stage), *extra])
+
+    def finals(self):
+        calls = self.base / "calls"
+        return calls.read_text().splitlines().count("final") if calls.exists() else 0
+
+    def final_night(self, queues, finals, batches=6):
+        result = self.night(queues, batches=batches, finals=finals,
+                            extra=["--final-review", "--recut-hours", "0"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return self.report()
 
     report = _sup.SupervisorTest.report
 
@@ -151,6 +180,43 @@ class StageNightTest(unittest.TestCase):
         self.assertEqual(self.operator_calls(), 2)
         self.assertIn("не удалась, идём по старой очереди", self.report()["batches"][1]["operator"])
         self.assertEqual(json.loads(self.stage.read_text())["closed_seen"], ["1"])
+
+    def test_final_review_accepts_the_plan_task_and_triggers_the_recut(self):
+        first = queue(task("a1", plan="1"), task("a2", ["a1"], plan="1"), task("b1", ["a2"], plan="2"))
+        report = self.final_night([first, queue(task("b1x", ["a2"], plan="2"))], [DONE])
+        self.assertEqual(self.commits(), ["night: b1x", "night: a2", "night: a1"])
+        self.assertEqual(report["batches"][2]["final"], "задача плана 1 принята финально")
+        self.assertEqual(report["batches"][2]["operator"], "перерезка этапа v2 (закрыта задача плана 1)")
+        self.assertEqual(self.finals(), 2)          # задача плана 2 — в начале следующей порции
+        prompt = (self.out / "final-1-1-review.prompt.txt").read_text()
+        self.assertIn("финальная приёмка ЗАДАЧИ ПЛАНА 1", prompt)
+        self.assertIn("+prepared", prompt)           # дифф обоих звеньев
+        self.assertIn('"a2"', prompt.split("=== Звенья")[1])
+
+    def test_rejection_adds_a_rework_link_and_dependents_wait(self):
+        first = queue(task("a1", plan="1"), task("b1", ["a1"], plan="2"))
+        report = self.final_night([first, queue(task("b1", ["a1"], plan="2"))], [REJECT, DONE])
+        self.assertEqual(self.commits(), ["night: b1", "night: plan-1-final-fix1", "night: a1"])
+        self.assertEqual([b["tasks"] for b in report["batches"]][:3], [["a1"], ["plan-1-final-fix1"], ["b1"]])
+        self.assertIn("не принята финально (1): звено plan-1-final-fix1", report["batches"][1]["final"])
+        rework = json.loads((self.out / "queue-2.json").read_text())["tasks"][0]
+        self.assertIn("нет раздела Инверсия", rework["task"])
+        self.assertEqual(rework["outputs"], ["a1.md"])
+
+    def test_two_rejections_send_the_plan_task_to_the_owner_and_independent_work_goes_on(self):
+        # c1 без plan_task: финальной приёмки у неё нет, и оба вердикта достаются задаче плана 1.
+        first = queue(task("a1", plan="1"), task("b1", ["a1"], plan="2"), task("c1"))
+        report = self.final_night([first], [REJECT, REJECT, DONE], batches=8)
+        self.assertEqual(sorted(self.commits()), ["night: a1", "night: c1", "night: plan-1-final-fix1"])
+        self.assertNotIn("night: b1", self.commits())
+        self.assertIn("ждёт владельца", self.stage.with_name("stage1-queue.json.owner.md").read_text())
+        self.assertIn("ждёт владельца — задачи плана 1", report["stopped"])
+
+    def test_failed_final_call_is_retried_at_once(self):
+        first = queue(task("a1", plan="1"), task("b1", ["a1"], plan="2"))
+        report = self.final_night([first, queue(task("b1", ["a1"], plan="2"))], ["не JSON", DONE])
+        self.assertEqual(self.commits(), ["night: b1", "night: a1"])
+        self.assertIn("задача плана 1 принята финально", report["batches"][1]["final"])
 
     def test_committed_task_and_dependency_on_it_are_cut_out(self):
         (self.root / "zero.md").write_text("x\n")
