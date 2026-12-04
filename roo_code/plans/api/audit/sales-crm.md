@@ -376,7 +376,7 @@
    четырёх местах, где карта читается (`SalesCrmPage.vue:208`,
    `src/views/admin/orders/OrdersListPage.vue:399`,
    `src/views/admin/clients/ClientCardPage.vue:457`,
-   `src/views/admin/orders/OrderCardPage.vue:1153`) — то есть неизвестный статус от сервера везде
+   `src/views/admin/orders/OrderCardPage.vue:1054`) — то есть неизвестный статус от сервера везде
    покрасится как «новый», а подпись напечатает сырой ключ `orders.status_<что пришло>`. Правило
    кросс-доменное и в этом аудите не решается: сосед его не записал, и запись здесь была бы
    описанием чужого домена — строка о нём уходит в `00-решения-владельца.md`.

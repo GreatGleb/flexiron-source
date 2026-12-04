@@ -16,7 +16,7 @@ $ grep -rn "orders.unit_' + " frontend_vue/src
 src/views/admin/orders/OrderCreatePage.vue:406
 src/views/admin/orders/AddOrderItemsModal.vue:684
 src/views/admin/orders/AddOrderServicesModal.vue:103
-src/views/admin/orders/OrderCardPage.vue:1527, 2266, 2282, 2330, 2335, 2405, 2407, 2873
+src/views/admin/orders/OrderCardPage.vue:1428, 2266, 2282, 2330, 2335, 2405, 2407, 2873
 ```
 
 Одиннадцать мест в четырёх файлах — ровно как в пункте.

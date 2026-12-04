@@ -19,16 +19,25 @@ import FileItem from '@/components/admin/FileItem.vue'
 import DropZone from '@/components/admin/ui/DropZone.vue'
 import AddOrderItemsModal from './AddOrderItemsModal.vue'
 import AddOrderServicesModal from './AddOrderServicesModal.vue'
+import OrderItemsTable from './OrderItemsTable.vue'
 import { getCurrencies } from '@/services/settingsService'
 import type { Currency } from '@/types/settings'
 import { useFeatureFlag } from '@/composables/useFeatureFlag'
 import { useOrderPermissions } from '@/composables/useOrderPermissions'
+import { type LineKind } from '@/services/orderLineEdits'
 import {
-  canDeleteLine,
-  canEditLineField,
-  type LineEditOp,
-  type LineKind,
-} from '@/services/orderLineEdits'
+  canEditCell,
+  canRemoveLine,
+  cellValue,
+  commitCellEdit,
+  isFrozenLine,
+  lineMargin,
+  lineStateLabel,
+  visibleLineCells,
+  type CellField,
+  type CellRights,
+  type OrderLine,
+} from '@/services/orderLineCells'
 import { splitsWholePiece, toPricingLine } from '@/services/orderLines'
 import {
   applyCorrection,
@@ -256,44 +265,12 @@ const vatModeStr = computed({
   set: (value: string) => requestVatMode(value as VatMode),
 })
 
-// ─── Line table ────────────────────────────────────────────────
-// The numeric columns are the same six for goods and for services, so both
-// tables render them from one list. Everything read-only — cost, planned and
-// actual margin, the 🔒 and the line state — shows for everyone; only the
-// editing sits behind the flag.
-
-type CellField =
-  | 'quantity'
-  | 'unitCost'
-  | 'marginPercent'
-  | 'discountPercent'
-  | 'unitPrice'
-  | 'lineTotal'
-
-const ALL_LINE_CELLS = [
-  { field: 'quantity', label: 'orders.col_quantity', step: '0.001', suffix: '' },
-  { field: 'unitCost', label: 'orders.col_unit_cost', step: '0.01', suffix: '' },
-  { field: 'marginPercent', label: 'orders.col_margin_percent', step: '0.1', suffix: '%' },
-  { field: 'discountPercent', label: 'orders.col_discount', step: '0.1', suffix: '%' },
-  { field: 'unitPrice', label: 'orders.col_unit_price', step: '0.01', suffix: '' },
-  { field: 'lineTotal', label: 'orders.col_total_price', step: '0.01', suffix: '' },
-] as const satisfies ReadonlyArray<{
-  field: CellField
-  label: string
-  step: string
-  suffix: string
-}>
-
-/**
- * Without the right to see cost, the cost and the markup are not columns at all.
- * What is left is the client's side of the line — how much, at what price, for how
- * much — which is exactly what the model says those users work with.
- */
-const LINE_CELLS = computed(() =>
-  canSeeCost.value
-    ? ALL_LINE_CELLS
-    : ALL_LINE_CELLS.filter((c) => c.field !== 'unitCost' && c.field !== 'marginPercent'),
-)
+// ─── Line tables ───────────────────────────────────────────────
+// Everything the goods and services tables share — the column list, the value
+// a cell shows, the edit a typed number becomes, the margin, the freeze and the
+// state label — lives in `services/orderLineCells.ts`. A second copy of any of
+// them is how the two tables drift apart: the goods table is rendered by
+// `OrderItemsTable.vue`, the services table by this card, both from one list.
 
 /**
  * The order's history, minus what this user may not see.
@@ -313,117 +290,41 @@ const visibleAuditLog = computed(() =>
   canSeeCost.value ? auditLog.value : auditLog.value.filter((e) => e.sensitive !== 'cost'),
 )
 
-type OrderLine = OrderItem | OrderService
+/**
+ * Column list and cell reads of the services table — the same six, the same
+ * visibility rule as the goods table, pulled from the module both tables share.
+ */
+/** Who is reading, as one value — the same shape the goods table passes. */
+const cellRights = computed<CellRights>(() => ({
+  canSeeCost: canSeeCost.value,
+  canSetManualCost: canSetManualCost.value,
+}))
 
-/** What the cell shows — and what it goes back to after any commit. */
-function cellValue(line: OrderLine, field: CellField): string {
-  switch (field) {
-    case 'quantity':
-      return String(line.quantity)
-    case 'unitCost':
-      return money(line.unitCost)
-    case 'marginPercent':
-      // No cost, no markup — 0.00 here would read as "sold at cost".
-      return line.unitCost > 0 ? money(line.marginPercent) : '—'
-    case 'discountPercent':
-      return money(line.discountPercent)
-    case 'unitPrice':
-      return money('unitPrice' in line ? line.unitPrice : line.price)
-    case 'lineTotal':
-      return money(line.totalPrice)
-  }
+const serviceCells = computed(() => visibleLineCells(cellRights.value))
+
+function canEditService(svc: OrderService, field: CellField | 'resetPrice' | 'resetCost'): boolean {
+  return canEditCell(svc, field, cellRights.value)
 }
 
-function opFor(field: CellField, value: number, reason?: string): LineEditOp {
-  switch (field) {
-    case 'quantity':
-      return { field: 'quantity', value }
-    case 'unitCost':
-      return reason ? { field: 'unitCost', value, reason } : { field: 'unitCost', value }
-    case 'marginPercent':
-      return { field: 'marginPercent', value }
-    case 'discountPercent':
-      return { field: 'discountPercent', value }
-    case 'unitPrice':
-      return { field: 'unitPrice', value }
-    case 'lineTotal':
-      return { field: 'lineTotal', value }
-  }
+function onServiceCellCommit(event: Event, svc: OrderService, field: CellField) {
+  commitCellEdit(event, svc, 'service', field, (id, kind, op) => editLine(id, kind, op))
 }
 
-function canEdit(line: OrderLine, field: CellField | 'resetPrice' | 'resetCost'): boolean {
-  if ((field === 'unitCost' || field === 'resetCost') && !canSetManualCost.value) return false
-  return canEditLineField(toPricingLine(line), field)
-}
-
-function onCellCommit(event: Event, line: OrderLine, kind: LineKind, field: CellField) {
-  const el = event.target as HTMLInputElement
-  const raw = el.value.trim()
-  const typed = Number(raw)
-  const shown = Number(cellValue(line, field))
-
-  // An empty cell is not a zero. A number input also empties itself on anything
-  // it cannot parse ("380,50" with a comma), and reading that as 0 would wipe a
-  // quantity or give the goods away for nothing.
-  //
-  // Committing the same number the cell was already showing is not an edit
-  // either, and that matters: a cell shows two decimals while the price behind
-  // it may carry more (a spread total does), so sending the rounded reading back
-  // would move the money by a cent for someone who only tabbed through the row.
-  if (raw !== '' && Number.isFinite(typed) && Math.abs(typed - shown) > 1e-9) {
-    if (field === 'unitCost' && kind === 'item') askCostReason(line as OrderItem, typed)
-    else editLine(line.id, kind, opFor(field, typed))
-  }
-
-  // Applied, refused or rounded — the cell now shows what the line actually
-  // holds. An input still displaying a refused value is what makes an admin
-  // believe the edit landed.
-  el.value = cellValue(line, field)
-}
-
-/** Actual margin — the money left after the discount, not the planned markup. */
-function lineMargin(line: OrderLine): number {
-  return calcLine(toPricingLine(line)).marginAmount
-}
-
-function isFrozenLine(line: OrderLine): boolean {
-  return line.state !== 'draft' || line.documentIssued
+function resetServicePrice(svc: OrderService) {
+  editLine(svc.id, 'service', { field: 'resetPrice' })
 }
 
 /**
- * The bin is gone once the line is named by a document.
- *
- * Not merely disabled: removal is the strongest edit there is, and every other
- * frozen control on this row is simply absent. The server refuses it too — this
- * only keeps the admin from reaching for something that cannot happen.
+ * Named handlers rather than inline expressions in the shared component's
+ * events: `splitTarget.value = item` inside a template attribute is what
+ * Prettier reformats into two statements, and Vue rejects that (pitfall #67).
  */
-function canDelete(line: OrderLine): boolean {
-  return canDeleteLine(toPricingLine(line))
+function onItemSplit(item: OrderItem) {
+  splitTarget.value = item
 }
 
-function lineStateLabel(line: OrderLine): string {
-  if (line.state === 'partially_shipped') {
-    return t('orders.line_state_partial', {
-      shipped: line.shippedQuantity,
-      total: line.quantity,
-    })
-  }
-  if (line.state === 'shipped') return t('orders.line_state_shipped')
-  // Nothing has shipped, but it is already on a document the client holds.
-  return line.documentIssued ? t('orders.line_state_invoiced') : t('orders.line_state_draft')
-}
-
-function resetLinePriceCmd(line: OrderLine, kind: LineKind) {
-  editLine(line.id, kind, { field: 'resetPrice' })
-}
-
-function resetLineCostCmd(item: OrderItem) {
-  editLine(item.id, 'item', { field: 'resetCost' })
-}
-
-/** Only when there is a warehouse figure to go back to — see `clearManualCost`. */
-function canResetCost(item: OrderItem): boolean {
-  return item.manualUnitCost !== null && item.allocations.length > 0 && canEdit(item, 'resetCost')
+function onItemCorrect(item: OrderItem) {
+  askCorrection(item, 'item')
 }
 
 // ─── Manual cost: the reason is mandatory ──────────────────────
@@ -1600,173 +1501,19 @@ onMounted(loadShipments)
           </div>
         </div>
 
-        <GlassPanel data-test="order-items">
-          <template #header>
-            <span class="panel-title">{{ t('orders.section_items') }}</span>
-            <button
-              class="btn btn-sm btn-primary"
-              data-test="order-add-item-btn"
-              @click="showAddItemsModal = true"
-            >
-              <SvgIcon name="plus-add" :width="14" :height="14" />
-              {{ t('orders.btn_add_item') }}
-            </button>
-          </template>
-          <div v-if="order && order.items.length === 0" class="empty-state-inline">
-            <p>{{ t('orders.items_empty') }}</p>
-          </div>
-          <div v-else-if="order" class="data-table-wrapper order-lines-wrapper">
-            <table class="data-table order-lines-table">
-              <thead>
-                <tr>
-                  <th>{{ t('orders.col_line') }}</th>
-                  <th>{{ t('orders.col_product') }}</th>
-                  <th>{{ t('orders.col_unit') }}</th>
-                  <th v-for="cell in LINE_CELLS" :key="cell.field" class="num">
-                    {{ t(cell.label) }}
-                  </th>
-                  <th v-if="canSeeCost" class="num">{{ t('orders.col_margin_amount') }}</th>
-                  <th>{{ t('orders.col_state') }}</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="item in order.items"
-                  :key="item.id"
-                  class="order-item-row"
-                  :class="{
-                    'line-frozen': isFrozenLine(item),
-                    'is-returned': (returnedByLine[item.id] ?? 0) > 0,
-                    'is-returned-fully': (returnedByLine[item.id] ?? 0) >= item.shippedQuantity,
-                  }"
-                  data-test="order-item-row"
-                >
-                  <td>{{ item.lineNumber }}</td>
-                  <td class="line-product">
-                    {{ item.productName }}
-                    <span
-                      v-if="(returnedByLine[item.id] ?? 0) > 0"
-                      class="pill pill-warning line-returned-pill"
-                      data-test="line-returned"
-                    >
-                      {{ t('orders.line_returned', { qty: returnedByLine[item.id] }) }}
-                    </span>
-                  </td>
-                  <td>{{ unitLabel(item.unit) }}</td>
-                  <td
-                    v-for="cell in LINE_CELLS"
-                    :key="cell.field"
-                    class="num"
-                    :data-test="'cell-' + cell.field"
-                  >
-                    <span class="cell-wrap">
-                      <input
-                        v-if="canEdit(item, cell.field)"
-                        class="cell-input"
-                        type="number"
-                        :step="cell.step"
-                        :value="cellValue(item, cell.field)"
-                        data-test="cell-input"
-                        @change="onCellCommit($event, item, 'item', cell.field)"
-                        @keyup.enter="onCellCommit($event, item, 'item', cell.field)"
-                      />
-                      <span v-else class="cell-static">{{ cellValue(item, cell.field) }}</span>
-                      <span v-if="cell.suffix" class="cell-suffix">{{ cell.suffix }}</span>
-                      <template
-                        v-if="cell.field === 'unitPrice' && isPriceLocked(toPricingLine(item))"
-                      >
-                        <span
-                          v-tooltip="t('orders.badge_manual_price')"
-                          class="cell-badge"
-                          data-test="line-lock"
-                        >
-                          <SvgIcon name="lock" :width="12" :height="12" />
-                        </span>
-                        <button
-                          v-if="canEdit(item, 'resetPrice')"
-                          v-tooltip="t('orders.btn_reset_price')"
-                          class="action-icon-btn cell-action"
-                          data-test="line-reset-price"
-                          @click="resetLinePriceCmd(item, 'item')"
-                        >
-                          <SvgIcon name="refresh-cw" :width="12" :height="12" />
-                        </button>
-                      </template>
-                      <template v-if="cell.field === 'unitCost'">
-                        <span
-                          v-if="item.manualUnitCost !== null"
-                          v-tooltip="
-                            t('orders.badge_manual_cost', {
-                              reason: item.manualCostReason ?? '—',
-                            })
-                          "
-                          class="cell-badge cell-badge-warn"
-                          data-test="line-manual-cost"
-                          >M</span
-                        >
-                        <span
-                          v-else-if="item.costSource === 'estimate'"
-                          v-tooltip="t('orders.badge_cost_estimate')"
-                          class="cell-badge cell-badge-warn"
-                          data-test="line-cost-estimate"
-                          >≈</span
-                        >
-                        <button
-                          v-if="canResetCost(item)"
-                          v-tooltip="t('orders.btn_reset_cost')"
-                          class="action-icon-btn cell-action"
-                          data-test="line-reset-cost"
-                          @click="resetLineCostCmd(item)"
-                        >
-                          <SvgIcon name="refresh-cw" :width="12" :height="12" />
-                        </button>
-                      </template>
-                    </span>
-                  </td>
-                  <td
-                    v-if="canSeeCost"
-                    class="num"
-                    :class="{ 'margin-negative': lineMargin(item) < 0 }"
-                    data-test="line-margin"
-                  >
-                    {{ lineMargin(item).toFixed(2) }}
-                  </td>
-                  <td class="line-state" data-test="line-state">{{ lineStateLabel(item) }}</td>
-                  <td class="line-actions">
-                    <button
-                      v-if="item.state === 'partially_shipped'"
-                      v-tooltip="t('orders.btn_split_line')"
-                      class="action-icon-btn"
-                      data-test="line-split-btn"
-                      @click="splitTarget = item"
-                    >
-                      <SvgIcon name="scissors" :width="14" :height="14" />
-                    </button>
-                    <button
-                      v-if="isFrozenLine(item)"
-                      v-tooltip="t('orders.btn_correct_line')"
-                      class="action-icon-btn"
-                      data-test="line-correct-btn"
-                      @click="askCorrection(item, 'item')"
-                    >
-                      <SvgIcon name="edit" :width="14" :height="14" />
-                    </button>
-                    <button
-                      v-if="canDelete(item)"
-                      v-tooltip="t('orders.btn_remove_item')"
-                      class="action-icon-btn action-danger"
-                      data-test="line-remove-btn"
-                      @click="handleDeleteItem(item.id)"
-                    >
-                      <SvgIcon name="trash" :width="14" :height="14" />
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </GlassPanel>
+        <OrderItemsTable
+          :items="order?.items ?? []"
+          :can-see-cost="canSeeCost"
+          :can-set-manual-cost="canSetManualCost"
+          :returned-by-line="returnedByLine"
+          mode="card"
+          @add="showAddItemsModal = true"
+          @edit="editLine"
+          @remove="handleDeleteItem"
+          @split="onItemSplit"
+          @correct="onItemCorrect"
+          @cost-reason="askCostReason"
+        />
 
         <GlassPanel data-test="order-services">
           <template #header>
@@ -1788,7 +1535,7 @@ onMounted(loadShipments)
               <thead>
                 <tr>
                   <th>{{ t('orders.col_service') }}</th>
-                  <th v-for="cell in LINE_CELLS" :key="cell.field" class="num">
+                  <th v-for="cell in serviceCells" :key="cell.field" class="num">
                     {{ t(cell.label) }}
                   </th>
                   <th v-if="canSeeCost" class="num">{{ t('orders.col_margin_amount') }}</th>
@@ -1806,21 +1553,21 @@ onMounted(loadShipments)
                 >
                   <td>{{ svc.serviceName }}</td>
                   <td
-                    v-for="cell in LINE_CELLS"
+                    v-for="cell in serviceCells"
                     :key="cell.field"
                     class="num"
                     :data-test="'cell-' + cell.field"
                   >
                     <span class="cell-wrap">
                       <input
-                        v-if="canEdit(svc, cell.field)"
+                        v-if="canEditService(svc, cell.field)"
                         class="cell-input"
                         type="number"
                         :step="cell.step"
                         :value="cellValue(svc, cell.field)"
                         data-test="cell-input"
-                        @change="onCellCommit($event, svc, 'service', cell.field)"
-                        @keyup.enter="onCellCommit($event, svc, 'service', cell.field)"
+                        @change="onServiceCellCommit($event, svc, cell.field)"
+                        @keyup.enter="onServiceCellCommit($event, svc, cell.field)"
                       />
                       <span v-else class="cell-static">{{ cellValue(svc, cell.field) }}</span>
                       <span v-if="cell.suffix" class="cell-suffix">{{ cell.suffix }}</span>
@@ -1835,11 +1582,11 @@ onMounted(loadShipments)
                           <SvgIcon name="lock" :width="12" :height="12" />
                         </span>
                         <button
-                          v-if="canEdit(svc, 'resetPrice')"
+                          v-if="canEditService(svc, 'resetPrice')"
                           v-tooltip="t('orders.btn_reset_price')"
                           class="action-icon-btn cell-action"
                           data-test="line-reset-price"
-                          @click="resetLinePriceCmd(svc, 'service')"
+                          @click="resetServicePrice(svc)"
                         >
                           <SvgIcon name="refresh-cw" :width="12" :height="12" />
                         </button>
@@ -1854,7 +1601,9 @@ onMounted(loadShipments)
                   >
                     {{ lineMargin(svc).toFixed(2) }}
                   </td>
-                  <td class="line-state" data-test="line-state">{{ lineStateLabel(svc) }}</td>
+                  <td class="line-state" data-test="line-state">
+                    {{ lineStateLabel(svc, t) }}
+                  </td>
                   <td class="line-actions">
                     <button
                       v-if="isFrozenLine(svc)"
@@ -1866,7 +1615,7 @@ onMounted(loadShipments)
                       <SvgIcon name="edit" :width="14" :height="14" />
                     </button>
                     <button
-                      v-if="canDelete(svc)"
+                      v-if="canRemoveLine(svc)"
                       v-tooltip="t('orders.btn_remove_service')"
                       class="action-icon-btn action-danger"
                       data-test="line-remove-btn"
@@ -2959,7 +2708,7 @@ onMounted(loadShipments)
               ? correctTarget.line.productName
               : correctTarget.line.serviceName
           }}
-          · {{ lineStateLabel(correctTarget.line) }}
+          · {{ lineStateLabel(correctTarget.line, t) }}
         </p>
         <InputGroup :label="t('orders.col_unit_price')">
           <input

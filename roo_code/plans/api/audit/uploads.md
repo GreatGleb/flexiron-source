@@ -291,7 +291,8 @@
   Во фронте прав на загрузку тоже нет: матрица `PermissionMatrix` (`src/types/config.ts:37-57`)
   файлов не упоминает, `grep -rin "upload" src/types/config.ts` → пусто, и ни одна из двенадцати
   дропзон не спрятана за правом — `DropZone` во всех двенадцати шаблонах стоит без `v-if` по
-  праву (например `OrderCardPage.vue:2184-2189`, `SupplierCardPage.vue:265-270`).
+  праву (например `data-test="order-file-dropzone"` в `OrderCardPage.vue`,
+  `SupplierCardPage.vue:265-270`).
   Кто имеет право загружать файл и должен ли это быть отдельное право → владельцу.
 - Транзакционность и идемпотентность: **обе не обеспечены, и обе видны в одном месте.**
   Порядок операций: файл пишется на диск (`core/uploads/action.py:123`, `file_path.write_bytes(contents)`),
@@ -336,7 +337,8 @@
    серверный файл остаётся.
 3. **Удаление файла из карточки — это удаление ссылки, а не файла.** Все `removeFile` работают с
    массивом в памяти: `SupplierCardPage.vue:54-57`, `useWarehouseBatch.ts:191`, `useWarehouseOffcutCard.ts:154`,
-   `OrderCardPage.vue:2181` (`@delete="removeFile(f.fileId)"`). Ни один не зовёт сервер.
+   `OrderCardPage.vue` (`@delete="removeFile(f.fileId)"` на `data-test="order-file-item"`).
+   Ни один не зовёт сервер.
    На стороне БД удаление файла вообще запрещено, пока на него ссылается документ:
    `ondelete="RESTRICT"` в трёх местах (`a8dd7d7ba74b:88`, `b2619dfeb90f:53`, `:67`).
 4. **Карта склада — единственное место, где загрузка требует подтверждения, и подтверждение

@@ -178,7 +178,7 @@ cd frontend_vue && env CONTRACT_REFS=roo_code/roo-context/api/uploads.md ./node_
 roo_code/roo-context/api/uploads.md: ссылок 194, битых 3, глазами 13, без токена 129
   roo_code/roo-context/api/uploads.md:236 → core/uploads/action.py:85-93 — нет токена в диапазоне: в 85-93 нет ни одного из: «store_file», «db.commit()»
   roo_code/roo-context/api/uploads.md:253 → types/category.ts:4-4 — нет токена в диапазоне: в 4-4 нет ни одного из: «CategoryFieldType»
-  roo_code/roo-context/api/uploads.md:300 → backend/app/main.py:74-74 — нет токена в диапазоне: в 74-74 нет ни одного из: «lifespan»
+  roo_code/roo-context/api/uploads.md:301 → backend/app/main.py:74-74 — нет токена в диапазоне: в 74-74 нет ни одного из: «lifespan»
 [ссылки] документов 1 · ссылок 194 · битых 3
 
  Test Files  1 passed (1)
@@ -260,7 +260,7 @@ cd frontend_vue && env CONTRACT_REFS=roo_code/roo-context/api/uploads.md ./node_
 roo_code/roo-context/api/uploads.md: ссылок 194, битых 3, глазами 13, без токена 129
   roo_code/roo-context/api/uploads.md:236 → core/uploads/action.py:85-93 — нет токена в диапазоне: в 85-93 нет ни одного из: «store_file», «db.commit()»
   roo_code/roo-context/api/uploads.md:253 → types/category.ts:4-4 — нет токена в диапазоне: в 4-4 нет ни одного из: «CategoryFieldType»
-  roo_code/roo-context/api/uploads.md:300 → backend/app/main.py:74-74 — нет токена в диапазоне: в 74-74 нет ни одного из: «lifespan»
+  roo_code/roo-context/api/uploads.md:301 → backend/app/main.py:74-74 — нет токена в диапазоне: в 74-74 нет ни одного из: «lifespan»
 [ссылки] документов 1 · ссылок 194 · битых 3
 
  Test Files  1 passed (1)

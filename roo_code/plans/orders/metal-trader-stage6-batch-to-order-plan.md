@@ -42,7 +42,7 @@
 | З5 | `mockCreateOrder` требует клиента: `refuse('CLIENT_NOT_FOUND')` и снимок четырёх реквизитов при создании; `vatMode` выводится из `documentType` | `src/services/mocks/orders.ts:1676-1751` (отказ `:1683`, снимок `:1693-1698`, `vatMode` `:1706`) |
 | З6 | `mockPatchOrder` принимает восемь полей белым списком; `clientId` среди них нет | `src/services/mocks/orders.ts:1761-1797` |
 | З7 | `mockPatchOrderStatus`: порядок проверок — `UNKNOWN_ORDER_STATUS`, версия, затем склад; проверки клиента нет | `src/services/mocks/orders.ts:1871-1915` |
-| З8 | Отгрузка, счёт и платёж **не проверяют статус** — заказ в `new` можно отгрузить, выставить счёт, принять платёж напрямую; кнопки карточки тоже не зависят от статуса | `mockCreateShipment` `src/services/mocks/orders.ts:3700`, `mockCreateInvoice` `:4269`, `mockAddOrderPayment` `:3961`; кнопки `src/views/admin/orders/OrderCardPage.vue:1887-1903`, `:2033-2039`, `:2088-2104` |
+| З8 | Отгрузка, счёт и платёж **не проверяют статус** — заказ в `new` можно отгрузить, выставить счёт, принять платёж напрямую; кнопки карточки тоже не зависят от статуса | `mockCreateShipment` `src/services/mocks/orders.ts:3700`, `mockCreateInvoice` `:4269`, `mockAddOrderPayment` `:3961`; кнопки `src/views/admin/orders/OrderCardPage.vue` — `data-test="order-ship-btn"`, `data-test="order-add-payment-btn"`, `data-test="order-services-invoice-btn"`, `data-test="order-advance-invoice-btn"` |
 | З9 | Каталог «код → статус» мока — `ORDERS_REFUSAL_STATUS`; код вне него уходит 500 | `src/services/mocks/orders.ts:5323-5399`, `refuse()` `:5407-5412` |
 | З10 | Сторож каталога ищет только `throw new Error(` — новый `refuse('…')` без строки в §6 его не покраснит (это находка А2 этапа 2, чинится его задачей 1) | `src/services/mocks/order-audit-contract-conformance.spec.ts:32` |
 | З11 | Сообщения человеку по коду — `ERROR_KEYS`; сторож требует ключ у каждого кода §6 | `src/services/orderLineEdits.ts:624`, `CLIENT_NOT_FOUND` `:681`; сторож — тот же спек, `it('every documented code reaches a human message')` |
@@ -52,7 +52,7 @@
 | З15 | Страница создания: клиент обязателен — `validate()` и тост `orders.error_no_client`; `handleSave` шлёт `clientId!`; создание «возобновляемое» (`createdOrderId`) | `src/composables/useOrderCreate.ts:189-196`, `:411-415`, `:422-429`, `:395-409` |
 | З16 | Выбор клиента на создании — поиск и пагинация **сервером**, радиосписок, выбор предлагает тип документа по стране | `src/composables/useOrderCreate.ts:111-186` (`loadClients` `:120`, `selectClient` `:166-185`); разметка `src/views/admin/orders/OrderCreatePage.vue:233-354` |
 | З17 | Правило «`documentType` → `vatMode`» записано **дважды** | `src/composables/useOrderCreate.ts:360`, `src/services/mocks/orders.ts:1706`; предложение типа по стране — `suggestedDocumentType`, `src/domain/countries.ts:339-341` |
-| З18 | Карточка: клиент и условия оплаты — статичный текст; форма шапки — `OrderFormFields`/`SAVABLE_FIELDS`, `clientId` в них нет; смена статуса — `CustomSelect` через `requestStatusChange` | `src/views/admin/orders/OrderCardPage.vue:1242-1253`, `:167-178`, `:1553-1558`; `src/composables/useOrderCard.ts:111-132`, `:596-615` |
+| З18 | Карточка: клиент и условия оплаты — статичный текст; форма шапки — `OrderFormFields`/`SAVABLE_FIELDS`, `clientId` в них нет; смена статуса — `CustomSelect` через `requestStatusChange` | `src/views/admin/orders/OrderCardPage.vue` — панель `data-test="order-info-left"`, `STATUS_OPTIONS`, `statusStr` с `requestStatusChange`; `src/composables/useOrderCard.ts:111-132`, `:596-615` |
 | З19 | `CustomSelect` умеет `disabled` только целиком | `src/components/admin/ui/CustomSelect.vue:12-18`, `:94-97` |
 | З20 | Тост — только текст: `show/success/error/info(message)`, ни ссылки, ни действия | `src/composables/useToast.ts:20-50` |
 | З21 | Права заказа — `seeCost`, `manualCost`, `correction`; **права «создавать заказы» нет**; ссылка «Новый заказ» в списке ничем не закрыта | `src/types/settings.ts:247-254`; `src/composables/useOrderPermissions.ts`; `src/views/admin/orders/OrdersListPage.vue:143-146` |
@@ -566,7 +566,7 @@ tests/e2e/admin/orders/*.spec.ts` на 2026-12-02 пуст — тогда пер
   (аргумент структурный — чтобы домен не импортировал `Order` из `types/order.ts`, который сам
   импортирует `orderStatus.ts`), и его зовут мок (задача 3) и карточка (Л5). Задача 3 его и
   создаёт.
-- Панель `order-info-left` (`OrderCardPage.vue:1242-1253`): не заблокирован — `OrderClientPicker`
+- Панель `order-info-left` (`OrderCardPage.vue`, `data-test="order-info-left"`): не заблокирован — `OrderClientPicker`
   с `testPrefix="order-card-client"`; выбор кладёт `form.clientId`, `form.documentType =
   suggestedDocumentType(country)`, `form.vatMode = defaultVatModeFor(…)` (Р6-6), предпросмотр
   имени и условий оплаты — от выбранного клиента; заблокирован — как сейчас текстом, через

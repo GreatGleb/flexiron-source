@@ -173,14 +173,14 @@
 ## 10. В модалке возврата непонятно, чего не хватает — ✅ СДЕЛАНО (вердикт 2026-09-23)
 
 > **Вердикт по коду (2026-09-23): сделано, ровно как предписано.** Звёздочка у метки —
-> [`OrderCardPage.vue:2597-2599`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2589-L2591).
+> `required-star` в [`OrderCardPage.vue`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue).
 > Строка серым под формой, над кнопками, считает `returnBlockReason` —
-> [`OrderCardPage.vue:699-703`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L698-L702) —
+> `returnBlockReason` в [`OrderCardPage.vue`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue) —
 > и рендерится по `v-if` в
-> [`OrderCardPage.vue:2613-2615`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2605-L2607):
+> `data-test="return-block-reason"` в [`OrderCardPage.vue`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue):
 > ничего не заполнено → `orders.return_need_qty`, количество есть, причины нет →
 > `orders.return_need_reason`, всё готово → пустая строка, `v-if` её убирает. Условие кнопки
-> — [`OrderCardPage.vue:2628`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2620) —
+> — `data-test="return-confirm"` в [`OrderCardPage.vue`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue) —
 > читает те же два условия в том же порядке, разойтись с подсказкой им негде. Ключи есть во
 > всех трёх языках:
 > [`i18n/admin/orders.ts:490-491`](../../../frontend_vue/src/i18n/admin/orders.ts#L489-L490) (ru),
@@ -191,15 +191,15 @@
 отгрузки, и на экране ничто не объясняет причину.
 
 **Причина.** Условие блокировки —
-[`OrderCardPage.vue:2567`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2559):
+`data-test="return-confirm"` в [`OrderCardPage.vue`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue):
 `returnsLoading || returnSelection.length === 0 || !returnReason.trim()`. То есть нужны и
 количество хотя бы по одной позиции, и причина. Это верно по сути — не говорит об этом
 только интерфейс.
 
 **Как чинить — решение владельца, менять не нужно:**
 
-1. Звёздочка у метки поля «Причина возврата» —
-   [`OrderCardPage.vue:2548`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2540).
+1. Звёздочка у метки поля «Причина возврата» — `required-star` в
+   [`OrderCardPage.vue`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue).
 2. Строка серым мелким под формой, над кнопками, называющая недостающее:
    - ничего не заполнено → «Укажите количество хотя бы по одной позиции»
    - количество есть, причины нет → «Заполните причину возврата»
@@ -319,7 +319,7 @@
 **Где видно:** `/admin/orders/ORD-101` → «Возврат товара».
 
 **Причина.**
-[`OrderCardPage.vue:2549`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue#L2541)
+[`OrderCardPage.vue`](../../../frontend_vue/src/views/admin/orders/OrderCardPage.vue)
 — `AutoResizeTextarea` без `class="glass-input"`. Сам компонент базового класса не несёт:
 его корень — голая `<textarea>`, оформление обязан дописать каждый вызывающий.
 

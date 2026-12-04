@@ -3037,7 +3037,7 @@ roo_code/roo-context/api/suppliers.md: ссылок 270, битых 31, глаз
 roo_code/roo-context/api/uploads.md: ссылок 194, битых 3, глазами 13, без токена 129
   roo_code/roo-context/api/uploads.md:236 → core/uploads/action.py:85-93 — нет токена в диапазоне: в 85-93 нет ни одного из: «store_file», «db.commit()»
   roo_code/roo-context/api/uploads.md:253 → types/category.ts:4-4 — нет токена в диапазоне: в 4-4 нет ни одного из: «CategoryFieldType»
-  roo_code/roo-context/api/uploads.md:300 → backend/app/main.py:74-74 — нет токена в диапазоне: в 74-74 нет ни одного из: «lifespan»
+  roo_code/roo-context/api/uploads.md:301 → backend/app/main.py:74-74 — нет токена в диапазоне: в 74-74 нет ни одного из: «lifespan»
 roo_code/roo-context/api/warehouse.md: ссылок 594, битых 67, глазами 16, без токена 399
   roo_code/roo-context/api/warehouse.md:180 → frontend_vue/src/types/warehouse.ts:767-767 — нет токена в диапазоне: в 680-680 нет ни одного из: «paginateStock»
   roo_code/roo-context/api/warehouse.md:189 → frontend_vue/src/services/mocks/warehouse.ts:545-550 — нет токена в диапазоне: в 517-522 нет ни одного из: «name»
@@ -3385,15 +3385,15 @@ roo_code/plans/api/audit/uploads.md: ссылок 218, битых 44, глаза
   roo_code/plans/api/audit/uploads.md:282 → core/uploads/action.py:119-119 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 119-119
   roo_code/plans/api/audit/uploads.md:283 → core/uploads/action.py:127-127 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 127-127
   roo_code/plans/api/audit/uploads.md:285 → core/uploads/action.py:34-59 — нет токена в диапазоне: в 34-59 нет ни одного из: «_resolve_user_id»
-  roo_code/plans/api/audit/uploads.md:297 → core/uploads/action.py:123-123 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 123-123
-  roo_code/plans/api/audit/uploads.md:302 → core/uploads/action.py:117-138 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 117-138
-  roo_code/plans/api/audit/uploads.md:304 → core/uploads/action.py:79-146 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 79-146
-  roo_code/plans/api/audit/uploads.md:312 → core/uploads/action.py:141-141 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 141-141
-  roo_code/plans/api/audit/uploads.md:312 → core/uploads/action.py:142-142 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 142-142
-  roo_code/plans/api/audit/uploads.md:328 → DropZone.vue:33-38 — нет токена в диапазоне: в 33-38 нет ни одного из: «fileId»
-  roo_code/plans/api/audit/uploads.md:331 → core/uploads/action.py:136-136 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 136-136
-  roo_code/plans/api/audit/uploads.md:354 → src/services/api.ts:4-4 — нет токена в диапазоне: в 4-4 нет ни одного из: «USE_MOCKS»
-  roo_code/plans/api/audit/uploads.md:360 → core/uploads/action.py:145-145 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 145-145
+  roo_code/plans/api/audit/uploads.md:298 → core/uploads/action.py:123-123 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 123-123
+  roo_code/plans/api/audit/uploads.md:303 → core/uploads/action.py:117-138 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 117-138
+  roo_code/plans/api/audit/uploads.md:305 → core/uploads/action.py:79-146 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 79-146
+  roo_code/plans/api/audit/uploads.md:313 → core/uploads/action.py:141-141 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 141-141
+  roo_code/plans/api/audit/uploads.md:313 → core/uploads/action.py:142-142 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 142-142
+  roo_code/plans/api/audit/uploads.md:329 → DropZone.vue:33-38 — нет токена в диапазоне: в 33-38 нет ни одного из: «fileId»
+  roo_code/plans/api/audit/uploads.md:332 → core/uploads/action.py:136-136 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 136-136
+  roo_code/plans/api/audit/uploads.md:356 → src/services/api.ts:4-4 — нет токена в диапазоне: в 4-4 нет ни одного из: «USE_MOCKS»
+  roo_code/plans/api/audit/uploads.md:362 → core/uploads/action.py:145-145 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 145-145
 roo_code/plans/api/audit/warehouse.md: ссылок 925, битых 21, глазами 166, без токена 510
   roo_code/plans/api/audit/warehouse.md:19 → backend/app/modules/warehouse/shared/models.py:11-11 — нет токена в диапазоне: в 11-11 нет ни одного из: «stock_items», «stock_audit_entries»
   roo_code/plans/api/audit/warehouse.md:38 → frontend_vue/src/services/api.ts:128-141 — нет токена в диапазоне: в 128-141 нет ни одного из: «getMock», «postMock»
@@ -3545,33 +3545,33 @@ roo_code/plans/bugs/contract-sync-uploads-bugs.md: ссылок 145, битых 
   roo_code/plans/bugs/contract-sync-uploads-bugs.md:22 → core/uploads/action.py:145-145 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 145-145
   roo_code/plans/bugs/contract-sync-uploads-bugs.md:29 → api.ts:4-4 — нет токена в диапазоне: в 4-4 нет ни одного из: «VITE_USE_MOCKS», «undefined»
   roo_code/plans/bugs/contract-sync-uploads-bugs.md:54 → backend/app/core/uploads/action.py:143-146 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 143-146
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:114 → core/uploads/action.py:39-42 — нет токена в диапазоне: в 39-42 нет ни одного из: «UNAUTHORIZED»
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:115 → core/uploads/action.py:97-103 — нет токена в диапазоне: в 97-103 нет ни одного из: «VALIDATION_ERROR», «VALIDATION_ERROR»
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:116 → core/uploads/action.py:109-115 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 109-115
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:160 → backend/app/core/uploads/action.py:79-146 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 79-146
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:173 → core/uploads/action.py:119-119 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 119-119
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:253 → backend/app/core/uploads/action.py:119-119 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 119-119
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:279 → backend/app/core/uploads/action.py:117-138 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 117-138
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:287 → core/uploads/action.py:123-123 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 123-123
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:288 → core/uploads/action.py:126-126 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 126-126
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:290 → core/uploads/action.py:128-138 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 128-138
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:297 → backend/app/main.py:74-74 — нет токена в диапазоне: в 74-74 нет ни одного из: «lifespan»
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:309 → backend/app/core/uploads/action.py:136-136 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 136-136
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:319 → core/uploads/action.py:136-136 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 136-136
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:343 → models.py:24-24 — нет токена в диапазоне: в 24-24 нет ни одного из: «INTEGER»
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:364 → backend/app/core/uploads/action.py:126-126 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 126-126
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:371 → core/uploads/action.py:119-119 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 119-119
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:372 → core/uploads/action.py:141-142 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 141-142
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:431 → backend/app/core/uploads/action.py:141-142 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 141-142
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:434 → frontend_vue/src/services/api.ts:4-4 — нет токена в диапазоне: в 4-4 нет ни одного из: «USE_MOCKS»
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:456 → service.py:16-16 — нет токена в диапазоне: в 16-16 нет ни одного из: «store_file»
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:458 → core/uploads/action.py:130-130 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 130-130
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:459 → core/uploads/action.py:135-135 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 135-135
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:515 → uploadsService.ts:13-17 — нет токена в диапазоне: в 13-17 нет ни одного из: «Idempotency-Key»
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:516 → core/uploads/action.py:117-138 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 117-138
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:517 → core/uploads/action.py:136-136 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 136-136
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:520 → ProductCardPage.vue:333-336 — нет токена в диапазоне: в 223-226 нет ни одного из: «fileId»
-  roo_code/plans/bugs/contract-sync-uploads-bugs.md:522 → core/uploads/action.py:34-59 — нет токена в диапазоне: в 34-59 нет ни одного из: «store_file»
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:115 → core/uploads/action.py:39-42 — нет токена в диапазоне: в 39-42 нет ни одного из: «UNAUTHORIZED»
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:116 → core/uploads/action.py:97-103 — нет токена в диапазоне: в 97-103 нет ни одного из: «VALIDATION_ERROR», «VALIDATION_ERROR»
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:117 → core/uploads/action.py:109-115 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 109-115
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:161 → backend/app/core/uploads/action.py:79-146 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 79-146
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:174 → core/uploads/action.py:119-119 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 119-119
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:254 → backend/app/core/uploads/action.py:119-119 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 119-119
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:280 → backend/app/core/uploads/action.py:117-138 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 117-138
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:288 → core/uploads/action.py:123-123 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 123-123
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:289 → core/uploads/action.py:126-126 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 126-126
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:291 → core/uploads/action.py:128-138 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 128-138
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:298 → backend/app/main.py:74-74 — нет токена в диапазоне: в 74-74 нет ни одного из: «lifespan»
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:310 → backend/app/core/uploads/action.py:136-136 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 136-136
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:320 → core/uploads/action.py:136-136 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 136-136
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:344 → models.py:24-24 — нет токена в диапазоне: в 24-24 нет ни одного из: «INTEGER»
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:365 → backend/app/core/uploads/action.py:126-126 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 126-126
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:372 → core/uploads/action.py:119-119 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 119-119
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:373 → core/uploads/action.py:141-142 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 141-142
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:432 → backend/app/core/uploads/action.py:141-142 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 141-142
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:435 → frontend_vue/src/services/api.ts:4-4 — нет токена в диапазоне: в 4-4 нет ни одного из: «USE_MOCKS»
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:457 → service.py:16-16 — нет токена в диапазоне: в 16-16 нет ни одного из: «store_file»
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:459 → core/uploads/action.py:130-130 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 130-130
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:460 → core/uploads/action.py:135-135 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 135-135
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:516 → uploadsService.ts:13-17 — нет токена в диапазоне: в 13-17 нет ни одного из: «Idempotency-Key»
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:517 → core/uploads/action.py:117-138 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 117-138
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:518 → core/uploads/action.py:136-136 — вне границ: в backend/app/core/uploads/action.py 111 строк, ссылка на 136-136
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:521 → ProductCardPage.vue:333-336 — нет токена в диапазоне: в 223-226 нет ни одного из: «fileId»
+  roo_code/plans/bugs/contract-sync-uploads-bugs.md:523 → core/uploads/action.py:34-59 — нет токена в диапазоне: в 34-59 нет ни одного из: «store_file»
 roo_code/plans/bugs/contract-sync-warehouse-bugs.md: ссылок 181, битых 9, глазами 8, без токена 148
   roo_code/plans/bugs/contract-sync-warehouse-bugs.md:30 → frontend_vue/src/services/api.ts:157-159 — нет токена в диапазоне: в 157-159 нет ни одного из: «apiGet», «apiPost»
   roo_code/plans/bugs/contract-sync-warehouse-bugs.md:40 → frontend_vue/src/services/auditFeedService.ts:66-76 — вне границ: в frontend_vue/src/services/auditFeedService.ts 75 строк, ссылка на 66-76
