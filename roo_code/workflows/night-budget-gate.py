@@ -15,7 +15,11 @@
 Claude. Фаза с `prefer: deepseek` наоборот: DeepSeek, а Claude — только в пик
 и только в пределах допуска.
 
-Оценка порции учится на замерах: доля недели после порции минус доля до неё.
+Оценка порции учится на замерах: доля недели после порции минус доля до неё. Но только
+когда этот рост — дело автора порции: между двумя вызовами привратника супервизор сам
+зовёт Opus — финальную приёмку задачи плана и оператора. Их расход ложился на автора
+порции, и ночь 2026-12-04-2050 приписала DeepSeek-порции 3.2% финалов Opus: оценка
+DeepSeek выросла 0.7 → 1.93, и ночь простояла восемь часов с положительным запасом.
 
 Выход: 0 — начинать, 3 — до конца ночи порцию не начать (причина последней строкой).
 """
@@ -96,6 +100,17 @@ def allowance(phase, base, base_time, now):
     return base + (target - base) * share
 
 
+#: Вызовы Claude, которые супервизор делает сам между порциями (`night-supervisor.py`:
+#: `call_final` → `final-<задача>-<попытка>-review.json`, оператор → `operator-<N>.json`).
+OVERHEAD = ("final-*-review.json", "operator-*.json")
+
+
+def overhead_since(out, moment):
+    """Файлы вызовов Claude супервизора, завершённых после `moment` (время прошлой порции)."""
+    return sorted(path.name for pattern in OVERHEAD for path in out.glob(pattern)
+                  if path.stat().st_mtime > moment)
+
+
 def choose(phase, head, five_ok, peak, estimate):
     claude_ok = five_ok and head >= estimate["claude"]
     deepseek_ok = five_ok and not peak and head >= estimate["deepseek"]
@@ -154,9 +169,15 @@ def main():
                 # Сколько съела прошлая порция; общий лимит владельца сюда тоже попадает —
                 # оценка выходит с запасом, это в пользу лимита.
                 spent = usage["week"] - last["week"]
-                old = state["estimate"][last["mode"]]
-                floor = plan.get("estimate_floor_pct", 0.5)
-                state["estimate"][last["mode"]] = round(max(floor, (old + spent) / 2), 2)
+                foreign = overhead_since(args.out, last["time"])
+                if foreign:
+                    # Рост недели не только автора: финалы и оператор — Opus при любом авторе.
+                    log(args.out, f"порция {args.batch}: оценку {last['mode']} не учу — рост "
+                                  f"{spent:.1f}% включает вызовы супервизора: {', '.join(foreign)}")
+                else:
+                    old = state["estimate"][last["mode"]]
+                    floor = plan.get("estimate_floor_pct", 0.5)
+                    state["estimate"][last["mode"]] = round(max(floor, (old + spent) / 2), 2)
                 last["week"] = None  # учтена; повторный вызов без порции не учится дважды
             key = phase["name"]
             if key not in state["bases"]:

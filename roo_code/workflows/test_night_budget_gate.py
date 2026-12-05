@@ -113,6 +113,30 @@ class GateRunTest(unittest.TestCase):
         # Порция Claude съела 5%: оценка — среднее старой и замера.
         self.assertEqual(state["estimate"]["claude"], 4.0)
 
+    def test_supervisor_opus_calls_do_not_teach_the_author_estimate(self):
+        """Ночь 2026-12-04-2050: финалы Opus между порциями раздули оценку DeepSeek 0.7 → 1.93."""
+        self.plan({"claude": 3, "deepseek": 0.7})
+        self.assertEqual(self.run_gate(80).returncode, 0)
+        state = json.loads((self.out / "budget-gate.json").read_text())
+        state["history"][-1]["mode"] = "deepseek"
+        (self.out / "budget-gate.json").write_text(json.dumps(state))
+        (self.out / "final-9-1-review.json").write_text("{}")
+        self.assertEqual(self.run_gate(83.2, batch=2).returncode, 0)
+        state = json.loads((self.out / "budget-gate.json").read_text())
+        self.assertEqual(state["estimate"]["deepseek"], 0.7)
+        self.assertIn("не учу", (self.out / "budget-gate.log").read_text())
+
+    def test_calls_before_the_last_portion_do_not_block_learning(self):
+        """Старый файл финала — не повод не учиться на следующей чистой порции."""
+        self.plan({"claude": 3, "deepseek": 1})
+        stale = self.out / "operator-1.json"
+        stale.write_text("{}")
+        os.utime(stale, (1, 1))
+        self.assertEqual(self.run_gate(80).returncode, 0)
+        self.assertEqual(self.run_gate(85, batch=2).returncode, 0)
+        state = json.loads((self.out / "budget-gate.json").read_text())
+        self.assertEqual(state["estimate"]["claude"], 4.0)
+
 
 if __name__ == "__main__":
     unittest.main()
