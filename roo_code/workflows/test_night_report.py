@@ -64,6 +64,39 @@ class ReportTest(unittest.TestCase):
             {"cost_real": 0.1, "paused_seconds": 5400, "calls": [["2026-09-28T17:00:00+00:00", 10, 0, 1]]}))
         self.assertIn("пауза на пик 90 мин", self.run_report().stdout)
 
+    def write_final(self, plan, attempt, status, findings=(), summary="итог"):
+        (self.out / f"final-{plan}-{attempt}-review.json").write_text(json.dumps(
+            {"status": status, "summary": summary, "evidence": ["дифф"], "findings": list(findings)},
+            ensure_ascii=False))
+
+    def test_final_review_findings_are_counted_apart_from_the_link_review(self):
+        """Ради чего раздел и сделан: сколько финал нашёл СВЕРХ приёмки звеньев.
+
+        Звенья уже приняты отдельными сессиями приёмщика — значит каждая находка финала это
+        пропуск приёмки звеньев. По этому числу владелец решает, окупается ли финал."""
+        self.write_state()
+        self.write_final("план-1", 1, "done", summary="задача плана принята")
+        self.write_final("план-2", 1, "blocked", summary="не всё", findings=[
+            {"lens": "контракт", "where": "api.ts:258", "problem": "нет Idempotency-Key"},
+            {"lens": "контракт", "where": "mocks.ts:12", "problem": "мок разошёлся"},
+            {"lens": "мок-долг", "where": "warehouse.ts:1541", "problem": "нет computeBatchStatus"}])
+        out = self.run_report().stdout
+        self.assertIn("Вердиктов 2: принято 1, не принято 1. Находок сверх приёмки звеньев: 3.", out)
+        self.assertIn("По линзам: контракт 2, мок-долг 1.", out)
+        self.assertIn("нет Idempotency-Key", out)
+
+    def test_a_night_without_final_review_gets_no_empty_section(self):
+        """При FLEXIRON_FINAL_REVIEW=0 вердиктов нет — пустого раздела быть не должно."""
+        self.write_state()
+        self.assertNotIn("Финальная приёмка", self.run_report().stdout)
+
+    def test_a_verdict_the_call_never_gave_is_not_counted_as_a_finding(self):
+        """Двойной сбой вызова файла не оставляет. Считать сбой пользой приёмки нельзя."""
+        self.write_state()
+        (self.out / "final-план-3-1-review.json").write_text("не json")
+        out = self.run_report().stdout
+        self.assertNotIn("Финальная приёмка", out)
+
     def test_missing_run_is_said_plainly(self):
         (self.out / "run-1" / "state.json").unlink(missing_ok=True)
         result = self.run_report()

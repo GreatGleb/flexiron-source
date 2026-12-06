@@ -7,6 +7,7 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 
@@ -85,6 +86,61 @@ def run_lines(run_dir, repo):
     return lines, len(state["completed"]), len(state.get("blocked", [])), state.get("tokens", 0)
 
 
+# Имя файла вердикта финальной приёмки: final-<слаг задачи плана>-<попытка>-review.json.
+FINAL_NAME = re.compile(r"^final-(?P<plan>.+)-(?P<attempt>\d+)-review\.json$")
+
+
+def final_verdicts(out_dir):
+    """Вердикты финальной приёмки задач плана: [(задача плана, попытка, вердикт)]."""
+    found = []
+    for path in sorted(out_dir.glob("final-*-review.json")):
+        match = FINAL_NAME.match(path.name)
+        verdict = read(path)
+        if match and isinstance(verdict, dict):
+            found.append((match["plan"], int(match["attempt"]), verdict))
+    return sorted(found, key=lambda item: (item[0], item[1]))
+
+
+def final_lines(out_dir):
+    """Что финальная приёмка нашла СВЕРХ приёмки звеньев.
+
+    Каждое звено задачи плана принимает отдельная сессия приёмщика, и только после этого
+    задача целиком уходит на финал. Значит любая находка финала — то, что приёмка звеньев
+    пропустила, и считать её надо отдельно: по этому числу за две-три ночи видно, окупает ли
+    финал свой вызов Opus, или при схеме A он повторяет уже сделанную работу.
+
+    Вердикты, которых вызов не дал вовсе (двойной сбой), в файлах не лежат и в счёт не идут:
+    иначе оборванная связь выглядела бы как польза приёмки.
+    """
+    verdicts = final_verdicts(out_dir)
+    if not verdicts:
+        return []
+    accepted = [plan for plan, _, verdict in verdicts if verdict.get("status") == "done"]
+    lenses = {}
+    findings = 0
+    for _, _, verdict in verdicts:
+        for finding in verdict.get("findings") or []:
+            findings += 1
+            lens = finding.get("lens") or "без линзы"
+            lenses[lens] = lenses.get(lens, 0) + 1
+    lines = ["", "## Финальная приёмка задач плана", "",
+             f"**Вердиктов {len(verdicts)}: принято {len(accepted)}, "
+             f"не принято {len(verdicts) - len(accepted)}. "
+             f"Находок сверх приёмки звеньев: {findings}.**"]
+    if lenses:
+        lines.append("По линзам: " + ", ".join(
+            f"{lens} {count}" for lens, count in sorted(lenses.items(), key=lambda pair: (-pair[1], pair[0]))) + ".")
+    lines.append("")
+    for plan, attempt, verdict in verdicts:
+        items = verdict.get("findings") or []
+        mark = "✅" if verdict.get("status") == "done" else "❌"
+        summary = (verdict.get("summary") or "").strip().replace("\n", " ")
+        lines.append(f"- {mark} {plan} (попытка {attempt}) — находок {len(items)}: {summary[:160]}")
+        for finding in items:
+            lines.append(f"  - [{finding.get('lens')}] `{finding.get('where')}` — {finding.get('problem')}")
+    return lines
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="Каталог ночи или одного прогона")
@@ -117,6 +173,9 @@ def main():
               f"Остановка: {supervisor.get('stopped')}**")
     print()
     print("\n".join(body))
+    final = final_lines(args.out)
+    if final:
+        print("\n".join(final))
     watchdog = args.out / "watchdog.jsonl"
     if watchdog.is_file():
         # Что сторож увидел и сделал: без этого утром подъём ночи неотличим от ровной ночи.
