@@ -159,10 +159,16 @@ class StageNightTest(unittest.TestCase):
         self.assertIn('"b1"', recut.split("Оставшаяся очередь этапа")[1])
 
     def test_hours_since_the_cut_trigger_a_recut_and_zero_turns_it_off(self):
+        # Порог заведомо меньше любой порции: 3.6 мкс против миллисекунд на один git-вызов.
+        # Прежнее значение 0.0001 (0.36 с) сравнивало порог с ДЛИТЕЛЬНОСТЬЮ порции, то есть
+        # проверяло скорость машины: на ноуте порция длиннее 0.36 с и тест зелёный, на машине
+        # ночи короче (замер: вся поддельная ночь 0.80 с) — и тест краснел на исправном коде.
+        # Здесь проверяется проводка: положительные часы доходят до супервизора и дают второй
+        # вызов оператора. Сами часы — граница и единицы — в ProgressReasonTest, без подпроцессов.
         chain = [queue(task("a", plan="1"), task("b", ["a"], plan="1")), queue(task("b2", plan="1"))]
-        self.night(chain, batches=4, extra=["--recut-hours", "0.0001"])   # 0.36 с — меньше порции
+        self.night(chain, batches=4, extra=["--recut-hours", "1e-9"])
         self.assertEqual(self.commits(), ["night: b2", "night: a"])
-        self.assertIn("прошло 0.0001 ч с прошлой нарезки", self.report()["batches"][1]["operator"])
+        self.assertIn("прошло 1e-09 ч с прошлой нарезки", self.report()["batches"][1]["operator"])
         self.assertEqual(self.operator_calls(), 2)
 
     def test_without_hours_the_chain_runs_on_the_first_cut(self):
@@ -233,6 +239,32 @@ class StageNightTest(unittest.TestCase):
         result = self.night([queue(task("a"))], batches=1)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("вне checkout", result.stderr)
+
+
+class ProgressReasonTest(unittest.TestCase):
+    """Часы перерезки: граница и единицы. Чистая функция, без подпроцессов и без часов машины."""
+
+    CUT = 1000.0
+
+    def reason(self, hours, passed, committed=()):
+        stage = {"tasks": [task("a", plan="1")], "cut_at": self.CUT}
+        return supervisor.progress_reason(stage, set(committed), hours, self.CUT + passed)
+
+    def test_progress_reason_counts_hours_from_the_cut(self):
+        self.assertIsNone(self.reason(6, 6 * 3600 - 1))          # секундой раньше срока — рано
+        self.assertEqual(self.reason(6, 6 * 3600), "прошло 6 ч с прошлой нарезки")
+        self.assertEqual(self.reason(6, 10 * 3600), "прошло 6 ч с прошлой нарезки")
+
+    def test_hours_are_hours_and_not_minutes(self):
+        # Единицы ловятся только так: при `hours * 60` вместо `hours * 3600` шесть минут уже
+        # дали бы повод, и ночь звала бы оператора в шестьдесят раз чаще потолка владельца.
+        self.assertIsNone(self.reason(6, 6 * 60))
+
+    def test_zero_hours_never_recuts(self):
+        self.assertIsNone(self.reason(0, 10 ** 6))
+
+    def test_closed_plan_task_outranks_the_clock(self):
+        self.assertEqual(self.reason(6, 10 * 3600, committed={"a"}), "закрыта задача плана 1")
 
 
 if __name__ == "__main__":
