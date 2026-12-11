@@ -1,0 +1,17 @@
+{
+  "_комментарий": "Режим аккаунтов привратника (night-budget-gate.py). План: roo_code/plans/general/night-two-accounts-timer-plan.md. a200 всегда первый; a100 — 50% недели на ночь и догон того, что владелец не тратит.",
+  "accounts": [
+    {"name": "a200", "routing": "/home/corsar/.config/flexiron/night-routing-opus-a200.json",
+     "binary": "/home/corsar/.local/bin/claude-a200", "target_pct": 100, "catch_up": true, "rate": 1.0},
+    {"name": "a100", "routing": "/home/corsar/.config/flexiron/night-routing-opus-a100.json",
+     "binary": "/home/corsar/.local/bin/claude-a100", "target_pct": 50, "catch_up": true,
+     "keep_pct": 3, "safety": 1.5, "rate": 2.0}
+  ],
+  "ledger": "/home/corsar/.local/share/flexiron/accounts-ledger.json",
+  "estimate_pct": {"a200": 1.5, "a100": 3.0},
+  "estimate_floor_pct": 0.4,
+  "deadline_hours": 2,
+  "lead_minutes": 90,
+  "five_hour_max_pct": 95,
+  "min_minutes": 25
+}

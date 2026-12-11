@@ -181,6 +181,35 @@ class SupervisorTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.report()["batches"][0]["gate"], "автор claude; запас 5%")
 
+    def test_operator_follows_the_account_the_gate_chose(self):
+        """Режим аккаунтов: привратник переписал маршрутизацию на второй аккаунт — оператор идёт туда же.
+
+        Без `--operator-binary` бинарь оператора берётся из `work.binary` текущей маршрутизации.
+        """
+        second = self.bin / "claude-second"
+        marker = self.base / "second-called"
+        second.write_text(f"#!/bin/sh\necho x >> {marker}\nexec {self.bin / 'claude'} \"$@\"\n")
+        second.chmod(0o755)
+        gate = self.fake_gate(
+            "import json\n"
+            "routing = pathlib.Path(sys.argv[sys.argv.index('--routing') + 1])\n"
+            "data = json.loads(routing.read_text())\n"
+            f"data['work']['binary'] = {str(second)!r}\n"
+            "routing.write_text(json.dumps(data))\n"
+            "print('автор a100')\n")
+        self.queues.write_text(json.dumps([queue_json("alpha")]))
+        command = [sys.executable, str(SUPERVISOR), "--workspace", str(self.root),
+                   "--routing", str(self.routing), "--operator-prompt", str(self.prompt),
+                   "--out", str(self.out), "--hours", "0.5", "--token-budget", "10000000",
+                   "--max-tasks", "1", "--parallel", "1", "--max-batches", "1", *gate]
+        result = subprocess.run(command, env={**self.env, "NIGHT_TEST_QUEUES": str(self.queues),
+                                              "NIGHT_TEST_MODE": "", "NIGHT_EARLY_POLL_SECONDS": "0.2"},
+                                capture_output=True, text=True, timeout=120)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(list(self.out.glob("operator-*.json")), result.stderr)
+        # Вызовов второго аккаунта больше, чем один автор: оператор тоже пошёл через него.
+        self.assertGreaterEqual(marker.read_text().count("x"), 2)
+
     def test_gate_refusal_ends_the_night_before_the_operator(self):
         gate = self.fake_gate("print('лимит не даёт начать порцию'); sys.exit(3)\n")
         result = self.run_supervisor([queue_json("alpha")], batches=3, extra=gate)

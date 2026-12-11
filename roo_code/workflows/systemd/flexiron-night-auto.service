@@ -1,0 +1,19 @@
+[Unit]
+Description=Flexiron: суточный прогон, два аккаунта Claude (Opus)
+# План: roo_code/plans/general/night-two-accounts-timer-plan.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+# Машинное (пути аккаунтов, план привратника, PATH с venv и ~/.local/bin) — вне репозитория.
+EnvironmentFile=%h/.config/flexiron/night-auto.env
+ExecStart=%h/PycharmProjects/flexiron-source/roo_code/workflows/night-auto.sh
+# Прогон длится почти сутки; останавливать его — дело времени конца, а не systemd.
+TimeoutStartSec=infinity
+TimeoutStopSec=300
+# Упал — поднимет сторож (--resume), а не повтор с нуля: тот начал бы новую ветку.
+Restart=no
+
+[Install]
+WantedBy=default.target

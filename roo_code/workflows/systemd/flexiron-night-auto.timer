@@ -1,0 +1,10 @@
+[Unit]
+Description=Flexiron: суточный прогон в 04:10 (после сброса недели €100 в 04:00)
+
+[Timer]
+OnCalendar=*-*-* 04:10:00
+# Машина была выключена в 04:10 — прогон начнётся при включении, а не пропадёт.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

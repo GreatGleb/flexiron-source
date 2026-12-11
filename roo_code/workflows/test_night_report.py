@@ -85,6 +85,22 @@ class ReportTest(unittest.TestCase):
         self.assertIn("По линзам: контракт 2, мок-долг 1.", out)
         self.assertIn("нет Idempotency-Key", out)
 
+    def test_accounts_mode_shows_what_each_account_gave(self):
+        self.write_state()
+        (self.out / "budget-gate.json").write_text(json.dumps({
+            "estimate": {"a200": 1.5, "a100": 3}, "history": [
+                {"batch": 1, "mode": "a200"}, {"batch": 2, "mode": "a100"}, {"batch": 3, "mode": "a200"}],
+            "seen": {"a200": {"first": 10, "last": 14.6, "night": 30.2, "rate": 1.1},
+                     "a100": {"first": 40, "last": 43, "night": 12}}}))
+        out = self.run_report().stdout
+        self.assertIn("**a200**: порций 2, неделя 10% → 15%, доля ночи за неделю 30.2%, скорость ночи 1.1%/ч", out)
+        self.assertIn("**a100**: порций 1, неделя 40% → 43%, доля ночи за неделю 12.0%", out)
+
+    def test_a_night_without_accounts_gets_no_accounts_section(self):
+        self.write_state()
+        (self.out / "budget-gate.json").write_text(json.dumps({"estimate": {}, "history": []}))
+        self.assertNotIn("Аккаунты Claude", self.run_report().stdout)
+
     def test_a_night_without_final_review_gets_no_empty_section(self):
         """При FLEXIRON_FINAL_REVIEW=0 вердиктов нет — пустого раздела быть не должно."""
         self.write_state()

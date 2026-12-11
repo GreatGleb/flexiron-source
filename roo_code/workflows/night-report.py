@@ -141,6 +141,27 @@ def final_lines(out_dir):
     return lines
 
 
+def account_lines(out_dir):
+    """Режим аккаунтов: сколько каждый аккаунт отдал этому прогону и сколько недели у ночи.
+
+    Числа — из `budget-gate.json` привратника: первый и последний замер недели за прогон,
+    доля ночи за неделю по книге, число порций. По ним владелец видит, что €200 идёт первым
+    и ровно, а €100 — в своей доле (план night-two-accounts-timer-plan.md).
+    """
+    state = read(out_dir / "budget-gate.json")
+    if not isinstance(state, dict) or not state.get("seen"):
+        return []
+    portions = {}
+    for entry in state.get("history", []):
+        portions[entry["mode"]] = portions.get(entry["mode"], 0) + 1
+    lines = ["", "## Аккаунты Claude", ""]
+    for name, seen in state["seen"].items():
+        rate = f", скорость ночи {seen['rate']}%/ч" if seen.get("rate") else ""
+        lines.append(f"- **{name}**: порций {portions.get(name, 0)}, неделя {seen['first']:.0f}% → "
+                     f"{seen['last']:.0f}%, доля ночи за неделю {seen.get('night', 0):.1f}%{rate}")
+    return lines
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="Каталог ночи или одного прогона")
@@ -173,6 +194,9 @@ def main():
               f"Остановка: {supervisor.get('stopped')}**")
     print()
     print("\n".join(body))
+    accounts = account_lines(args.out)
+    if accounts:
+        print("\n".join(accounts))
     final = final_lines(args.out)
     if final:
         print("\n".join(final))

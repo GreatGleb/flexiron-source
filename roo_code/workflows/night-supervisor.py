@@ -57,6 +57,28 @@ def blocked_note(blocked):
             + "\n".join(lines) + "\n")
 
 
+def opus_binary(args):
+    """CLI для оператора и финальной приёмки.
+
+    Флаг `--operator-binary`, если задан. Иначе — бинарь текущей маршрутизации ночи, роль
+    `review`, а если приёмщик не Claude — `work`; так же выбирает свою сессию сторож
+    (`night-watchdog.py` `ask_claude`). В режиме аккаунтов маршрутизацию перед каждой порцией
+    переписывает привратник, и оператор с финалом должны идти на тот же аккаунт. Иначе при исчерпанном первом аккаунте ночь стояла бы на
+    вызове оператора, хотя у второго запас есть (план night-two-accounts-timer-plan.md).
+    """
+    if args.operator_binary:
+        return args.operator_binary
+    try:
+        routing = json.loads(Path(args.routing).read_text())
+    except (OSError, ValueError):
+        return None
+    for role in ("review", "work"):
+        entry = routing.get(role) or {}
+        if entry.get("backend") == "claude" and entry.get("binary"):
+            return entry["binary"]
+    return None
+
+
 def call_operator(root, prompt, model, binary, out_dir, index, done_ids, feedback="", in_work=(),
                   on_start=None):
     """Одна read-only сессия оператора: вернуть очередь задач JSON-ом."""
@@ -616,7 +638,7 @@ def main():
         depends_on — ссылки на закоммиченное: ядро отвергает зависимость от id вне очереди.
         Затем очередь проверяется ядром целиком, как порция.
         """
-        path, queue, _ = call_operator(root, prompt + addendum, args.operator_model, args.operator_binary,
+        path, queue, _ = call_operator(root, prompt + addendum, args.operator_model, opus_binary(args),
                                        args.out, index, done_ids, feedback)
         dropped = [t["id"] for t in queue["tasks"] if t["id"] in committed or t["id"] in banned]
         queue["tasks"] = [t for t in queue["tasks"] if t["id"] not in dropped]
@@ -668,7 +690,7 @@ def main():
         prefix = args.out / f"final-{plan_slug(plan)}-{attempt}-review"
         result_path = prefix.with_suffix(".json")
         backend = ClaudeBackend({"model": args.final_model or args.operator_model,
-                                 **({"binary": args.operator_binary} if args.operator_binary else {})})
+                                 **({"binary": opus_binary(args)} if opus_binary(args) else {})})
         text = (FINAL_REVIEW.format(plan=plan, commits=", ".join(c[:10] for c in commits),
                                     links=json.dumps(list(entry["links"].values()), ensure_ascii=False, indent=2),
                                     diff=diff)
@@ -868,7 +890,7 @@ def main():
                 spent = measure(args.out)
         try:
             queue_path, queue, operator_spent = ready or call_operator(
-                root, prompt, args.operator_model, args.operator_binary, args.out, index, done_ids,
+                root, prompt, args.operator_model, opus_binary(args), args.out, index, done_ids,
                 rejection + blocked_note(blocked))
         # RuntimeError сюда попадает от разбора ответа: оператор, не сумевший выдать
         # очередь, заканчивает ночь отчётом, а не трассировкой в лог.
@@ -905,7 +927,7 @@ def main():
             def early_call(state, in_work, on_start, index=index, done=frozenset(done_ids),
                            earlier=tuple(blocked)):
                 return call_operator(
-                    root, prompt, args.operator_model, args.operator_binary, args.out, index + 1,
+                    root, prompt, args.operator_model, opus_binary(args), args.out, index + 1,
                     done | {c["task"] for c in state["completed"]} | {b["task"] for b in state["blocked"]},
                     blocked_note([*earlier, *(b for b in state["blocked"] if b["task"] not in done)]),
                     in_work=in_work, on_start=on_start)
