@@ -292,6 +292,7 @@ When user mentions a page, bugs, work stage, section, or task continuation — *
 | [`contract-sync.js`](roo_code/workflows/contract-sync.js) | сверка API-контракта: аудит доменов → соглашения → написание → финал. Скил задачи — [`api-contract.md`](roo_code/skills/api-contract.md), план — [`contract-sync-plan.md`](roo_code/plans/api/contract-sync-plan.md) |
 | [`landing-night/night-run.sh`](roo_code/workflows/landing-night/README.md) | лендинг `/`: очередь [`plans/landing/tasks.json`](roo_code/plans/landing/tasks.json), автор → проверка путей → `check.sh` → приёмщик → коммит `night: L-xx`. Перенос ночи из 3D_website |
 | [`night-queue.js`](roo_code/workflows/night-queue.js) | очередь работ после класса 2: раскрой общего контекста → мок-долг → учёт → контракт → сквозные планы → доменные → закрытие сквозного. Потолок расхода на ночь, план — [`night-run-queue-plan.md`](roo_code/plans/general/night-run-queue-plan.md) |
+| [`night-auto.sh`](roo_code/workflows/night-auto.sh) | суточный прогон на Corsair по таймеру `flexiron-night-auto.timer` (04:10): два аккаунта Claude через привратник, только Opus; этапы по порядку из `FLEXIRON_STAGES` (выбор — [`night-stage-pick.py`](roo_code/workflows/night-stage-pick.py)), исполненный этап отдаёт сутки следующему, вставший на владельце помечается `<очередь>.stuck`. План — [`night-two-accounts-timer-plan.md`](roo_code/plans/general/night-two-accounts-timer-plan.md) |
 
 ## MCP Servers
 

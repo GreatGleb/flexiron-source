@@ -32,7 +32,11 @@ class NightAutoTest(unittest.TestCase):
     def run_auto(self, now, end="03:40", plan=None, units=""):
         env = {**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}", "FAKE_UNITS": units,
                "FLEXIRON_BUDGET_PLAN": str(plan or self.plan), "FLEXIRON_ROUTING": "r.json",
-               "FLEXIRON_END": end, "FLEXIRON_NOW": str(now.timestamp()), "FLEXIRON_DRY_RUN": "1"}
+               "FLEXIRON_END": end, "FLEXIRON_NOW": str(now.timestamp()), "FLEXIRON_DRY_RUN": "1",
+               # Очереди нет — этап не начат, выборщик его отдаёт; цепочку этапов гоняет test_night_stage_pick.
+               "FLEXIRON_REPO": str(SCRIPT.parents[2]), "FLEXIRON_OPERATOR_PROMPT": "p.md",
+               "FLEXIRON_STAGE_QUEUE": str(Path(self.tmp.name) / "stage.json")}
+        env.pop("FLEXIRON_STAGES", None)
         return subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=30)
 
     def hours(self, now, end="03:40"):
