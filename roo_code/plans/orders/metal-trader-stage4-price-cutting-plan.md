@@ -65,6 +65,21 @@ git) идёт только локально, в задаче 14; в журнал
 только калькуляторной. Новое решение Р4-22 — услуга резки показывает, что резали. Вопрос 2 §10
 закрыт.
 
+**Правка по решениям владельца (2026-12-13).** Три ответа на вопросы при чтении плана:
+1. **Пересчёт черновика при назначении клиента остаётся, но не молча.** `repriceForGroup` отдаёт
+   уведомление «цены пересчитаны по группе X, было A → стало B» по каждой строке и по итогу и
+   пишет запись в историю заказа (Р4-8, задачи 2, 8, 13, 16, §7 «Этап 6»).
+2. **Резку и гиб можно продавать и за штуку, и за метр.** Единица услуги ножниц и гиба —
+   `uom-pcs` или `uom-m`, у пилы — только `uom-pcs`. За метр количество услуги — суммарная длина
+   линий реза (у листа её даёт раскрой Р4-14) или гиба. Опора — книга листов заказчика А: рубка
+   ножницами там считается по длине реза (у тонкого листа ступенями по длине, у толстого —
+   «евро за мм»), первый и второй рез — отдельно. Отказ `PRICING_SERVICE_UNIT_NOT_PCS` заменён на
+   `PRICING_SERVICE_UNIT_INVALID`, добавлен `CUT_LENGTH_MISSING` (Р4-10, Р4-12, Р4-22, §3, §4,
+   задачи 1, 4, 6а, 7, 10, 12, 14, 16, 17). Ступени цены по толщине листа (тонкий дешевле
+   толстого) одной ценой услуги не выражаются: фирма заводит несколько услуг ножниц или правит
+   цену в строке. Автовыбора услуги по толщине **нет** — П153 остаётся в силе.
+3. **Р4-6 (две модели цены, по умолчанию `cost_plus`) утверждено как есть.**
+
 **Утверждён владельцем:** — (пока не утверждён; дату сюда ставит владелец, задача 0 её проверяет).
 
 ---
@@ -267,6 +282,18 @@ multiplier, isDefault }`. Группа по умолчанию ровно одн
   `repriceForGroup(order)` в `mocks/orders.ts` (задача 8). Каждое место, которое пишет снимок
   (`clientSnapshot`) в существующий заказ, следом зовёт её; `clientSnapshot` сама строки не
   трогает. При создании заказа строк ещё нет, и вызов ничего не меняет.
+- **Пересчёт не бывает молчаливым (решение владельца 2026-12-13).** Менеджер мог уже назвать
+  покупателю сумму черновика. Поэтому `repriceForGroup` возвращает `RepriceNotice | null` (§3):
+  код и множитель группы, по каждой пересчитанной строке — имя, нетто до и после, итог заказа до и
+  после, число строк, которые **не** тронуты из-за ручной цены. `null` — ни одна цена не
+  изменилась (например, множитель новой группы равен прежнему). При не-`null` та же функция пишет
+  запись в историю заказа единственным путём записи — `appendHistory` (`services/mocks/orders.ts`):
+  `property` — «Цены пересчитаны по группе {код}», `oldValue`/`newValue` — итог заказа до и после.
+  Запись остаётся и после перечитывания карточки, а не только во всплывающем сообщении. Ответ
+  эндпоинта, который назначил клиента, несёт поле `repriced: RepriceNotice | null`. Карточка
+  показывает по нему **плашку**, которую закрывает сам менеджер (не тост, который исчезнет сам):
+  «Цены пересчитаны по группе X (×m): N строк, итого A → B», со списком строк по раскрытию и
+  строкой «не тронуты: K строк с ручной ценой», если K > 0.
 - **Смена группы в карточке клиента** цены его существующих заказов не трогает: у заказа снимок.
 
 **Р4-9. Калькулятор — чистый домен `domain/cuttingPrice.ts`, параметры — `pricing.cutting`.**
@@ -281,11 +308,27 @@ multiplier, isDefault }`. Группа по умолчанию ровно одн
 **Р4-10. Цена реза и гиба — цена услуги из справочника (П153).** Система цену реза не
 вычисляет: её назначает фирма ценой услуги (`Service.sellingPrice`, `types/service.ts:19-31`), как
 сегодня у любой услуги заказа (`mockAddOrderService` берёт цену из справочника,
-`services/mocks/orders.ts:2819-2820`). Калькулятор считает только **количество** услуг:
-- резы = `cutCount` по кускам (общий с `cutting.ts`, Л5) + доп. резы, которые вводит менеджер;
+`services/mocks/orders.ts:2819-2820`). Калькулятор считает только **количество** услуг, и оно
+зависит от единицы услуги в справочнике (решение владельца 2026-12-13):
 - услуга резов — `cutting.shearServiceId`, если кусок листовой (`widthMm !== null`), иначе
-  `cutting.sawServiceId`;
-- гибы = `cutSpec.bends`, услуга — `cutting.bendServiceId`;
+  `cutting.sawServiceId`; гибы — `cutting.bendServiceId`;
+- **услуга в штуках** (`uom-pcs`): резы = `cutCount` по кускам (общий с `cutting.ts`, Л5) + доп.
+  резы, которые вводит менеджер; гибы = `cutSpec.bends`;
+- **услуга в метрах** (`uom-m`, разрешено только ножницам и гибу): количество — суммарная длина
+  линий в метрах. Резы ножницами = Σ по кускам `count × cutLineLengthsMm(кусок, лист)` +
+  `cutSpec.extraCutsLengthMm`. Длины линий даёт тот же раскрой «кусок в угол», что и остатки
+  (Р4-14), одной функцией `cutLineLengthsMm` (§3): поперечный рез на всю ширину листа `w_sheet`,
+  если кусок короче листа (`l < l_sheet`), и продольный рез длиной куска `l`, если кусок уже листа
+  (`w < w_sheet`). Кусок, равный листу, линий не даёт. Так же считает книга А: первый и второй рез
+  листа — отдельно, у каждого своя длина. Гибы = `cutSpec.bendsLengthMm` — суммарная длина линий
+  гиба, её вводит менеджер: из куска она не выводится. Длины в метрах — `/ 1000` в полной точности,
+  без округления (П138);
+- в метрах доп. резы или гибы есть (`extraCuts > 0` или `bends > 0`), а их длина `0` —
+  `cut_length_missing` (`CUT_LENGTH_MISSING`, 422): ноль метров при ненулевом числе резов — неправда;
+- пила в метрах — отказ настройки, а не калькулятора (Р4-12): длина линии реза прутка или трубы —
+  сечение, а цену пилы за метр сечения фирмы не назначают;
+- в штуках счёт остаётся прежним — рез на кусок, с сознательной переоценкой (`domain/cutting.ts:355-357`).
+  В метрах лишнего реза нет: линия, которой нет, длины не имеет;
 - цена за единицу каждой услуги — `sellingPrice` из справочника на момент добавления, себестоимость
   — `costPrice`; дальше это обычная строка-услуга со своей маржой, скидкой и правкой цены. Множитель
   группы к ней не применяется (Р4-9).
@@ -307,12 +350,15 @@ multiplier, isDefault }`. Группа по умолчанию ровно одн
   делённая на количество, в полной точности, `listPriceSource = 'calculator'`. В модели
   `cost_plus` у калькуляторной строки цена тоже из прайса. Калькулятор считает от прайса, иначе
   ему нечего показывать. Себестоимость — со склада с долей пропила (Р4-1).
-- Строки-услуги: «рез» (количество = все резы, цена — из справочника услуг, Р4-10), «гибка»
-  (количество = гибы), если гибы есть. У каждой `forItemId` = id строки товара (Р4-22). Какие услуги — настройки
-  `cutting.sawServiceId`, `cutting.shearServiceId`, `cutting.bendServiceId`. Единица услуги обязана
-  быть штукой (`uom-pcs`), иначе отказ настройки `PRICING_SERVICE_UNIT_NOT_PCS`. Причина — З18:
-  резка в сиде идёт «за метр», и количество резов в метрах бессмысленно. Демо-сид получает три новые
-  штучные услуги.
+- Строки-услуги: «рез» (количество = резы в штуках или метры линий реза, цена — из справочника
+  услуг, Р4-10), «гибка» (количество = гибы или метры гиба), если гибы есть. У каждой `forItemId` =
+  id строки товара (Р4-22). Какие услуги — настройки `cutting.sawServiceId`,
+  `cutting.shearServiceId`, `cutting.bendServiceId`. **Допустимые единицы** (решение владельца
+  2026-12-13): пила — только `uom-pcs`; ножницы и гиб — `uom-pcs` или `uom-m`. Другая единица —
+  отказ настройки `PRICING_SERVICE_UNIT_INVALID` (422) с именем настройки. Причина запрета пилы в
+  метрах — Р4-10. Сидовая «Резка» `svc-001` за метр (З18) годится только как ножницы или гиб, пилой
+  её выбрать нельзя. Демо-сид получает три новые услуги: пила и гиб — штучные, ножницы — за метр
+  (так в демо видны оба режима, задача 6а).
 - Количество калькуляторной строки прямо не правится (`QUANTITY_FROM_CUT_SPEC`). Её меняют через
   `PATCH items` с новым `cutSpec`: сервер пересчитывает количество и цену строки, а у её услуг
   резки и гиба (`forItemId` = строка, `serviceId` — одна из трёх настроек) — **количество**.
@@ -363,10 +409,12 @@ multiplier, isDefault }`. Группа по умолчанию ровно одн
   `orders-backend-contract.md`).
 - **Что показывается.** Одна чистая функция `describeServiceSubject(item)` в
   `domain/cuttingPrice.ts`: на входе строка товара, на выходе структура `{ productName, pieces:
-  CutPiece[] | null, quantity, unit, cuts: number | null, bends: number | null }`. У строки с `cutSpec`
-  это куски, резы и гибы. Без `cutSpec` (услугу привязали руками) — товар и количество строки.
+  CutPiece[] | null, quantity, unit, cuts: number | null, bends: number | null, cutLengthM: number |
+  null, bendLengthM: number | null }`. У строки с `cutSpec` это куски, резы и гибы, а длины линий
+  реза и гиба — когда соответствующая услуга в метрах (Р4-10; иначе `null`). Без `cutSpec`
+  (услугу привязали руками) — товар и количество строки.
   Текст собирает i18n один раз (`orders.service_subject_*`, три языка), например «Труба 40×2 —
-  3 × 1000 мм, 2 × 500 мм · 5 резов». Его показывают таблица строк заказа (под именем услуги, вторая
+  3 × 1000 мм, 2 × 500 мм · 5 резов» или «Лист 2 мм — 1000 × 2000 мм · 2 реза, 3,25 м». Его показывают таблица строк заказа (под именем услуги, вторая
   строка ячейки), страница создания заказа и печать документов этапа 3 (вторая строка
   наименования услуги). Второй сборки текста нет (Л5).
 - **Описание выводится, а не хранится.** Строка товара в заказе — уже снимок (П140), её `cutSpec`
@@ -568,6 +616,10 @@ export interface CutSpec {
   pieces: CutPiece[]          // widthMm !== null — кусок листа
   extraCuts: number           // целое ≥ 0
   bends: number               // целое ≥ 0, только лист
+  /** мм, ≥ 0: суммарная длина доп. резов и линий гиба. Читаются, только когда услуга ножниц или
+   *  гиба в метрах (Р4-10); при услуге в штуках — 0 и не читаются. Решение владельца 2026-12-13. */
+  extraCutsLengthMm: number
+  bendsLengthMm: number
   kerfMm: number              // снимок constants.defaultKerfMm или переопределение
   wholePieceMm: { lengthMm: number; widthMm: number | null }   // снимок хлыста/листа (pieceLengthM/pieceAreaM2 + формат)
 }
@@ -577,6 +629,14 @@ export type ListPriceSource = 'price_list' | 'calculator'
 //                 forItemId: string | null   // строка товара, к которой относится услуга (Р4-22)
 // Order += priceGroup: { id: string; code: string; multiplier: number } | null; noDelivery: boolean
 //   priceGroup === null — клиента нет (П135); цена считается с группой по умолчанию (Р4-8)
+/** Р4-8, решение владельца 2026-12-13: что сделал пересчёт черновика при назначении клиента. */
+export interface RepriceNotice {
+  groupCode: string; multiplier: number
+  lines: Array<{ lineId: string; kind: 'item' | 'service'; name: string; netBefore: number; netAfter: number }>
+  totalBefore: number; totalAfter: number   // итог заказа, как его показывает карточка
+  skippedLocked: number                     // строк с ручной ценой (🔒), которые не тронуты
+}
+// Ответ эндпоинта, назначившего клиента (этап 6), += repriced: RepriceNotice | null
 
 // ── domain/orderPricing.ts ──────────────────────────────────────────────────
 // PricingLine += listPrice: number | null      (Р4-7)
@@ -605,14 +665,21 @@ export function roundPiecePrice(value: number, mode: 'half_up' | 'up'): number
 export function kerfQuantity(spec: CutSpec, lineUomId: string): number          // Р4-1, через cutCount и kerfInBatchUnit
 export function kerfCostShare(spec: CutSpec | null, quantity: number, lineUomId: string): number
 export function pieceShare(spec: CutSpec): number                               // Р4-11
-/** Р4-10: сколько резов и гибов и какими услугами. Цен не знает — цена у услуги в справочнике. */
-export function cutServiceCounts(spec: CutSpec, s: CuttingSettings):
-  { ok: true; lines: Array<{ serviceId: string; quantity: number; kind: 'saw' | 'shear' | 'bend' }> }
-  | { ok: false; reason: 'cut_service_not_set' }
+/** Единица услуг резки и гиба — из справочника услуг по id из настроек; пила всегда 'pcs' (Р4-12). */
+export interface CutServiceUnits { shear: 'pcs' | 'm'; bend: 'pcs' | 'm' }
+/** Р4-10: длины линий реза одного куска листа по раскрою Р4-14, мм. Кусок прутка или кусок,
+ *  равный листу, — []. Одна функция и для количества услуги, и для описания «что резали». */
+export function cutLineLengthsMm(piece: CutPiece, sheet: { lengthMm: number; widthMm: number | null }): number[]
+/** Р4-10: сколько резов и гибов и какими услугами — в штуках или метрах по единице услуги.
+ *  Цен не знает — цена у услуги в справочнике. */
+export function cutServiceCounts(spec: CutSpec, s: CuttingSettings, units: CutServiceUnits):
+  { ok: true; lines: Array<{ serviceId: string; quantity: number; unit: 'pcs' | 'm'; kind: 'saw' | 'shear' | 'bend' }> }
+  | { ok: false; reason: 'cut_service_not_set' | 'cut_length_missing' }
 /** Р4-22: что резали — для второй строки услуги в заказе и в документе. */
 export function describeServiceSubject(item: { productName: string; quantity: number; unit: string;
-  cutSpec: CutSpec | null }): { productName: string; pieces: CutPiece[] | null; quantity: number;
-  unit: string; cuts: number | null; bends: number | null }
+  cutSpec: CutSpec | null }, units: CutServiceUnits): { productName: string; pieces: CutPiece[] | null;
+  quantity: number; unit: string; cuts: number | null; bends: number | null;
+  cutLengthM: number | null; bendLengthM: number | null }
 export function partialPieceFactor(share: number, s: CuttingSettings): number
 export function offcutSalePrice(i: { lengthMm: number; widthMm: number | null; weightKg: number | null;
   pricePerUnit: number; kerfMm: number; s: CuttingSettings }): number            // Р4-15
@@ -630,12 +697,13 @@ export interface CutQuote {
   material: { listUnitPrice: number; partialFactor: number; kerfCharged: number; total: number }
   /** Р4-10: количество из cutServiceCounts, цена и себестоимость — из справочника услуг на входе. */
   services: Array<{ serviceId: string; kind: 'saw' | 'shear' | 'bend'; quantity: number;
-    unitPrice: number; unitCost: number; total: number }>
+    unit: 'pcs' | 'm'; unitPrice: number; unitCost: number; total: number }>
   kerfQty: number; remainders: Array<{ lengthMm: number; widthMm: number | null }>
   total: number                    // материал + услуги
 }
 // CutQuoteInput += servicePrices: Record<string, { sellingPrice: number; costPrice: number }>
 //   — цены услуг из справочника передаёт вызывающий; домен в справочник не ходит
+// CutQuoteInput += serviceUnits: CutServiceUnits — единицы услуг тоже передаёт вызывающий (Р4-10)
 
 // ── domain/serviceFolding.ts (новый, Р4-21) ─────────────────────────────────
 export type FoldMode = PricingSettings['foldServices']
@@ -648,7 +716,8 @@ export function foldServicesIntoLines(input: {
 ```
 
 `CutQuoteFailure` — это `cutting_disabled`, `cut_spec_invalid`, `cut_exceeds_piece`,
-`cut_service_not_set`, `unit_not_linear_or_area`, `no_price`. Для каждого есть код провода (§4).
+`cut_service_not_set`, `cut_length_missing`, `unit_not_linear_or_area`, `no_price`. Для каждого
+есть код провода (§4).
 
 ---
 
@@ -667,7 +736,7 @@ export function foldServicesIntoLines(input: {
 | `GET/PATCH /api/clients/:id`, `POST /api/clients` | `+ priceGroupId`. Смена — право (Р4-8), запись в журнал | задача 15 | — |
 | `GET/PATCH /api/products/:id`, `POST /api/products` | `+ profile`. `weightPerWarehouseUnitKg` при `formula` только на выход | с БАГ-09 (поле описывается текстом раздела) | — |
 | `POST /api/orders` | ответ `+ priceGroup`, `noDelivery`. Снимок — `clientSnapshot` | этап 2 | — |
-| `PATCH /api/orders/:id` | `+ noDelivery` | этап 2 | — |
+| `PATCH /api/orders/:id` | `+ noDelivery`. Назначение клиента (`clientId`, вводит этап 6) отвечает `+ repriced: RepriceNotice \| null` (Р4-8) | этап 2 | — |
 | `POST /api/orders/:id/items` | `+ cutSpec?`. При `price_list` или `cutSpec` цену выводит сервер (`unitPrice` игнорируется). Ответ `+ listUnitPrice`, `listPriceSource`, `cutSpec`. Вместе со строкой создаются строки-услуги калькулятора, ответ — `{ item, services }` **только при `cutSpec`**, иначе прежний `OrderItem` | этап 2 | — |
 | `PATCH /api/orders/:id/items/:id` | `+ cutSpec` (пересчёт, Р4-12); `quantity` у строки с `cutSpec` → `QUANTITY_FROM_CUT_SPEC`; `resetPrice` — к прайсу при `listUnitPrice` | этап 2 | — |
 | `POST /api/orders/:id/services`, `PATCH /api/orders/:id/services/:id` | `+ forItemId` (Р4-22): у услуги резки или гиба обязателен (`CUT_SERVICE_NEEDS_ITEM`), чужая строка — `ORDER_ITEM_NOT_FOUND`. Ответ `+ forItemId` | этап 2 | — |
@@ -680,14 +749,16 @@ export function foldServicesIntoLines(input: {
 
 **Коды (новые).** Заказы, в §6 `orders-backend-contract.md` и `ORDERS_REFUSAL_STATUS`:
 `CUTTING_DISABLED` (409), `CUT_SPEC_INVALID` (422), `CUT_EXCEEDS_PIECE` (422), `CUT_SERVICE_NOT_SET`
-(409 — резы или гибы есть, а услуга в настройках не выбрана), `CUT_SERVICE_NEEDS_ITEM` (422 — услуга резки
+(409 — резы или гибы есть, а услуга в настройках не выбрана), `CUT_LENGTH_MISSING` (422 — услуга
+ножниц или гиба в метрах, доп. резы или гибы есть, а их длина 0, Р4-10), `CUT_SERVICE_NEEDS_ITEM` (422 — услуга резки
 или гиба без строки товара, Р4-22), `ITEM_HAS_LINKED_SERVICES` (409 — удаление строки, к которой
 привязаны услуги), `CUT_UNIT_NOT_SUPPORTED` (422), `LIST_PRICE_MISSING` (422 — у товара нет прайса при
 `price_list`), `QUANTITY_FROM_CUT_SPEC` (422), `LINE_NOT_CUT_TO_ORDER` (409 — у строки без
 `cutSpec` или уже порезанной), `ORDER_WEIGHT_INCOMPLETE` (422), `DELIVERY_DISABLED_FOR_ORDER`
 (409), `DELIVERY_TARIFF_DISABLED` (409). Настройки, в каталог `api/settings.md`:
 `PRICE_GROUP_NOT_FOUND`, `PRICE_GROUP_DEFAULT_LOCKED`, `PRICE_GROUP_IN_USE`, `GRADE_NOT_FOUND`,
-`GRADE_IN_USE`, `STEPS_INVALID`, `PRICING_SERVICE_UNIT_NOT_PCS`. Клиенты: `FORBIDDEN_CHANGEPRICEGROUP`,
+`GRADE_IN_USE`, `STEPS_INVALID`, `PRICING_SERVICE_UNIT_INVALID` (422 — пила не в `uom-pcs`, ножницы
+или гиб не в `uom-pcs`/`uom-m`, Р4-12). Клиенты: `FORBIDDEN_CHANGEPRICEGROUP`,
 `PRICE_GROUP_NOT_FOUND`. Товары: `WEIGHT_IS_DERIVED`, `PROFILE_INVALID`, `GRADE_NOT_FOUND`.
 Перед записью каждый код проверяется на правило «код не часть другого кода» (§6
 `orders-backend-contract.md`): `grep -c` по каталогу должен давать ровно одно вхождение-слово.
@@ -758,7 +829,7 @@ src/services/contractRefs.spec.ts` — битых ссылок в файле н�
   - новые разделы «Цены и резка» (`/pricing`), «Ценовые группы», «Марки материала» — формы,
     валидация ступеней (`validateSteps`), коды, обязанности сервера: единственная группа по
     умолчанию, пересчёт веса товаров при смене плотности (Р4-5), проверка единицы услуг
-    (`PRICING_SERVICE_UNIT_NOT_PCS`);
+    (`PRICING_SERVICE_UNIT_INVALID`: пила — штука, ножницы и гиб — штука или метр);
   - `order-permissions` `+ changePriceGroup`;
   - каталог кодов домена.
 - `roo_code/roo-context/api/clients.md` — `priceGroupId` в `GET/POST/PATCH`, право, журнал.
@@ -769,7 +840,9 @@ src/services/contractRefs.spec.ts` — битых ссылок в файле н�
   items`, `DELETE items` (`ITEM_HAS_LINKED_SERVICES`), `POST/PATCH services` (`forItemId`, Р4-22) — без метки. Новые заголовки `cut-quote`, `.../cut`, `/delivery` — с метками по абзацу ниже.
 - `roo_code/plans/orders/orders-backend-contract.md`: §2 «Строка заказа» (`listUnitPrice`,
   `listPriceSource`, `cutSpec`, у услуги `forItemId`), §2 «Заказ» (`priceGroup`, `noDelivery`),
-  §4.2 (правила Р4-7, Р4-8 — цена без клиента и пересчёт при назначении, Р4-12), **§6 коды** из §4
+  §4.2 (правила Р4-7, Р4-8 — цена без клиента и пересчёт при назначении с уведомлением
+  `RepriceNotice` и записью в историю, Р4-10 — количество услуги в штуках или метрах, Р4-12),
+  **§6 коды** из §4
   этого плана, §7 — абзац «третий вид хранимой цены» (Р4-7: почему не `namedUnitPrice` и не
   `manualUnitPrice`).
 - `roo_code/roo-context/api/warehouse.md` — `offcuts/offers`: `orderId`, `salePrice`.
@@ -874,19 +947,29 @@ src` — товары. Поведение не меняется: новые по
   (`cut_spec_invalid`); кусок длиннее хлыста или шире листа (`cut_exceeds_piece`); единица строки
   не `uom-m`/`uom-m2` (`unit_not_linear_or_area`); резы или гибы есть, а их услуга в настройках
   `null` (`cut_service_not_set`);
-- `cutServiceCounts` (Р4-10): резы = `cutCount` по кускам + `extraCuts`, услуга — ножницы у
-  листового куска, иначе пила; гибы — своей услугой. Нулевые количества строк не дают. Цен функция
-  не знает: `quoteCut` берёт `sellingPrice`/`costPrice` из `servicePrices` входа и сам их не
+- `quoteCut` проверяет ещё `extraCutsLengthMm`/`bendsLengthMm` — числа ≥ 0 (`cut_spec_invalid`);
+- `cutServiceCounts` (Р4-10): услуга — ножницы у листового куска, иначе пила; гибы — своей
+  услугой. В штуках резы = `cutCount` по кускам + `extraCuts`, гибы = `bends`. В метрах (только
+  ножницы и гиб, `units` входа) резы = (Σ `count × cutLineLengthsMm` + `extraCutsLengthMm`) / 1000,
+  гибы = `bendsLengthMm` / 1000; доп. резы или гибы есть, а длина 0 — `cut_length_missing`.
+  `cutLineLengthsMm` — по Р4-10, без своей копии раскроя: те же размеры, что у `sheetRemainders`.
+  Нулевые количества строк не дают. Цен функция не знает: `quoteCut` берёт `sellingPrice`/`costPrice` из `servicePrices` входа и сам их не
   меняет — ни группой, ни округлением;
-- `describeServiceSubject` (Р4-22): с `cutSpec` — куски, резы (`cutCount` + `extraCuts`), гибы; без
-  него — `pieces`, `cuts`, `bends` равны `null`, остаются товар и количество строки;
+- `describeServiceSubject` (Р4-22): с `cutSpec` — куски, резы (`cutCount` + `extraCuts`), гибы, а
+  `cutLengthM`/`bendLengthM` — те же числа, что `cutServiceCounts` для услуги в метрах (зовёт её же,
+  своей суммы длин нет — Л5), при услуге в штуках `null`; без `cutSpec` — `pieces`, `cuts`,
+  `bends`, длины равны `null`, остаются товар и количество строки;
 - хранимая цена за единицу = `total / quantity` **без округления** (П138), и
   `round2(listUnitPrice × quantity) === material.total` при любом `rounding`. Это свойство
   проверяется спекой.
 
 Спеки `domain/cuttingPrice.spec.ts`: каждая ветка, границы ступеней (ровно `upTo` и `upTo + ε`),
 `up` против `half_up` на 0,001; `cutServiceCounts` — пруток 3 куска + 1 доп. рез → пила ×4, лист
-2 куска и 2 гиба → ножницы ×2 и гиб ×2, гибов 0 → строки гиба нет, услуга `null` → отказ; цена
+2 куска и 2 гиба → ножницы ×2 и гиб ×2, гибов 0 → строки гиба нет, услуга `null` → отказ;
+**ножницы в метрах:** кусок 1000 × 2000 из листа 1250 × 2500 → линии 1250 и 2000, ×2 куска + доп.
+рез 500 мм → 7,0 м; кусок во всю ширину листа → одна линия; кусок, равный листу, — 0 м и строки
+нет; гиб в метрах 2 гиба и `bendsLengthMm = 0` → `cut_length_missing`; пила при тех же входах
+остаётся в штуках; цена
 услуги в `CutQuote.services` равна `sellingPrice` входа при любой группе заказа;
 `describeServiceSubject` с `cutSpec` и без; неполный хлыст (доля 1 без надбавки), `sheetRemainders` (две
 полосы; кусок на всю ширину — одна; кусок равен листу — ноль), `kerfCostShare` (0 без `cutSpec`),
@@ -897,7 +980,9 @@ src` — товары. Поведение не меняется: новые по
 сумма «куски + резы + остатки + отход» = `bars × whole` на каждом случае. Свойство «хранимая цена × количество = итог» —
 перебором 10 000 случайных входов с фиксированным зерном (как `order-audit-fuzz-domain.spec.ts`).
 **Инверсия (Л9):** сделать `upTo` исключающим — краснеет граница; умножить цену услуги на
-множитель группы — краснеет «цена = `sellingPrice`»; забыть `extraCuts` — краснеет «пила ×4»; округлить хранимую цену до цента — краснеет свойство; убрать `− kerf` у
+множитель группы — краснеет «цена = `sellingPrice`»; забыть `extraCuts` — краснеет «пила ×4»;
+считать в метрах поперечную линию длиной куска, а не листа — краснеет «7,0 м»; забыть
+`extraCutsLengthMm` — краснеет тот же случай; округлить хранимую цену до цента — краснеет свойство; убрать `− kerf` у
 остатка — краснеет «сумма = bars × whole».
 
 Приёмка: `npm run verify`; покрытие — `cuttingPrice.ts` в отчёте. Линзы Л5 (`grep -n "kerf"
@@ -969,8 +1054,8 @@ src/domain/cuttingPrice.ts` — только через импорт из `cutti
   (Р4-21), `cutting.enabled: true`,
   ступени — по 3–4, выдуманные, проходят `validateSteps`; `delivery.enabled: true` со
   `serviceId: 'svc-002'` (штучная, З18);
-- услуги: `svc-006` «Рез пилой», `svc-007` «Рез ножницами», `svc-008` «Гиб» — все `uom-pcs`, у
-  каждой выдуманные `costPrice` и `sellingPrice` (это и есть «цена реза», которую фирма задаёт сама,
+- услуги: `svc-006` «Рез пилой» — `uom-pcs`, `svc-007` «Рез ножницами» — `uom-m` (демо режима «за
+  метр», решение владельца 2026-12-13), `svc-008` «Гиб» — `uom-pcs`; у каждой выдуманные `costPrice` и `sellingPrice` (это и есть «цена реза», которую фирма задаёт сама,
   П153); `pricing.cutting.*ServiceId` указывают на них. Перед этим проверить:
   `grep -rn "svc-00[1-5]\|toHaveCount\|services.length" tests/e2e/admin/products/services.spec.ts
   src/services/mocks/services-refusals.spec.ts` — никто не держится за число услуг. Если держится,
@@ -1045,7 +1130,8 @@ src/domain/cuttingPrice.ts` — только через импорт из `cutti
 
 - маршруты §4 для `pricing`, `price-groups`, `grades` в `mocks/index.ts` рядом с
   `/api/settings/currencies` (`mocks/index.ts:497`, `:1269`); валидация — `validateSteps`
-  (`STEPS_INVALID`), единица услуг (`PRICING_SERVICE_UNIT_NOT_PCS` через `serviceById`),
+  (`STEPS_INVALID`), единица услуг (`PRICING_SERVICE_UNIT_INVALID` через `serviceById`: пила —
+  `uom-pcs`, ножницы и гиб — `uom-pcs` или `uom-m`),
   единственная группа по умолчанию (тем же правилом, что у валют), `GRADE_IN_USE`, `PRICE_GROUP_IN_USE`;
 - `PATCH grades/:id` с `densityKgM3` пересчитывает вес у товаров этой марки с `formula`.
   Функция одна — `weightPerWarehouseUnitFromProfile`;
@@ -1188,7 +1274,11 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
    группы по умолчанию из настроек (Р4-8). Других чтений `order.priceGroup.multiplier` нет.
    `repriceForGroup(order)` — пересчёт по Р4-8 («клиента назначили или сменили»): строки с
    `listPriceSource !== null`, `manualUnitPrice === null` и без заморозки (`isCostFrozen`)
-   пересчитываются тем же путём, что в пп. 2–3. Если этап 6 слит раньше (`grep -n "delta.clientId"
+   пересчитываются тем же путём, что в пп. 2–3. Она же собирает и возвращает `RepriceNotice | null`
+   (§3, решение владельца 2026-12-13): нетто строк до и после, итог заказа до и после, число
+   нетронутых строк с 🔒. При не-`null` пишет одну запись истории через `appendHistory` — второго
+   пути записи в историю нет (`grep -c "auditLog.push" frontend_vue/src/services/mocks/orders.ts`
+   после задачи — то же число, что до неё). Ответ назначения клиента несёт `repriced`. Если этап 6 слит раньше (`grep -n "delta.clientId"
    frontend_vue/src/services/mocks/orders.ts` не пуст — сегодня пуст, З35), его место назначения
    клиента переводится на
    `clientSnapshot` + `repriceForGroup` в этой задаче; иначе этап 6 зовёт их сам (§7).
@@ -1202,8 +1292,9 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
    `listPriceSeed(…, 'calculator')` и строки-услуги (`forItemId`). Отказы `CutQuoteFailure` →
    коды §4; `CUTTING_DISABLED` при выключенном `cutting.enabled`. `PATCH items` с `cutSpec` —
    пересчёт строки и количеств её услуг по Р4-12; `quantity` при `cutSpec` — `QUANTITY_FROM_CUT_SPEC`.
-   Цены услуг в `quoteCut` — `servicePrices` из справочника (`serviceEntry`, тот же, что у
-   `mockAddOrderService`); множитель группы к ним не применяется (Р4-9, Р4-10).
+   Цены и единицы услуг в `quoteCut` — `servicePrices` и `serviceUnits` из справочника
+   (`serviceEntry`, тот же, что у `mockAddOrderService`); множитель группы к ним не применяется
+   (Р4-9, Р4-10). Строка-услуга в метрах создаётся в `uom-m` с количеством из `CutQuote.services`.
    Маршрут `POST /api/orders/:id/cut-quote` — `quoteCut` без записи.
 3а. **Связь услуги со строкой (Р4-22):** `mockAddOrderService` и `mockUpdateOrderService`
    принимают `forItemId`; услуга резки или гиба без него — `CUT_SERVICE_NEEDS_ITEM`, чужой id —
@@ -1235,20 +1326,25 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
 (`priceGroup === null`, заказ собирается прямо в сторе мока, как черновик этапа 6) — цена новой
 строки с множителем группы по умолчанию; `repriceForGroup` после записи снимка с группой ≠ 1 —
 строка `price_list` без ручной цены пересчитана, строка с ручной ценой (🔒) и строка `cost_plus` —
-нет. Ещё в нём: в `price_list` движение
+нет; `RepriceNotice` перечисляет ровно пересчитанную строку с нетто до и после, `skippedLocked = 1`,
+итоги до и после равны итогу заказа до и после записи; в истории заказа ровно одна новая запись
+«Цены пересчитаны по группе {код}»; группа с тем же множителем → `null` и записи нет. Ещё в нём: в `price_list` движение
 себестоимости не двигает цену, а маржу двигает; `unitPrice` от клиента игнорируется; эхо цены
 (П138) — прайс 850 за т × группа 1 в строке в кг возвращается в единице цены как `850`.
 `services/mocks/order-cut-calculator.spec.ts` — строка и услуги, количество без пропила (П150 —
 регресс-тест: 3 куска по 1000 мм → количество ровно 3 м), себестоимость с пропилом
 (`unitCost > fifo` при `kerfMm > 0`), правка количества — отказ, правка `cutSpec` переписывает
 услуги, сумма заказа = сумма разбивки `quoteCut`, цена услуги реза = `sellingPrice` справочника при
-группе ≠ 1. `services/mocks/order-service-subject.spec.ts` (Р4-22) — услуга реза без `forItemId` →
+группе ≠ 1; лист с ножницами в метрах — строка-услуга в `uom-m` с количеством метров линий реза
+(Р4-10), сумма = метры × `sellingPrice`. `services/mocks/order-service-subject.spec.ts` (Р4-22) — услуга реза без `forItemId` →
 `CUT_SERVICE_NEEDS_ITEM`, обычная услуга без него — проходит, чужой id → `ORDER_ITEM_NOT_FOUND`,
 удаление строки с привязанной услугой → `ITEM_HAS_LINKED_SERVICES` и заказ не изменился,
 перепривязка `PATCH` меняет `forItemId`. `services/mocks/order-delivery.spec.ts` —
 ступени, `noDelivery`, неполный вес. `order-audit-*` — зелёные **без правки ожиданий**: в `cost_plus`
 без `cutSpec` поведение прежнее. **Инверсия (Л9):** положить пропил в количество — краснеет
-регресс П150; убрать снимок группы — краснеет «смена группы после создания»; округлить хранимую
+регресс П150; убрать снимок группы — краснеет «смена группы после создания»; не писать запись
+истории при пересчёте — краснеет «ровно одна новая запись»; вернуть `RepriceNotice` при неизменных
+ценах — краснеет «тот же множитель → `null`»; округлить хранимую
 цену до цента — краснеет эхо; снять проверку `forItemId` у услуги реза — краснеет
 `CUT_SERVICE_NEEDS_ITEM`.
 
@@ -1321,8 +1417,9 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
   строки-услуги в заказе остаются;
   ценовые группы (таблица + модалка добавления, «по умолчанию», удаление с подтверждением, тем же
   рисунком, что валюты); марки (таблица, модалка, удаление); резка — выбор трёх услуг (пила, ножницы,
-  гиб) из справочника услуг (`CustomSelect`, только штучные) с подсказкой «цена реза — цена услуги,
-  меняется в справочнике услуг» и ссылкой на него; переключатели и ступени неполного хлыста и
+  гиб) из справочника услуг (`CustomSelect`; для пилы — только штучные, для ножниц и гиба —
+  штучные и метровые, Р4-12) с подсказкой «цена реза — цена услуги, меняется в справочнике услуг;
+  услуга за метр считает длину линий реза» и ссылкой на справочник; переключатели и ступени неполного хлыста и
   обрезка, минимальные длина и ширина обрезка; доставка. Полей цены реза на вкладке нет (П153). Сохранение — clean-slate через общую плашку настроек
   (`useSettings.save`, З24), автосохранения нет;
 - **редактор ступеней** — `components/admin/ui/StepsEditor.vue`: строки «до N → значение»,
@@ -1366,9 +1463,11 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
 - Панель видна при `useFeatureFlag('orderCuttingTool')` **и** `settings.pricing.cutting.enabled`
   (Р4-18) у выбранного товара с `profile` и единицей `uom-m`/`uom-m2`;
 - ввод: куски (длина или ширина × длина, количество), доп. резы, гибы (у листа), ширина реза
-  (по умолчанию `constants.defaultKerfMm`); вывод — разбивка `CutQuote`: количество, материал, надбавка
-  за неполный хлыст, пропил к цене (если `chargeKerf`), услуги «рез ×N» и «гиб ×N» по цене
-  справочника, итог, остаток;
+  (по умолчанию `constants.defaultKerfMm`); если услуга ножниц или гиба в метрах (Р4-10) — ещё
+  поля «длина доп. резов, мм» и «длина гибов, мм», иначе этих полей нет; вывод — разбивка
+  `CutQuote`: количество, материал, надбавка за неполный хлыст, пропил к цене (если `chargeKerf`),
+  услуги «рез ×N» / «рез N м» и «гиб ×N» / «гиб N м» по единице услуги и цене справочника, итог,
+  остаток;
 - расчёт во время ввода — **локально тем же `quoteCut`** (задача 4), без сети на каждое нажатие;
   `POST cut-quote` — один раз перед «Добавить», чтобы показать ответ сервера. Если ответы
   расходятся — тост и блок кнопки (два ответа одного расчёта — признак второй реализации);
@@ -1379,8 +1478,9 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
 
 Приёмка: `npm run verify`; компонентный тест `CutCalculatorPanel.spec.ts` (`// @vitest-environment
 happy-dom`, `vue-rules.md` «Слои тестов»): ввод куска → итог из `quoteCut` в DOM, кусок длиннее
-хлыста → текст причины и `disabled` у кнопки. **Инверсия:** подменить итог константой — тест
-краснеет. Линзы Л1, Л2, Л6, Л9.
+хлыста → текст причины и `disabled` у кнопки; ножницы в метрах → поле длины доп. резов видно, а
+при ножницах в штуках его нет. **Инверсия:** подменить итог константой — тест краснеет. Линзы Л1,
+Л2, Л6, Л9.
 
 ### Задача 13 — карточка заказа: источник цены, `cutSpec`, доставка, итог с НДС, «порезать»
 Зависит от: 8, 9. **Независима от задачи 12** (`OrderCardPage.vue` и таблица против модалки).
@@ -1402,12 +1502,20 @@ happy-dom`, `vue-rules.md` «Слои тестов»): ввод куска → �
 - шапка: группа клиента из снимка (`order.priceGroup`); переключатель «без доставки»
   (`noDelivery`, clean-slate, уходит с `PATCH` заказа); кнопка «Доставка по тарифу» и подсказка
   «по тарифу теперь X», если цена строки доставки расходится с тарифом;
+- **плашка пересчёта по группе (Р4-8, решение владельца 2026-12-13)** — только если этап 6 слит
+  (`grep -n "delta.clientId" frontend_vue/src/services/mocks/orders.ts` не пуст): назначать клиента
+  черновику без него негде, и плашка без вызывающего была бы мёртвым кодом (`npm run deadcode`).
+  Ответ назначения клиента с `repriced !== null` → плашка в карточке «Цены пересчитаны по группе X
+  (×m): N строк, итого A → B», список строк «было → стало» по раскрытию, строка «не тронуты: K
+  строк с ручной ценой» при K > 0; закрывает менеджер, сама не исчезает. Ключи
+  `orders.reprice_notice_*` на трёх языках. Если этап 6 не слит — ничего не делать, стык в §7;
 - ячейка итога строки — переключатель «с НДС» (Р4-17): ввод брутто → `grossToNet` → операция
   `lineTotal`; если недостижимо — подпись «станет X» из `achievableGross`;
 - всё про себестоимость — под `canSeeCost`, как сейчас.
 
 Приёмка: `npm run verify`, `npm run test:unit` (`useOrderCard.spec.ts` дополнить: ввод брутто даёт
-нетто-операцию; `noDelivery` в дельте; услуга реза без строки не уходит в `POST`). Компонентный
+нетто-операцию; `noDelivery` в дельте; услуга реза без строки не уходит в `POST`; если этап 6
+слит — ответ с `repriced` поднимает плашку, с `null` — нет). Компонентный
 тест `OrderItemsTable.spec.ts` (`// @vitest-environment happy-dom`): у привязанной услуги текст
 из `describeServiceSubject` в DOM; **инверсия** — подменить текст константой, тест краснеет.
 Линзы Л1, Л2, Л5 (`grep -rn "service_subject_" src --include=*.vue` — текст собирается одним
@@ -1418,7 +1526,8 @@ happy-dom`, `vue-rules.md` «Слои тестов»): ввод куска → �
 
 `domain/cuttingPrice.golden.spec.ts` на **выдуманных** параметрах: пруток (формула веса),
 круглая труба, профильная труба, табличный профиль (швеллер), лист с гибами (количество услуг
-ножниц и гиба, цена — выдуманная цена услуги), неполный хлыст, обрезок, доставка, оба режима
+ножниц и гиба, цена — выдуманная цена услуги), тот же лист с ножницами за метр (метры линий
+реза по Р4-10), неполный хлыст, обрезок, доставка, оба режима
 округления. Для каждого эталона итог расписан в
 комментарии вручную.
 
@@ -1427,7 +1536,7 @@ happy-dom`, `vue-rules.md` «Слои тестов»): ввод куска → �
 книги отличается от Р4-11, Р4-15 или Р4-16, правится функция в `cuttingPrice.ts`, эталон
 пересчитывается, а отличие записывается в журнал и в решение этого плана. **Цена реза и гиба с
 книгой не сверяется**: в системе её считает не формула, а фирма (П153). Сверяется число резов —
-со счётом резов книги. Строка журнала: «сверено N случаев,
+со счётом резов книги, а у листа ещё длины первого и второго реза — с длинами рубов книги (Р4-10). Строка журнала: «сверено N случаев,
 расхождений 0». **Ни одного значения из книг в репозиторий**: `git diff --stat` после задачи — без
 файлов вне `src/domain/` и журнала. Если книг нет на машине (папка закрыта от git), задача
 **не падает**, а пишет в журнал «сверка с книгами не выполнена — книг нет». Тогда пункт уходит
@@ -1476,7 +1585,8 @@ happy-dom`, `vue-rules.md` «Слои тестов»): ввод куска → �
   содержит `orderCuttingTool: true`, З23) → добавить товар с профилем → куски → разбивка →
   «Добавить» → строка товара с количеством **без пропила** и строки «рез»/«гибка» с суммами из
   ответа сервера (не хардкод — питфолл #64), у каждой услуги — вторая строка «что резали»
-  (Р4-22); правка `cutSpec` переписывает услуги; ячейка
+  (Р4-22); у листа ножницы за метр (сид `svc-007`, задача 6а) — услуга в метрах, вторая строка
+  с длиной реза; правка `cutSpec` переписывает услуги; ячейка
   количества недоступна; «Порезать» → страница склада → обрезки в строке после перечитывания
   карточки;
 - `tests/e2e/admin/orders/order-service-subject.spec.ts` (флаг калькулятора **выключен**): добавить
@@ -1485,7 +1595,9 @@ happy-dom`, `vue-rules.md` «Слои тестов»): ввод куска → �
 - `tests/e2e/admin/orders/order-price-list.spec.ts`: настройка `price_list` → новая строка с
   ценой «прайс × группа» и значком; смена группы клиента → цена **новой** строки другая, старой —
   прежняя (перечитать карточку, а не верить экрану); «сбросить цену» возвращает к прайсу; доставка
-  по тарифу и «без доставки»; ввод итога с НДС;
+  по тарифу и «без доставки»; ввод итога с НДС; если этап 6 слит (признак задачи 13) —
+  назначение клиента черновику со строкой по прайсу поднимает плашку «Цены пересчитаны по группе»
+  с суммами из ответа сервера, а после перечитывания карточки та же запись видна в истории заказа;
 - `tests/e2e/admin/settings/pricing-settings.spec.ts`: вкладка, группы, марки, редактор ступеней
   (неубывающий порядок — ошибка), сохранение и перечитывание.
 
@@ -1514,6 +1626,9 @@ happy-dom`, `vue-rules.md` «Слои тестов»): ввод куска → �
 - Л5: `cd frontend_vue && grep -rn "Math.PI" src --include=*.ts | grep -v spec` — только `domain/profile.ts`;
 - П153: `cd frontend_vue && grep -rnE "sawSpeed|hourRate|minCutPrice|multiCutFactor|byThicknessMm" src` —
   пусто (формулы цены реза нет);
+- решение 2026-12-13 (резка за метр): из корня репозитория `! grep -rn "PRICING_SERVICE_UNIT_NOT_PCS"
+  frontend_vue/src roo_code/roo-context/api roo_code/plans/orders/orders-backend-contract.md` — код
+  выхода 0 (старого кода нет нигде);
 - Р4-19: строка `[контракт]` — «спроектировано впрок» = `P0` из журнала задачи 0: все 13 меток
   сняты вместе с появлением вызовов;
 - Р4-21: `cd frontend_vue && grep -rln "foldServicesIntoLines" src --include=*.ts | grep -v spec` —
@@ -1577,7 +1692,10 @@ Write-back контракта: ни одной ссылки на удалённ�
   (`:168`) даёт ему `t2` из `DimKey`; в задаче 7б `t2` подключается явно.
 - **Этап 6** назначает и меняет клиента черновика (П135/П151, Р6-1). Каждое назначение обязано
   идти через `clientSnapshot`, а следом — `repriceForGroup` (Р4-8, задача 8), чтобы `priceGroup`
-  снимался тем же путём, а строки черновика получали цену группы клиента. Если этап 6 слит раньше
+  снимался тем же путём, а строки черновика получали цену группы клиента. Ответ назначения несёт
+  `repriced` из `repriceForGroup`, а карточка показывает по нему плашку пересчёта (решение
+  владельца 2026-12-13): этап 6 слит раньше — плашку делает задача 13 этого этапа, позже — её
+  делает этап 6 по описанию Р4-8 и §3 (`RepriceNotice`). Если этап 6 слит раньше
   этапа 4, задача 8 переводит его место назначения сама (признак — `grep -n "delta.clientId"
   frontend_vue/src/services/mocks/orders.ts` не пуст).
 
@@ -1628,3 +1746,8 @@ src/services/mocks/index.ts | grep settings` пуст) названы с при�
    есть для показа, это меняет одну задачу (7а, п. 3), но тогда у одного числа будет два хранилища.
 2. ~~Сборка цены реза по книгам А~~ — **закрыт 2026-12-02 решением П153**: цену реза фирма задаёт
    сама ценой услуги, формулы в системе нет (Р4-10).
+3. ~~Молчаливый пересчёт черновика при назначении клиента~~ — **закрыт 2026-12-13**: пересчёт
+   остаётся, с плашкой «было → стало» и записью в историю заказа (Р4-8).
+4. ~~Услуги резки и гиба только поштучно~~ — **закрыт 2026-12-13**: ножницы и гиб — за штуку или
+   за метр, пила — за штуку (Р4-10, Р4-12).
+5. ~~Две модели цены~~ — **закрыт 2026-12-13**: Р4-6 утверждено как есть.
