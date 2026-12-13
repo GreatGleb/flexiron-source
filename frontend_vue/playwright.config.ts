@@ -25,7 +25,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // PW_WORKERS — потолок для машины, где тесты гоняют несколько авторов ночи сразу:
+  // по умолчанию Playwright берёт половину ядер, на Corsair это 16 браузеров на КАЖДОГО.
+  workers: process.env.CI ? 1 : process.env.PW_WORKERS ? Number(process.env.PW_WORKERS) : undefined,
   maxFailures: 0,
 
   /*
