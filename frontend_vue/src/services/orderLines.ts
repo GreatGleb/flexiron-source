@@ -742,7 +742,7 @@ export function batchPickShares(input: {
   lineQuantity: number
 }): OrderLineAllocation[] {
   const shares: OrderLineAllocation[] = []
-  let total = 0
+  let picked = 0
   for (const pick of input.picks) {
     // Нулевой пик ничего не выбирает — это «не выбирал», а не «выбрал ноль».
     if (!(pick.quantity > 0)) continue
@@ -754,7 +754,7 @@ export function batchPickShares(input: {
     if (pick.quantity > offer.free + 1e-9) throw new Error('BATCH_PICK_EXCEEDS_FREE')
     const quantity = fromWarehouseQuantity(pick.quantity, input.lineUomId, input.measure)
     if (quantity <= 0) continue
-    total = round2(total + quantity)
+    picked += pick.quantity
     shares.push({
       batchId: pick.batchId,
       // Номер берётся из того же предложения, из которого взяты единица, цена и
@@ -769,10 +769,23 @@ export function batchPickShares(input: {
       pinned: true,
     })
   }
+  // Обратный перевод округлён `roundQuantity` на каждой доле, и путь строка →
+  // партия → строка не возвращает исходное: строка 7 кг товара с 11,71 кг/м, пик
+  // 0,59778 м, обратно 7,000004 кг — раскладка больше строки (БАГ-01). Пик,
+  // который ровно равен строке в единице партии, и есть вся строка: последняя
+  // доля берёт остаток строки, а не свой перевод. Пик больше строки не
+  // выравнивается — его ловит проверка ниже.
+  const lineInBatch = toWarehouseQuantity(input.lineQuantity, input.lineUomId, input.measure)
+  if (shares.length > 0 && roundQuantity(picked) === roundQuantity(lineInBatch)) {
+    const before = shares.slice(0, -1).reduce((sum, s) => sum + s.quantity, 0)
+    shares[shares.length - 1]!.quantity = roundQuantity(input.lineQuantity - before)
+  }
+  const total = roundQuantity(shares.reduce((sum, s) => sum + s.quantity, 0))
   // Суммарный выбор не превышает того, что строка готова принять. Проверяется
   // ДО первой записи: `recalcOrder` отклонил бы это же, но уже после того, как
-  // доли легли в строку.
-  if (total > input.lineQuantity) throw new Error('BATCH_PICKS_EXCEED_QUANTITY')
+  // доли легли в строку. Сравнение — тем же правилом `roundQuantity`, что у
+  // инварианта `recalcOrder`, а не до сотых.
+  if (total > roundQuantity(input.lineQuantity)) throw new Error('BATCH_PICKS_EXCEED_QUANTITY')
   return shares
 }
 
