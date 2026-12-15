@@ -172,7 +172,7 @@ cd frontend_vue && npx vitest run src/services/apiErrorCode.guard.spec.ts
 
 | код | HTTP | кто бросает | кто читает | есть ли сегодня |
 |---|---|---|---|---|
-| `SUPPLIER_NOT_FOUND` | 404 | чтение карточки, правка, смена статуса, удаление записи аудита | своя таблица кода → ключа i18n; образец — `ORDER_AUDIT_ENTRY_NOT_FOUND` в `frontend_vue/src/services/orderLineEdits.ts:668-682` | только в моке, только у удаления аудита |
+| `SUPPLIER_NOT_FOUND` | 404 | чтение карточки, правка, смена статуса, удаление записи аудита | своя таблица кода → ключа i18n; образец — `ORDER_AUDIT_ENTRY_NOT_FOUND` в `frontend_vue/src/services/orderLineEdits.ts:669-683` | только в моке, только у удаления аудита |
 | `AUDIT_ENTRY_NOT_FOUND` | 404 | `delete_audit_entry` | там же | только в моке |
 | `SUPPLIER_STATUS_INVALID` | 422 | создание, правка, быстрая смена статуса | форма карточки и канбан: перенос обязан откатиться | нет нигде — схема ограничения не несёт (`backend/app/modules/suppliers/shared/models.py:29-31`), а мок присваивает присланное как есть (`frontend_vue/src/services/mocks/suppliers.ts:451-454`) |
 | `SUPPLIER_ADDRESS_TYPE_INVALID` | 422 | создание и правка карточки | панель адресов карточки | нет нигде — три значения существуют комментарием схемы (`backend/app/modules/suppliers/shared/models.py:99-101`) и подставляются литералом (`frontend_vue/src/composables/useSupplierCreate.ts:35`) |

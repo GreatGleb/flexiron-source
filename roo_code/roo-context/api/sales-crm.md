@@ -143,7 +143,7 @@ interface SalesCrmStats {
    (`useSalesCrmDashboard.ts:63-64`), а страница печатает это сырым — `<p>{{ error }}</p>`
    ([`views/admin/sales-crm/SalesCrmPage.vue:106`](../../../frontend_vue/src/views/admin/sales-crm/SalesCrmPage.vue)).
    Таблица перевода кодов в фразы в проекте есть и рядом используется
-   (`ERROR_KEYS` — [`services/orderLineEdits.ts:624`](../../../frontend_vue/src/services/orderLineEdits.ts),
+   (`ERROR_KEYS` — [`services/orderLineEdits.ts:625`](../../../frontend_vue/src/services/orderLineEdits.ts),
    читает её `lineEditErrorKey` — `:415-421`; вызов на чтении карточки заказа —
    [`composables/useOrderCard.ts:422`](../../../frontend_vue/src/composables/useOrderCard.ts) с
    причиной рядом: «A key, not the exception's own words», `:409-411`) — этот домен её не зовёт:
@@ -194,7 +194,7 @@ interface SalesCrmStats {
 
 Обратная сторона важнее: **домен показывает результат чужих событий, не подписываясь ни на одно.**
 Три события заказов — смена статуса, готовность склада, поступление оплаты (`mocks/orders.ts:1964`,
-`:3945`, `:4017`) — двигают ровно те статусы, из которых считаются `activeOrders`, `pendingOrders`
+`:3952`, `:4024`) — двигают ровно те статусы, из которых считаются `activeOrders`, `pendingOrders`
 и `salesMtd`, а дашборд узнаёт об этом только при следующем `onMounted`
 (`useSalesCrmDashboard.ts:70`). Обновления после чужой записи у домена нет: кеша нет, состояние
 создаётся заново на каждый вызов композабла (`useSalesCrmDashboard.ts:8-16`). Пробела здесь нет —

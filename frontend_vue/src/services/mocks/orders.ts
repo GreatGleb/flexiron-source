@@ -2362,7 +2362,9 @@ function rebuildFromBatchPicks(
           productId: item.productId,
           unit: item.unit,
           measure: next,
-          quantity: round2(item.quantity - item.shippedQuantity),
+          // Остаток строки — с точностью количества (`roundQuantity`), а не до
+          // сотых: иначе пик на всю строку 1,234 кг сравнивался бы с 1,23 (БАГ-01).
+          quantity: roundQuantity(item.quantity - item.shippedQuantity),
           picks,
           orderId: order.id,
           lineId: item.id,
@@ -2498,7 +2500,12 @@ export function mockAddOrderItem(
   // Кусков набрали больше, чем в строке. Отказ, а не усечение: обрезок неделим —
   // урезать аллокацию до количества строки значит списать половину куска, которого
   // в природе нет, а молча выбросить лишний кусок значит потерять выбор менеджера.
-  if (chosen.length > 0 && round2(chosen.reduce((sum, a) => sum + a.quantity, 0)) > data.quantity) {
+  // Сравнение — правилом количества (`roundQuantity`), как у инварианта `recalcOrder`:
+  // до сотых обрезок 1,00008 кг проходил под строку 1 кг и падал 500 уже на записи.
+  if (
+    chosen.length > 0 &&
+    roundQuantity(chosen.reduce((sum, a) => sum + a.quantity, 0)) > roundQuantity(data.quantity)
+  ) {
     throw refuse('OFFCUTS_EXCEED_QUANTITY')
   }
   // Выбранные партии — проверены и переведены в единицу строки до первой записи

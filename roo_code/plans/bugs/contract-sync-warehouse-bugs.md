@@ -57,7 +57,7 @@
 
 ## БАГ-02 — строку остатка не заводит никто, и товар с партиями может её не иметь
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:249`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:251`
 **Severity:** High — вкладка «Остатки» и карточка остатка показывают только засеянные товары; партия, созданная для товара без строки, нигде в остатках не появится.
 **Источник:** К6 (производные значения), К2
 
@@ -65,7 +65,7 @@
 
 `stockStore` наполняется единственный раз — из сида (`:215`), и ни одной записи в него больше не
 добавляется: `grep -n "stockStore" frontend_vue/src/services/mocks/warehouse.ts` даёт восемь
-строк (`:215`, `:234`, `:490`, `:546`, `:557`, `:1860`, `:1865`, `:1945`) — все чтения. `push`
+строк (`:217`, `:236`, `:492`, `:548`, `:559`, `:1862`, `:1867`, `:1947`) — все чтения. `push`
 среди них нет.
 
 `mockCreateBatch` (`:680-791`) строки остатка не создаёт. `mockGetStockItem` для товара без
@@ -100,11 +100,11 @@
 
 | вкладка | ключ страницы | ветка мока |
 |---|---|---|
-| остатки | `name` (`frontend_vue/src/views/admin/warehouse/WarehousePage.vue:1355`) | знает `productName` (`frontend_vue/src/services/mocks/warehouse.ts:579`) |
-| остатки | `uomId` (`frontend_vue/src/views/admin/warehouse/WarehousePage.vue:1524`) | ветки нет (`frontend_vue/src/services/mocks/warehouse.ts:577-585`) |
-| партии | `lotCode` (`frontend_vue/src/views/admin/warehouse/WarehousePage.vue:1908`) | ветки нет (`frontend_vue/src/services/mocks/warehouse.ts:657-672`) |
-| обрезки | `offcutType`, `batchNumber`, `lengthMm`, `weightKg`, `uomId`, `location`, `status` (`frontend_vue/src/views/admin/warehouse/WarehousePage.vue:2375`, `:2420`, `:2465`, `:2510`, `:2600`, `:2643`, `:2688`) | знает только `createdAt`, `productName`, `quantity` (`frontend_vue/src/services/mocks/warehouse.ts:974-980`) |
-| дефицит | `uomId`, `status` (`frontend_vue/src/views/admin/warehouse/WarehousePage.vue:3555`, `:3643`) | ветки нет (`frontend_vue/src/services/mocks/warehouse.ts:1753-1764`) |
+| остатки | `name` (`frontend_vue/src/views/admin/warehouse/WarehousePage.vue:1355`) | знает `productName` (`frontend_vue/src/services/mocks/warehouse.ts:581`) |
+| остатки | `uomId` (`frontend_vue/src/views/admin/warehouse/WarehousePage.vue:1524`) | ветки нет (`frontend_vue/src/services/mocks/warehouse.ts:579-587`) |
+| партии | `lotCode` (`frontend_vue/src/views/admin/warehouse/WarehousePage.vue:1908`) | ветки нет (`frontend_vue/src/services/mocks/warehouse.ts:659-674`) |
+| обрезки | `offcutType`, `batchNumber`, `lengthMm`, `weightKg`, `uomId`, `location`, `status` (`frontend_vue/src/views/admin/warehouse/WarehousePage.vue:2375`, `:2420`, `:2465`, `:2510`, `:2600`, `:2643`, `:2688`) | знает только `createdAt`, `productName`, `quantity` (`frontend_vue/src/services/mocks/warehouse.ts:976-982`) |
+| дефицит | `uomId`, `status` (`frontend_vue/src/views/admin/warehouse/WarehousePage.vue:3555`, `:3643`) | ветки нет (`frontend_vue/src/services/mocks/warehouse.ts:1755-1766`) |
 
 Проверка: `sed -n '515,523p' frontend_vue/src/services/mocks/warehouse.ts | grep -c "'uomId'"` → 0;
 `sed -n '859,865p' … | grep -c "'status'"` → 0; `sed -n '1638,1649p' … | grep -c "'uomId'"` → 0.
@@ -119,13 +119,13 @@
 ### Actual
 
 Кнопка есть, ответа нет; движения — единственная вкладка, где все девять ключей покрыты
-(`frontend_vue/src/services/mocks/warehouse.ts:1292-1305`).
+(`frontend_vue/src/services/mocks/warehouse.ts:1294-1307`).
 
 ---
 
 ## БАГ-04 — «нет строки остатка» отвечает двумя разными кодами
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:1986`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:1988`
 **Severity:** Low — каталог кодов домена содержит два имени для одного условия.
 **Источник:** К3 (коды ошибок)
 
@@ -149,7 +149,7 @@
 
 ## БАГ-05 — PATCH остатка возвращает запись без проекции, и карточка показывает засеянные числа
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:622`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:624`
 **Severity:** Medium — сразу после Save на экране количество, стоимость и средняя цена из сида, а не посчитанные из партий; следующий переход по странице их «исправит».
 **Источник:** К4 (формы ответа)
 
@@ -164,7 +164,7 @@
 (`frontend_vue/src/composables/useWarehouseStockCard.ts:150-157`).
 
 Комментарий в самом моке объясняет, почему карточка и список обязаны идти через одну проекцию
-(`frontend_vue/src/services/mocks/warehouse.ts:610-611`) — на PATCH это правило не распространили.
+(`frontend_vue/src/services/mocks/warehouse.ts:612-613`) — на PATCH это правило не распространили.
 
 ### Expected
 
@@ -178,7 +178,7 @@
 
 ## БАГ-06 — чтение журнала и агрегатов молча отвечает пустым, а парное удаление бросает 404
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:1981`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:1983`
 **Severity:** Medium — «сущности нет» и «журнал пуст» неразличимы, и клиент рисует пустую таблицу вместо ошибки.
 **Источник:** К3 (коды ошибок)
 
@@ -263,7 +263,7 @@ resolvable: 0 of 15
 ```
 
 Именно поэтому партия несёт `supplierName` копией (`frontend_vue/src/types/warehouse.ts:80`,
-сортировка по ней — `frontend_vue/src/services/mocks/warehouse.ts:668-669`): проверить копию
+сортировка по ней — `frontend_vue/src/services/mocks/warehouse.ts:670-671`): проверить копию
 нечем, потому что настоящей ссылки нет. Тот же класс, что расхождение имён товара, которое
 закрыл пункт 4e (`frontend_vue/src/services/mocks/warehouse.ts:118-131`), — только здесь оно не
 закрыто.
@@ -284,7 +284,7 @@ resolvable: 0 of 15
 
 ## БАГ-09 — `fileIds` принимается и никуда не пишется
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:774`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:776`
 **Severity:** Medium — файл, приложенный при создании партии или обрезка, исчезает; приложенный при правке — превращается в поле `fileIds` на записи и в списке файлов не появляется.
 **Источник:** К2, К4
 
@@ -299,9 +299,9 @@ files: [],                                          // :776
 ```
 
 Создание обрезка — то же: `OffcutCreatePayload` объявляет `fileIds?`
-(`frontend_vue/src/types/warehouse.ts:359-360`), мок ставит `files: []` (`frontend_vue/src/services/mocks/warehouse.ts:1052`).
+(`frontend_vue/src/types/warehouse.ts:359-360`), мок ставит `files: []` (`frontend_vue/src/services/mocks/warehouse.ts:1054`).
 
-Правка обеих сущностей делает `Object.assign` (`frontend_vue/src/services/mocks/warehouse.ts:871`, `:1222`), то есть массив идентификаторов
+Правка обеих сущностей делает `Object.assign` (`frontend_vue/src/services/mocks/warehouse.ts:873`, `:1224`), то есть массив идентификаторов
 ложится в запись **как `fileIds`**, а `files` не меняется. Карточка при этом уверена, что после
 Save сервер вернул новый набор: `originalFiles.value = updated.files ? … : []`
 (`frontend_vue/src/composables/useWarehouseBatch.ts:305`).
@@ -343,8 +343,8 @@ Save сервер вернул новый набор: `originalFiles.value = upd
    `createOffcut(form)` при `form: OffcutCreatePayload & { locationRack; … }`
    (`frontend_vue/src/composables/useWarehouseOffcutCreate.ts:32-54`, `:301-311`).
 
-Мок принимает всё: `Object.assign(batch, delta, …)` (`frontend_vue/src/services/mocks/warehouse.ts:871`),
-`Object.assign(offcut, data, …)` (`:1107`).
+Мок принимает всё: `Object.assign(batch, delta, …)` (`frontend_vue/src/services/mocks/warehouse.ts:873`),
+`Object.assign(offcut, data, …)` (`:1109`).
 
 Тот же класс, что БАГ-09 соседа (см. `contract-sync-products-bugs.md`, п. 9 —
 `weightPerWarehouseUnitKg`).
@@ -361,7 +361,7 @@ Save сервер вернул новый набор: `originalFiles.value = upd
 
 ## БАГ-11 — удаление партии не трогает ни движения, ни обрезки, ни журнал
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:931-936`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:933-938`
 **Severity:** High — после удаления партии её движения и обрезки остаются в хранилище с несуществующим `batchId`; вкладка движений покажет строки партии, которой нет, а `writeMovement` для такого обрезка бросит `BATCH_NOT_FOUND`.
 **Источник:** К2, К6 (транзакционность)
 
@@ -419,7 +419,7 @@ for (const batch of batchesRes.items) {
 (`:54`), а не у первой или преобладающей.
 
 Ровно ту же сумму сервер мог бы дать одним ответом: `mockGetBatchAggregates` считает её из того же
-`movementStore` (`frontend_vue/src/services/mocks/warehouse.ts:1530-1566`).
+`movementStore` (`frontend_vue/src/services/mocks/warehouse.ts:1532-1568`).
 
 ### Expected
 
@@ -433,7 +433,7 @@ N+1 на каждое открытие карточки.
 
 ## БАГ-13 — возврат, записанный заказами, не уменьшает агрегат продажи и не гасит активную продажу
 
-**File:** `frontend_vue/src/services/mocks/orders.ts:3980`
+**File:** `frontend_vue/src/services/mocks/orders.ts:3987`
 **Severity:** High — после отмены отгрузки или возврата клиента партия продолжает показывать проданным то, что вернулось; остаток при этом увеличивается, то есть два экрана об одной партии говорят разное.
 **Источник:** К2 (кросс-доменное), К6
 
@@ -449,14 +449,14 @@ if (m.type === 'return') {
   continue
 }
 ```
-(`frontend_vue/src/services/mocks/warehouse.ts:1541-1546`, тот же код в `computeBatchStatus`
-`:314-318`; список — `:355-363`: `sale`, `expense`, `write-off`, `production`,
+(`frontend_vue/src/services/mocks/warehouse.ts:1543-1548`, тот же код в `computeBatchStatus`
+`:316-320`; список — `:357-365`: `sale`, `expense`, `write-off`, `production`,
 `return-to-supplier`, `storage`, `offcut`.)
 
 Домен заказов пишет туда другое:
 
 ```
-frontend_vue/src/services/mocks/orders.ts:3864   referenceType: 'order-shipment'
+frontend_vue/src/services/mocks/orders.ts:3871   referenceType: 'order-shipment'
 :3435   referenceType: 'order-shipment-cancelled'
 :3780   referenceType: 'order-return'
 :3792   referenceType: 'order-return-writeoff'
@@ -465,9 +465,9 @@ frontend_vue/src/services/mocks/orders.ts:3864   referenceType: 'order-shipment'
 Ни одно из четырёх в списке не значится, значит агрегат `sale` не уменьшается никогда.
 
 Второе следствие — активные продажи. `mockGetBatchActiveSales` сопоставляет возвраты продажам по
-`referenceId` (`frontend_vue/src/services/mocks/warehouse.ts:1572-1583`). У отмены отгрузки
-`referenceId = shipment.id` совпадает с продажей (`frontend_vue/src/services/mocks/orders.ts:3865`, `:3978`) — здесь совпадение
-случайно верное. У возврата клиента `referenceId = orderReturn.id` (`frontend_vue/src/services/mocks/orders.ts:4372`), и он не
+`referenceId` (`frontend_vue/src/services/mocks/warehouse.ts:1574-1585`). У отмены отгрузки
+`referenceId = shipment.id` совпадает с продажей (`frontend_vue/src/services/mocks/orders.ts:3872`, `:3985`) — здесь совпадение
+случайно верное. У возврата клиента `referenceId = orderReturn.id` (`frontend_vue/src/services/mocks/orders.ts:4379`), и он не
 совпадает ни с одной продажей: возвращённое остаётся «активной продажей» навсегда.
 
 Старый контракт называет ещё третий словарь: `"sale" | "purchase_order" | "work_order" |
@@ -501,7 +501,7 @@ frontend_vue/src/services/mocks/orders.ts:3864   referenceType: 'order-shipment'
 
 Сервер при этом различает десять случаев: `BATCH_NOT_FOUND`, `CUTTING_NO_OFFCUTS`,
 `CUTTING_KERF_NOT_APPLICABLE`, `INSUFFICIENT_QUANTITY`, `CUTTING_QUANTITY_MISMATCH`
-(`frontend_vue/src/services/mocks/warehouse.ts:1621`, `:1623`, `:1634`, `:1644`, `:1649`) плюс
+(`frontend_vue/src/services/mocks/warehouse.ts:1623`, `:1625`, `:1636`, `:1646`, `:1651`) плюс
 пять из домена — `BATCH_UNIT_NOT_SUPPORTED`, `OFFCUT_DIMENSION_MISSING`,
 `OFFCUT_PIECES_NOT_INTEGER`, `CUTTING_NEGATIVE_AMOUNT`, `CUTTING_SOURCE_PIECES_INVALID`
 (`frontend_vue/src/domain/cutting.ts:52-58`).
@@ -511,7 +511,7 @@ frontend_vue/src/services/mocks/orders.ts:3864   referenceType: 'order-shipment'
 ### Expected
 
 Каждый код доходит до человекочитаемого сообщения — как это сделано у строки заказа
-(`frontend_vue/src/services/orderLineEdits.ts:716`).
+(`frontend_vue/src/services/orderLineEdits.ts:717`).
 
 ### Actual
 
@@ -539,7 +539,7 @@ frontend_vue/src/services/mocks/orders.ts:3864   referenceType: 'order-shipment'
 `sed -n '71,86p' frontend_vue/src/domain/cutting.ts | grep -c 'uom-m3'` → 0.
 
 Партия в `uom-m3` даёт `BATCH_UNIT_NOT_SUPPORTED` (`frontend_vue/src/domain/cutting.ts:52-53`) и на резке
-(`frontend_vue/src/services/mocks/warehouse.ts:1643`), и на ручном создании обрезка (`:1020-1021`).
+(`frontend_vue/src/services/mocks/warehouse.ts:1645`), и на ручном создании обрезка (`:1022-1023`).
 Арендатор, добавивший свою единицу настройками, попадёт туда же.
 
 ### Expected
@@ -555,7 +555,7 @@ frontend_vue/src/services/mocks/orders.ts:3864   referenceType: 'order-shipment'
 
 ## БАГ-16 — списки обрезков и дефицита отдают запись целиком вместо списочной
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:981`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:983`
 **Severity:** Low — на проводе едут поля, которых списочный тип не объявляет, включая журналы аудита каждой строки.
 **Источник:** К4 (формы ответа)
 
@@ -575,8 +575,8 @@ return paginate(filtered, pagination.page, pagination.pageSize)     // :1651 д�
 У дефицита 11 против 15 (`:469-490` против `:442-467`), лишними — `suggestedOrderQty`,
 `purchaseOrderId`, оба таймстампа и **`auditLog`**.
 
-У партий и движений проекция есть: `toBatchListItem` (`frontend_vue/src/services/mocks/warehouse.ts:686-701`), `toMovementListItem`
-(`:1120-1137`), и оба применяются (`:612`, `:1192`).
+У партий и движений проекция есть: `toBatchListItem` (`frontend_vue/src/services/mocks/warehouse.ts:688-703`), `toMovementListItem`
+(`:1122-1139`), и оба применяются (`:614`, `:1194`).
 
 ### Expected
 
@@ -603,7 +603,7 @@ return paginate(filtered, pagination.page, pagination.pageSize)     // :1651 д�
 Тип фронта — 21 поле (`frontend_vue/src/types/warehouse.ts:247-289`), и без `lengthMm`,
 `widthMm`, `thicknessMm`, `weightKg` не работают ни таблица размеров
 (`frontend_vue/src/domain/cutting.ts:71-86`), ни предложение куска строке заказа
-(`frontend_vue/src/services/mocks/warehouse.ts:1161-1177`), ни вывод веса
+(`frontend_vue/src/services/mocks/warehouse.ts:1163-1179`), ни вывод веса
 (`frontend_vue/src/composables/useWarehouseOffcutCard.ts:243-251`).
 
 Плюс на схеме есть **вторая** ссылка на партию — `parent_batch_id` (`:153-157`), которой во
@@ -661,7 +661,7 @@ if (err?.code === 'BATCH_LINKED_TO_ORDER' || err?.message === 'BATCH_LINKED_TO_O
 У `ApiRequestError` код лежит в `code`, а `message` — человеческий текст сервера
 (`frontend_vue/src/types/api.ts:26-31`, заполнение `frontend_vue/src/services/api.ts:117-124`).
 Совпадение `message` работает только под моками, где код бросается голым `Error`
-(`frontend_vue/src/services/mocks/warehouse.ts:1229`).
+(`frontend_vue/src/services/mocks/warehouse.ts:1231`).
 
 Тот же класс, что БАГ-01 соседа (см. `contract-sync-products-bugs.md`, п. 1).
 
@@ -677,7 +677,7 @@ if (err?.code === 'BATCH_LINKED_TO_ORDER' || err?.message === 'BATCH_LINKED_TO_O
 
 ## БАГ-19 — удаление обрезка не спрашивает, кто на нём стоит, и не возвращает металл партии
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:1226-1231`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:1228-1233`
 **Severity:** High — кусок, названный в разбивке строки заказа, удаляется без возражений; движение `offcut`, списавшее его материал, остаётся в журнале, и металл исчезает из обоих мест.
 **Источник:** К6 (транзакционность), К2
 
@@ -713,7 +713,7 @@ export async function mockDeleteOffcut(id: string): Promise<void> {   // :1111
 
 ## БАГ-20 — `categoryIds` уходит в запрос движений и дефицита и не фильтрует ничего
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:1271-1289`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:1273-1291`
 **Severity:** Medium — фильтр по категории на вкладках «Движения» и «Дефицит» нарисован и не работает.
 **Источник:** К2
 
@@ -722,7 +722,7 @@ export async function mockDeleteOffcut(id: string): Promise<void> {   // :1111
 Клиент собирает параметр (`frontend_vue/src/services/warehouseService.ts:201-202` для движений,
 `:234-235` для дефицита), ветка мока его читает и передаёт
 (`frontend_vue/src/services/mocks/index.ts:766`, `:790`), сигнатура функции его объявляет
-(`frontend_vue/src/services/mocks/warehouse.ts:1260`, `:1716`) — и в теле фильтра по нему нет:
+(`frontend_vue/src/services/mocks/warehouse.ts:1262`, `:1718`) — и в теле фильтра по нему нет:
 
 ```
 sed -n '1156,1174p' frontend_vue/src/services/mocks/warehouse.ts | grep -c categoryIds   → 0
@@ -762,14 +762,14 @@ const response = await getOffcuts(
 ```ts
 filtered = filtered.filter((m) => m.batchNumber.toLowerCase().includes(filters.batchNumber!.toLowerCase()))
 ```
-(`frontend_vue/src/services/mocks/warehouse.ts:1281-1284`, у обрезков `:968-971`), то есть партия
+(`frontend_vue/src/services/mocks/warehouse.ts:1283-1286`, у обрезков `:970-973`), то есть партия
 `INV-2025-1` подтянет журнал `INV-2025-10`.
 
 Уникальности номера нет ни в моке (`mockCreateBatch` не проверяет — `:680-791`), ни на схеме
 (`batch_number: String(100)` без `unique` — `backend/app/modules/warehouse/shared/models.py:33`).
 Настоящая ссылка при этом есть: `WarehouseMovement.batchId`
 (`frontend_vue/src/types/warehouse.ts:388`) и `WarehouseOffcut.batchId` (`:250`), и мок движений
-уже умеет фильтровать по `productId` и `offcutId` точным совпадением (`frontend_vue/src/services/mocks/warehouse.ts:1279`, `:1286`).
+уже умеет фильтровать по `productId` и `offcutId` точным совпадением (`frontend_vue/src/services/mocks/warehouse.ts:1281`, `:1288`).
 
 ### Expected
 
@@ -797,7 +797,7 @@ filtered = filtered.filter((m) => m.batchNumber.toLowerCase().includes(filters.b
 `frontend_vue/src/composables/useWarehouse.ts:367-374`).
 
 `currency` мок игнорирует и в принципе: движение всегда получает валюту партии —
-`currency: batch.currency` (`frontend_vue/src/services/mocks/warehouse.ts:1364`), поля `data.currency`
+`currency: batch.currency` (`frontend_vue/src/services/mocks/warehouse.ts:1366`), поля `data.currency`
 `writeMovement` не читает вовсе.
 
 ### Expected
@@ -825,8 +825,8 @@ filtered = filtered.filter((m) => m.batchNumber.toLowerCase().includes(filters.b
 
 - `WarehouseMovement.offcutId: string | null` (`frontend_vue/src/types/warehouse.ts:391`);
 - `movesOffcut()` — единственное правило «движение двигает кусок, а не партию»
-  (`frontend_vue/src/services/mocks/warehouse.ts:442-444`), применяется в четырёх местах
-  (`:313`, `:402`, `:1267`, `:1425`);
+  (`frontend_vue/src/services/mocks/warehouse.ts:444-446`), применяется в четырёх местах
+  (`:315`, `:404`, `:1269`, `:1427`);
 - статус куска ставится по типу движения именно для `offcutId != null` (`:1337-1344`);
 - журнал куска в карточке фильтруется по нему (`frontend_vue/src/composables/useWarehouseOffcutCard.ts:170`).
 
@@ -857,7 +857,7 @@ filtered = filtered.filter((m) => m.batchNumber.toLowerCase().includes(filters.b
 пустоту:
 
 ```ts
-productName: { ru: '', en: '', lt: '' },     // frontend_vue/src/services/mocks/warehouse.ts:1862
+productName: { ru: '', en: '', lt: '' },     // frontend_vue/src/services/mocks/warehouse.ts:1864
 ```
 
 Путь заказа заполняет её одной строкой на все три языка (`:1692`). Поиск по вкладке дефицита
@@ -914,7 +914,7 @@ export type DeficitStatus = 'open' | 'in_progress' | 'ordered' | 'resolved' | 'c
 
 ## БАГ-26 — ручное создание нехватки заполняет шесть полей константами
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:1862-1869`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:1864-1871`
 **Severity:** Medium — созданная руками запись всегда «штуки», всегда без имени товара и всегда с нулевым текущим остатком, каким бы он ни был на самом деле.
 **Источник:** К6 (значения по умолчанию)
 
@@ -951,7 +951,7 @@ suggestedOrderQty: null,                  // :1749
 
 ## БАГ-27 — выгрузка CSV это заглушка, игнорирующая вкладку и все фильтры
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:1973-1975`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:1975-1977`
 **Severity:** Medium — кнопка «Экспорт» на пяти вкладках сохраняет файл с текстом `mock-csv-data`; 58 строк сборки параметров в клиенте не проверяются ничем.
 **Источник:** К2
 
@@ -1031,7 +1031,7 @@ product_id: Mapped[uuid.UUID] = mapped_column(
 
 ## БАГ-29 — `minStock` живёт в двух разных сторах, и его правка не меняет ни дефицит, ни уведомление
 
-**File:** `frontend_vue/src/services/mocks/warehouse.ts:536`, `frontend_vue/src/services/mocks/products.ts:14257`, `frontend_vue/src/types/warehouse.ts:627-628`
+**File:** `frontend_vue/src/services/mocks/warehouse.ts:538`, `frontend_vue/src/services/mocks/products.ts:14257`, `frontend_vue/src/types/warehouse.ts:627-628`
 **Severity:** Medium — порог, поставленный на карточке товара, не влияет на склад; переход через порог не является событием ни для кого
 **Источник:** К5 (производные значения), К6 (события)
 
@@ -1053,8 +1053,8 @@ product_id: Mapped[uuid.UUID] = mapped_column(
 ```ts
 isDeficit: row.minStock !== null && totalQuantity < row.minStock,
 ```
-(`mocks/warehouse.ts:508`, в проекции `projectStockRow`, через которую идут и список
-`mockGetStockOverview` (`:490`), и карточка `mockGetStockItem` (`:545-551`)).
+(`mocks/warehouse.ts:510`, в проекции `projectStockRow`, через которую идут и список
+`mockGetStockOverview` (`:492`), и карточка `mockGetStockItem` (`:547-553`)).
 
 Поэтому перехода через порог не существует как момента: признак появляется и исчезает молча при
 следующем чтении, и подписаться на него нечему.
@@ -1062,7 +1062,7 @@ isDeficit: row.minStock !== null && totalQuantity < row.minStock,
 **Уведомление говорит про порог, но рождается не от него.** Текст `stock_deficit` — «достиг нижнего
 лимита остатка» / «has reached minimum stock level» (`mocks/notifications.ts:648-651`), а
 единственный вызыватель — открытие новой записи нехватки под заказ, попросивший больше, чем лежит
-(`mocks/warehouse.ts:1721`, условие — только **вновь открытая** нехватка). Правка `minStock` не зовёт
+(`mocks/warehouse.ts:1723`, условие — только **вновь открытая** нехватка). Правка `minStock` не зовёт
 эмиттер ни разу: `grep -c notifyStockDeficit` по местам правки порога → 0.
 
 **Карточка товара о дефиците не знает вовсе.** `grep -rn isDeficit` по

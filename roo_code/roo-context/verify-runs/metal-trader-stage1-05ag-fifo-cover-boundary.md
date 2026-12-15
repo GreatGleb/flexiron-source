@@ -171,15 +171,15 @@ exit=0
 
 - `orders.md:188` — `mocks/orders.ts:1492` → `topUpLadder` и `:3126` — определение
   самой функции;
-- `orders.md:370` — `mocks/orders.ts:2518` → `coverFromStock`, вызов в
+- `orders.md:370` — `mocks/orders.ts:2525` → `coverFromStock`, вызов в
   `mockAddOrderItem`;
-- `orders.md:393` — `mocks/orders.ts:3526` → `uomIdFromOrderLineUnit`, вызов при
+- `orders.md:393` — `mocks/orders.ts:3533` → `uomIdFromOrderLineUnit`, вызов при
   записи дефицита (`syncShortages`);
-- `orders.md:1394` — `mocks/orders.ts:3943` и `:4577`, обе строки с
+- `orders.md:1394` — `mocks/orders.ts:3950` и `:4577`, обе строки с
   `SHIPMENT_ALREADY_INVOICED`;
-- `orders.md:411` — `mocks/orders.ts:2590` → `mockUpdateOrderItem`, объявление
+- `orders.md:411` — `mocks/orders.ts:2597` → `mockUpdateOrderItem`, объявление
   функции;
-- `orders.md:460` — `mocks/orders.ts:2750` → `mockDeleteOrderItem`, объявление
+- `orders.md:460` — `mocks/orders.ts:2757` → `mockDeleteOrderItem`, объявление
   функции.
 
 Каждое число сверено с содержимым целевой строки: `grep -n` по `orders.ts` и

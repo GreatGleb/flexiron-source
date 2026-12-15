@@ -226,7 +226,7 @@
 - Флаг «сервер ответил» — `settled` (`frontend_vue/src/composables/useSettings.ts:99`).
 - Сид ролей на три права — `seeCost` (`frontend_vue/src/services/mocks/settings.ts:66-70`).
 - Мок отказывает своими кодами: `FORBIDDEN_MANUALCOST`
-  (`frontend_vue/src/services/orderLineEdits.ts:665`), собираются конкатенацией
+  (`frontend_vue/src/services/orderLineEdits.ts:666`), собираются конкатенацией
   (`frontend_vue/src/services/mocks/orders.ts:1992`).
 - Код отказа вырезается из ответа один раз, общей функцией: `errorCode`
   (`frontend_vue/src/services/apiErrorCode.ts:41-48`), и все вызывающие сравнивают его
@@ -377,7 +377,7 @@ N  = число элементов домена D, существовавших 
 Домен **не заводит** собственных кодов отказа по праву. В частности, ни один доменный каталог
 ошибок не содержит кода, начинающегося с `FORBIDDEN_`: два таких кода существуют сегодня в
 заказах и исчезают вместе с переходной формой П15
-(`frontend_vue/src/services/orderLineEdits.ts:665-666`).
+(`frontend_vue/src/services/orderLineEdits.ts:666-667`).
 
 Почему это не вкусовщина: сопоставление кода с переводом идёт **равенством**
 (`frontend_vue/src/services/apiErrorCode.ts:50-58`), поэтому доменный код отказа — это ключ

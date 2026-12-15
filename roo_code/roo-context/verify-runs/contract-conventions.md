@@ -50,7 +50,7 @@ cd frontend_vue && CONTRACT_REFS=roo_code/roo-context/api/00-conventions.md \
 (`'FORBIDDEN_' + right.toUpperCase()` — кода `FORBIDDEN_CORRECTION` дословно в файле нет),
 `router/index.ts:258-318` (восемь попаданий `adminWarehouse`), `types/config.ts:3`
 (`FieldType` из шести значений), `useAuditFeed.ts:68` (`page.value = result.page`),
-`services/mocks/warehouse.ts:817-819` (запрет чужой валюты партии).
+`services/mocks/warehouse.ts:819-821` (запрет чужой валюты партии).
 
 ## Итерация 2
 

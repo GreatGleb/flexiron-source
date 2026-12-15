@@ -98,8 +98,8 @@ $ cd frontend_vue && grep -n "useFeatureFlag\|batchPickOn" src/views/admin/order
 ```
 $ cd frontend_vue && grep -rn "BATCH_PICK_EXCEEDS_FREE" src --include=*.ts | grep -v spec
 src/services/orderLines.ts:754:    if (pick.quantity > offer.free + 1e-9) throw new Error('BATCH_PICK_EXCEEDS_FREE')
-src/services/mocks/orders.ts:5444:  BATCH_PICK_EXCEEDS_FREE: 422,
-src/services/orderLineEdits.ts:735:  ['BATCH_PICK_EXCEEDS_FREE', 'orders.error_batch_pick_exceeds_free'],
+src/services/mocks/orders.ts:5451:  BATCH_PICK_EXCEEDS_FREE: 422,
+src/services/orderLineEdits.ts:736:  ['BATCH_PICK_EXCEEDS_FREE', 'orders.error_batch_pick_exceeds_free'],
 ```
 
 Вторая и третья строки — каталог статуса и каталог фразы, а не второе правило: сравнение

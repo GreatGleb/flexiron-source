@@ -61,6 +61,46 @@ describe('граница раскладки возвращает ровно ко
     expect(pinned[0]!.quantity).toBe(1.2)
   })
 
+  // Количество строки точнее сотых: остаток строки, округлённый `round2`, расходился с
+  // пиком — 1,234 → 1,23 давал ложный отказ, 12,345 → 12,35 пропускал перебор в 500.
+  it.each([
+    [1.234, 'kg', 'uom-kg'],
+    [12.345, 'kg', 'uom-kg'],
+    [33.333333, 'm', 'uom-m'],
+  ] as const)(
+    'выбор партии на всю строку %s %s проходит и складывается ровно',
+    (qty, unit, uomId) => {
+      const orderId = freshOrderId()
+      const item = mockAddOrderItem(orderId, {
+        productId: 'prod-004',
+        quantity: qty,
+        unit,
+        unitPrice: 2,
+      })
+      const pick = toWarehouseQuantity(qty, uomId, item.measure)
+
+      const picked = mockUpdateOrderItem(orderId, item.id, {
+        batchPicks: [{ batchId: 'whb-077', quantity: pick }],
+      })
+
+      expect(allocated(picked)).toBe(qty)
+    },
+  )
+
+  it('обрезок длиннее строки — отказ OFFCUTS_EXCEED_QUANTITY, а не 500', () => {
+    // `who-009`: 926 мм трубы `prod-021` (1,08 кг/м) = 1,00008 кг — больше строки 1 кг
+    // на десятитысячные. До сотых это «не больше», и строка падала уже на записи.
+    expect(() =>
+      mockAddOrderItem(freshOrderId(), {
+        productId: 'prod-021',
+        quantity: 1,
+        unit: 'kg',
+        unitPrice: 2,
+        offcutIds: ['who-009'],
+      }),
+    ).toThrow(/OFFCUTS_EXCEED_QUANTITY/)
+  })
+
   it('выбор партии больше строки по-прежнему отказывает', () => {
     const orderId = freshOrderId()
     const item = mockAddOrderItem(orderId, {
