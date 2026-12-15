@@ -217,6 +217,28 @@ Excel (строка = кусок, нет заказа, З36). Перенята �
 задачи 9 — `CUT_UNIT_NOT_SUPPORTED` и строка без `cutSpec`; `orderId` / `priceGroupId` — новые
 параметры запроса; услуга, удалённая из справочника, — `cut_service_not_set`.
 
+**Правка по четвёртой независимой проверке (2026-12-15).** Проверка прогнала перенос на копии
+фронта; найдено 5 пунктов и косметика, внесены все. Решения:
+- Н1 — задача 6б вправе править ожидания спек, производных от веса и площади сида (список — по
+  прогону сразу после переноса), каждое новое ожидание считается той же функцией вывода, «было →
+  стало» — в журнал. Падение на инварианте `ALLOCATION_EXCEEDS_QUANTITY` (две спеки аудита) — не
+  дрейф ожидания, а находка: ожиданием не правится. Снимки e2e с весом перезаписывает задача 17.
+- Н2 — количество пика при переводе на партию резки — неотгруженный остаток в единице партии
+  через `convertQuantity` на мере с фактами партии (сама `toWarehouseQuantity` при отсутствии пути
+  молча возвращает исходное число, поэтому не годится); дробная штука допустима; первая доля без
+  партии и без `batchId` — «нет партии».
+- Н3 — таблица сида «id → плотность, поле веса» — литералом в общем файле фикстуры
+  `services/mocks/__fixtures__/stage4-profile-seed.ts`; спека 6б идёт по 70 id, задача 7а отбирает по
+  профилю с N = 70.
+- Н4 — `ProductListItem` получает `profile` и `priceQuantity`; входы калькулятора и цены обрезка
+  типизированы `CutProductSource`.
+- Н5 — бэкенд: проверка единицы услуги на сервере отложена — однозначного признака «штука»/«метр» у
+  `Uom` арендатора нет; право `changePriceGroup` — первая серверная проверка роли по матрице прав
+  (`get_order_permissions`, `get_user_role_names`), образца в коде нет.
+Косметика: `cutToOrder: false` в нейтральных; `getOffcutOffers({ orderId?, priceGroupId? })`;
+`priceGroupId` в контракте склада; 17 товаров, у которых вывод веса даёт `null`; правило «экспорт
+только с внешним импортом» и `FoldMode` без экспорта; «нет партии» в резке под строку.
+
 **Утверждён владельцем:** — (пока не утверждён; дату сюда ставит владелец, задача 0 её проверяет).
 
 ---
@@ -794,8 +816,19 @@ lineUomId, measure, priceQuantity)` (Р4-6, D12 — делит на `priceQuanti
 партии»): запрос принимает необязательный `batchId`, по умолчанию — партия первой доли раскладки.
 Резка **сначала переводит весь неотгруженный остаток строки на эту партию** тем же путём, каким
 раскладку перестраивает выбор партии сегодня, — `rebuildFromBatchPicks(order, item, [{ batchId,
-quantity: неотгруженный остаток }])` (`services/mocks/orders.ts:2333`; он же снимает меру по
-фактам партии, этап 1), и только потом режет. Не хватает свободного на партии — перевод
+quantity }])` (`services/mocks/orders.ts:2333`; он же снимает меру по фактам партии, этап 1), и
+только потом режет. **Количество пика** (Н2 четвёртой проверки) — неотгруженный остаток строки,
+переведённый в единицу партии на мере **с фактами этой партии**: строгая сердцевина
+`toWarehouseQuantity` (`domain/measure.ts:383`) — `convertQuantity(остаток, uomIdFromOrderLineUnit(line.unit),
+m.baseUomId, m)`. Сама `toWarehouseQuantity` при отсутствии пути молча возвращает исходное число,
+поэтому здесь зовётся `convertQuantity`: `null` (пути нет) — `CUT_UNIT_NOT_SUPPORTED`. Дробная штука у
+штучной партии допустима: раскладка — доля строки, а физически резка всё равно берёт целые хлысты
+(`sourcePieces`), остаток уходит в свободный обрезок. Пример: партия `uom-pcs`, `pieceLengthM = 6`,
+строка 2 м → пик 2 / 6 ≈ **0,333333 шт** (`roundQuantity`). Пик больше количества строки после
+обратного перевода — существующий отказ `BATCH_PICKS_EXCEED_QUANTITY` (`services/orderLines.ts:775`).
+**Партия по умолчанию** — партия первой доли раскладки; если первая доля — нехватка без партии
+(FIFO не нашёл металла), а `batchId` не прислан — `LINE_NOT_CUT_TO_ORDER` с причиной «нет партии»;
+с `batchId` — перевод на неё. Не хватает свободного на партии — перевод
 отказывает своим существующим кодом `BATCH_PICK_EXCEEDS_FREE`, ничего не записав; не хватает
 металла при самой резке — `INSUFFICIENT_QUANTITY` склада, и перевод откатывается (одно действие).
 Себестоимость строки после перевода **может измениться** — это честная себестоимость той
@@ -1029,6 +1062,8 @@ export interface ProductProfile {
   tableWeightKgPerUnit: number | null
 }
 // Product += profile: ProductProfile | null
+// ProductListItem += profile: ProductProfile | null; priceQuantity: number   (Н4 четвёртой проверки;
+//   toListItem в services/mocks/products.ts:13959 — profile: p.profile, priceQuantity: p.priceQuantity)
 
 // ── types/client.ts ─────────────────────────────────────────────────────────
 // Client += priceGroupId: string | null     (null — группа по умолчанию)
@@ -1163,7 +1198,12 @@ export function describeServiceSubject(item: { productName: string; quantity: nu
   quantity: number; unit: string; cuts: number | null; bends: number | null;
   cutLengthM: number | null; bendLengthM: number | null }
 // partialPieceFactor(share, s) — внутренняя функция partialMaterial (режим 'surcharge'), НЕ
-//   экспортируется: экспорт без внешнего вызывающего — мёртвый для knip (Н11)
+//   экспортируется: экспорт без внешнего вызывающего knip метит как мёртвый (Н11). knip.json пустой,
+//   значит действует набор по умолчанию, и **экспортированный тип без внешних импортов knip метит
+//   тоже** (Н11 четвёртой проверки). Правило для всех новых экспортов этого плана: экспортируется
+//   только то, что импортирует другой модуль; иначе — без export. FoldMode — не экспортируется (ниже);
+//   CutServiceUnits, CutQuoteInput, CutQuote, CutProductSource импортирует services/orderLines.ts и
+//   модалка, DimKey — форма товара (задача 11), ProfileFailure — уже экспортирован L3 и читается спекой.
 /** Р4-15, D5: база — при off/surcharge длина × pricePerUnit (+ kerf при chargeKerf.linear), при
  *  rounded_share — partialMaterial без возврата лома; надбавка — по surchargeBase; round2. */
 export function offcutSalePrice(i: { lengthMm: number; widthMm: number | null; weightKg: number | null;
@@ -1235,7 +1275,12 @@ export function priceGroupOf(clientPriceGroupId: string | null, groups: PriceGro
 /** Н6, D8, D9: лист ⇔ profile.shape === 'sheet', иначе хлыст. **Не отказывает** (Н4): нет профиля
  *  или целого — whole = null; нет единицы uom-m/uom-m2 в convertibleUnits(measure, saleUomId) —
  *  lineUomId = null; нет прайса или пути — pricePerUnit = null. Решает quoteCut. */
-export function cutQuoteInputFor(product: Product, cutSpec: CutSpec, ctx: {
+/** Н4 четвёртой проверки: поля товара, которые читают cutQuoteInputFor и offcutSaleInputFor, — по
+ *  реальному использованию. Их несут и Product, и ProductListItem (после задачи 2: + profile,
+ *  priceQuantity). Вес целого берётся из ctx.measure, поэтому weightPerWarehouseUnitKg здесь не нужен. */
+export type CutProductSource = Pick<ProductListItem, 'id' | 'price' | 'priceUomId' | 'priceQuantity'
+  | 'profile' | 'pieceLengthM' | 'pieceAreaM2' | 'saleUomId'>
+export function cutQuoteInputFor(product: CutProductSource, cutSpec: CutSpec, ctx: {
   pricing: PricingSettings
   groups: PriceGroup[]
   priceGroup: { multiplier: number } | null   // снимок заказа или группа выбранного клиента
@@ -1250,7 +1295,7 @@ export function cutQuoteInputFor(product: Product, cutSpec: CutSpec, ctx: {
  *  (uom-m / uom-m2 по D9), × множитель по materialApplyGroupMultiplier; kerfMm —
  *  constants.defaultKerfMm; whole / wholePrice / wholeWeightKg — как у калькулятора. Нет прайса
  *  или целого — null, и тогда OffcutOffer.salePrice = null. */
-export function offcutSaleInputFor(product: Product, offcut: { lengthMm: number; widthMm: number | null;
+export function offcutSaleInputFor(product: CutProductSource, offcut: { lengthMm: number; widthMm: number | null;
   weightKg: number | null }, ctx: Parameters<typeof cutQuoteInputFor>[2] & { defaultKerfMm: number }):
   Parameters<typeof offcutSalePrice>[0] | null
 /** Н10: строка «уже порезана под заказ» ⇔ в её раскладке есть обрезок с orderId этого заказа.
@@ -1260,7 +1305,7 @@ export function offcutSaleInputFor(product: Product, offcut: { lengthMm: number;
 export function isLineCutToOrder(line: OrderItem, orderId: string, offcuts: readonly WarehouseOffcut[]): boolean
 
 // ── domain/serviceFolding.ts (новый, Р4-21) ─────────────────────────────────
-export type FoldMode = PricingSettings['foldServices']
+type FoldMode = PricingSettings['foldServices']     // не экспортируется: снаружи никто не импортирует (Н11 четвёртой)
 export function foldServicesIntoLines(input: {
   items: ReadonlyArray<{ id: string; net: number; weightKg: number | null }>
   services: ReadonlyArray<{ id: string; net: number; forItemId: string | null; isDelivery: boolean }>
@@ -1301,7 +1346,7 @@ export function foldServicesIntoLines(input: {
 | `POST /api/orders/:id/services`, `PATCH /api/orders/:id/services/:id` | `+ forItemId` (Р4-22): у услуги резки, гиба или запуска станка (`serviceId` — одна из четырёх `cutting.*ServiceId`) обязателен (`CUT_SERVICE_NEEDS_ITEM`), чужая строка — `ORDER_ITEM_NOT_FOUND`. Ответ `+ forItemId` | этап 2 | — |
 | `DELETE /api/orders/:id/items/:id` | строка с привязанными услугами — `ITEM_HAS_LINKED_SERVICES` (Р4-22) | этап 2 | — |
 | `POST /api/orders/:id/cut-quote` | **новый**, `{ productId, cutSpec }` → `CutQuote`, ничего не пишет; единица — по D9, целое — по D8 | этап 2 | спроектировано до задачи 8 |
-| `POST /api/orders/:id/items/:id/cut` | **новый**, резка под строку (Р4-13), тело `{ batchId?: string }` (по умолчанию — партия первой доли; остаток строки сначала переводится на неё, Н5 третьей проверки). Ответ — заказ и созданные обрезки | этап 2 | спроектировано до задачи 9 |
+| `POST /api/orders/:id/items/:id/cut` | **новый**, резка под строку (Р4-13), тело `{ batchId?: string }` (по умолчанию — партия первой доли; остаток строки сначала переводится на неё, Н5 третьей проверки). Отказы: `LINE_NOT_CUT_TO_ORDER` (нет `cutSpec`, уже порезана, «нет партии»), `CUT_UNIT_NOT_SUPPORTED`, существующие `BATCH_PICK_EXCEEDS_FREE` и `BATCH_PICKS_EXCEED_QUANTITY` (перевод на партию, Н2 четвёртой проверки), `INSUFFICIENT_QUANTITY` склада. Ответ — заказ и созданные обрезки | этап 2 | спроектировано до задачи 9 |
 | `POST /api/orders/:id/delivery` | **новый**, добавить или обновить строку доставки по тарифу (Р4-16) | этап 2 | спроектировано до задачи 8 |
 | `GET /api/warehouse/offcuts/offers?productId=&orderId=&priceGroupId=` | `+ orderId \| priceGroupId` (необязательные, одно из двух: карточка шлёт `orderId`, страница создания — `priceGroupId` группы выбранного клиента, без клиента — ничего, Н8 третьей проверки), ответ `+ salePrice: number \| null` (Р4-15) | — (склад на моке) | — |
 | `POST /api/warehouse/cutting` | без изменений на проводе. Остаток-обрезок даёт `.../items/:id/cut`, а не этот эндпоинт | — | — |
@@ -1320,6 +1365,7 @@ export function foldServicesIntoLines(input: {
 партия в кг/т при резке под строку), `LIST_PRICE_MISSING` (422 — у товара нет прайса или пути
 перевода его единицы при `price_list` и в калькуляторе, D12), `QUANTITY_FROM_CUT_SPEC` (422),
 `LINE_NOT_CUT_TO_ORDER` (409 — у строки без `cutSpec` или уже порезанной, `isLineCutToOrder`, Н10;
+первая доля раскладки — нехватка без партии, а `batchId` не прислан — причина «нет партии»;
 нехватка на партии резки — существующий `BATCH_PICK_EXCEEDS_FREE`, Р4-13), `ORDER_WEIGHT_INCOMPLETE` (422 — у строки товара нет веса или строк товара нет),
 `DELIVERY_DISABLED_FOR_ORDER` (409), `DELIVERY_TARIFF_DISABLED` (409 — `pricing.delivery.enabled = false`). Настройки, в каталог
 `api/settings.md`: `PRICE_GROUP_NOT_FOUND` (404), `PRICE_GROUP_DEFAULT_LOCKED` (409 — удалить группу
@@ -1411,7 +1457,9 @@ src/services/contractRefs.spec.ts` — битых ссылок в файле н�
     валидация ступеней (`validateSteps`), коды, обязанности сервера: единственная группа по
     умолчанию с множителем 1 (`PRICE_GROUP_DEFAULT_LOCKED`, D6), пересчёт веса товаров при смене
     плотности (Р4-5), проверка единицы услуг (`PRICING_SERVICE_UNIT_INVALID`: пила и запуск станка
-    — штука, ножницы и гиб — штука или метр, несуществующая услуга — тот же код), включённая
+    — штука, ножницы и гиб — штука или метр, несуществующая услуга — тот же код; **единицу проверяет
+    пока только мок**: у сервера нет однозначного признака «штука»/«метр» у `Uom` арендатора, и
+    раздел говорит это прямо — Н5 четвёртой проверки, задача 15), включённая
     доставка без услуги (`PRICING_SERVICE_NOT_SET`), проверка коэффициентов неполного куска
     (`PARTIAL_COEFFICIENTS_INVALID`); HTTP-статусы — по §4;
   - `order-permissions` `+ changePriceGroup`;
@@ -1433,7 +1481,8 @@ src/services/contractRefs.spec.ts` — битых ссылок в файле н�
   цена обрезка и `listPriceSource = 'offcut'` (D5); Р4-16 — доставка (D10)), **§6 коды** из §4
   этого плана, §7 — абзац «третий вид хранимой цены» (Р4-7: почему не `namedUnitPrice` и не
   `manualUnitPrice`).
-- `roo_code/roo-context/api/warehouse.md` — `offcuts/offers`: `orderId`, `salePrice`.
+- `roo_code/roo-context/api/warehouse.md` — `offcuts/offers`: `orderId`, `priceGroupId` (одно из
+  двух, необязательные), `salePrice`.
 - В разделе «Цены и резка» — `foldServices` (Р4-21) и то, что строки-услуги при складывании
   остаются в заказе.
 
@@ -1458,7 +1507,11 @@ write-back'ом в задачах 7–9.
 По §3: `frontend_vue/src/types/settings.ts`, `types/product.ts`, `types/client.ts`, `types/order.ts`,
 `types/warehouse.ts` (`OffcutOffer.salePrice`), `domain/orderPricing.ts` (только поле `PricingLine.listPrice`
 и его комментарий, без логики), `domain/profile.ts` (только временный блок L3, `:3-41`),
-`composables/useSettings.ts` (`defaultSettings`, `:43`), `services/mocks/settings.ts` (сид настроек).
+`composables/useSettings.ts` (`defaultSettings`, `:43`), `services/mocks/settings.ts` (сид настроек),
+`services/mocks/products.ts` (**только** `toListItem`, `:13959` — `profile: p.profile`, `priceQuantity:
+p.priceQuantity`; Н4 четвёртой проверки). В `types/product.ts` у `ProductListItem` — `+ profile`,
+`priceQuantity` (§3): этих двух полей у списка не было, остальные нужные калькулятору
+(`price`, `priceUomId`, `pieceLengthM`, `pieceAreaM2`, `saleUomId`) уже есть.
 **Временный блок L3** (Н5): `ProfileShape`, `ProductProfile`, `MaterialGroup`, `Grade` в
 `domain/profile.ts:3-41` (помечены `ВРЕМЕННО (local-llm)`) удаляются и заменяются импортом из
 `types/product.ts` и `types/settings.ts`, где их объявляет эта задача по §3 (с `tee` в
@@ -1467,7 +1520,7 @@ write-back'ом в задачах 7–9.
 сидов и фабрик — в этой же задаче поставить **нейтральные** значения во всех местах создания, иначе typecheck красный:
 `listPrice: null`, `listUnitPrice: null`, `listPriceSource: null`, `cutSpec: null`, `forItemId:
 null`, `priceGroup: null`, `noDelivery: false`, `priceGroupId: null`, `profile: null`,
-`changePriceGroup: []`, `defaultKerfMm: 3`; у `AppSettings` (Н12) — `priceGroups: []`, `grades: []`
+`changePriceGroup: []`, `defaultKerfMm: 3`, `cutToOrder: false`; у `AppSettings` (Н12) — `priceGroups: []`, `grades: []`
 и `pricing` «всё выключено»: `model: 'cost_plus'`, `materialApplyGroupMultiplier: true`,
 `foldServices: 'none'`, `cutting.enabled: false`, `chargeKerf: { linear: false, sheet: false }`,
 `rounding: 'half_up'`, `applyGroupMultiplier: false`, `partialPiece: { mode: 'surcharge',
@@ -1789,7 +1842,12 @@ grep -cE "function (kerfInBatchUnit|cutCount)" src/domain/cuttingPrice.ts` да�
 
 ### Задача 6б — мок-данные: `profile` у товаров (перенос, поля категорий пока остаются)
 Зависит от: 3, 6а. Файлы: `services/mocks/products.ts`, `domain/weightPerUnitCrossCheck.spec.ts`,
-`services/mocks/products-profile.spec.ts` (новый). Идёт одна, параллельно ничего в этих файлах. Поля категорий, `domain/cutting.ts` и вызывающие
+`services/mocks/products-profile.spec.ts` (новый), `services/mocks/__fixtures__/stage4-profile-seed.ts`
+(новый, п. 4), и **спеки, ожидания которых производны от веса и площади сида** (п. 5): известные
+сегодня — `domain/offcutWeight.spec.ts`, `services/orderLineEdits.spec.ts`,
+`services/mocks/order-batch-measure.spec.ts`, `services/mocks/order-derived-weight.spec.ts`,
+`services/mocks/order-audit-currency-mixing.spec.ts`, `services/mocks/order-audit-pass-three-repro.spec.ts`
+— **и все, что покраснеют по весу или площади** в прогоне п. 5. Идёт одна, параллельно ничего в этих файлах. Поля категорий, `domain/cutting.ts` и вызывающие
 `resolveOffcutWeight` здесь **не трогаются** — их правит задача 7а (Р4-3: читателям плотности
 нужен сервис марок задачи 7).
 
@@ -1832,7 +1890,10 @@ grep -cE "function (kerfInBatchUnit|cutCount)" src/domain/cuttingPrice.ts` да�
    Rectangular) — поле удаляет задача 7а, а до неё скрипт читает `'Profile'` как не-Round.
 2. **Вес и площадь листа:** у каждого товара с профилем `weightPerWarehouseUnitKg` пересчитан
    `weightPerWarehouseUnitFromProfile` (`formula` — из формулы, `table` — из `tableWeightKgPerUnit`) и
-   вписан числом; был не `null` и разошёлся больше чем на 0,5 % — строка уходит в журнал.
+   вписан числом; был не `null` и разошёлся больше чем на 0,5 % — строка уходит в журнал. Вывести
+   нельзя — `null`, как сегодня. Замер 2026-12-15, **17 товаров**: `prod-003` (складская единица
+   `uom-t` — вес и есть единица), `prod-111`, `112` (`uom-kg`), 14 штучных труб без `pieceLengthM` —
+   `prod-061`…`070` (10), `096`, `097`, `098`, `099`.
    **`pieceAreaM2 = a·b/1e6`** ставится листам с форматом, у которых её нет (Н1в третьей
    проверки): замер 2026-12-15 — у всех 30 листов формат есть, `pieceAreaM2` есть у 4 (`prod-010`,
    `013`, `017`, `054`, все равны `a·b/1e6`), **ставится 26**. Цель — калькулятор листа и вес
@@ -1860,15 +1921,45 @@ grep -cE "function (kerfInBatchUnit|cutCount)" src/domain/cuttingPrice.ts` да�
    исключаются из сверки веса, и причина пишется в спеке: сверять число с формулой, из которой оно
    получено, — питфолл #68.
    `productDensityKgM3` и имена полей в спеке после правки не встречаются.
+4. **Фикстура таблицы сида** (Н3 четвёртой проверки) — `services/mocks/__fixtures__/stage4-profile-seed.ts`
+   (новый каталог; общий файл, а не экспорт из спеки: спеку не импортирует другая спека).
+   `export const STAGE4_PROFILE_SEED` — литерал из **70** записей `{ id, densityKgM3, weightFieldId,
+   weightFieldValue }` (поле веса и его значение, `null`, если у товара его нет), снятый скриптом п. 1
+   **до** удаления полей. Это выдуманные демо-данные сида, а не данные заказчика — комментарий
+   `// выдумано для демо (сид), не из таблиц заказчика` (шапка плана). Её читают спека 6б (ниже) и
+   спека-страж задачи 7а.
+5. **Спеки, которые краснеют по весу и площади сида** (Н1 четвёртой проверки — прогон на копии
+   фронта это подтвердил). Сразу после переноса — `npm run test:unit` и `npm run test:audit`; задача
+   **вправе** править ожидания, **производные от веса и площади сида**, и только их:
+   - известные сегодня падения: `offcutWeight.spec.ts` (вес трубы по формуле 11,714214 вместо
+     заявленных 11,71; «нет кг на единицу» — у товара теперь есть вес; линейный кусок с шириной и
+     толщиной), `orderLineEdits.spec.ts` («batch picks on a batch that carries its own length and
+     weight»: 11,714214 против 11,71), `order-batch-measure.spec.ts` (четыре случая той же меры),
+     `order-derived-weight.spec.ts` (вес заказа и «строка без веса» — у строки теперь есть вес);
+   - каждое новое ожидание **пересчитывается той же функцией вывода** (`weightPerWarehouseUnitFromProfile`
+     и меры этапа 1), выкладка — в комментарии рядом;
+   - «строка без веса» в спеках берёт товар **без профиля, найденный по признаку** (`profile === null`
+     и `weightPerWarehouseUnitKg === null`), а не по id;
+   - **правка не прячет регресс**: по каждому изменённому ожиданию в журнал — «спека:строка, было →
+     стало, почему (какой вес или площадь сида)». Падение, которое не сводится к числу веса или
+     площади, ожиданием не правится. В частности, `order-audit-currency-mixing.spec.ts` и
+     `order-audit-pass-three-repro.spec.ts` падают сегодня не на сравнении, а на инварианте мока
+     `ALLOCATION_EXCEEDS_QUANTITY` (500, З26): это не дрейф ожидания, а находка. Задача выясняет
+     причину; если её устраняет только правка мока (вне файлов задачи) — задача падает с этой
+     находкой, а не меняет ожидание;
+   - e2e-снимки, где виден вес, здесь не трогаются: их перезаписывает задача 17 полным набором
+     (уровень 2) с записью в журнал.
 
-Приёмка: `npm run verify`, `npm run test:audit` — `offcutWeight.spec.ts` зелёный **без правки**
-(поля и `f-1-3` на месте). Проверка переноса — спека `services/mocks/products-profile.spec.ts`
-(новая, входит в файлы задачи): у каждого товара с `f-1-3` есть `profile`, `profileProblem` =
+Приёмка: `npm run verify`, `npm run test:audit` — зелёные после п. 5, журнал «было → стало» по
+каждому изменённому ожиданию. Проверка переноса — спека `services/mocks/products-profile.spec.ts`
+(новая, входит в файлы задачи), идёт по **зафиксированному списку из 70 id** из
+`STAGE4_PROFILE_SEED` (п. 4): у каждого есть `profile`, `profileProblem` =
 `null`, у каждого листа, где заданы и `pieceAreaM2`, и формат `a`, `b`, — `pieceAreaM2 === a·b/1e6`
 (с точностью `roundQuantity`; два источника площади не расходятся, Н18), у каждого листа с форматом
 `pieceAreaM2` есть (Н1в), у `table` `tableWeightKgPerUnit` не `null`, у `formula` — `null`, а
-`weightPerWarehouseUnitKg` равен выводу `weightPerWarehouseUnitFromProfile` (Н1), марка `profile.gradeId` есть в справочнике и её плотность равна значению `f-1-3` этого
-товара; у `prod-101` (`cat-7`) и `prod-103` (`cat-8`) `t` и `t2` различны и равны полям толщины
+`weightPerWarehouseUnitKg` равен выводу `weightPerWarehouseUnitFromProfile` (Н1) или `null` там, где
+вывести нельзя (п. 2 — 17 товаров), марка `profile.gradeId` есть в справочнике и её плотность равна
+`densityKgM3` записи фикстуры (литерал, а не чтение `f-1-3`); у `prod-101` (`cat-7`) и `prod-103` (`cat-8`) `t` и `t2` различны и равны полям толщины
 полки и стенки. **Инверсия (Л9):** поменять местами `f-8-3` и `f-8-4` в скрипте — краснеет
 случай `prod-103`. Линзы Л4, Л9. Л5 здесь сознательно не закрыта — окно Р4-3 закрывает задача 7а.
 
@@ -1979,18 +2070,24 @@ Write-back контракта (задача 1): ссылки `файл:стро�
    `profile` (Н1г): до удаления спека-страж (ниже) проходит, иначе задача падает и ничего не
    удаляет. Остальные поля, включая длину хлыста и стандарт `f-1-2`, остаются. Удаляются из
    категорий и из `fieldValues` товаров одним действием.
-   **Спека-страж переноса веса** (Н1г, в `services/mocks/products-profile.spec.ts`, читает сид до
-   удаления — значения полей сняты в фикстуру журнала 6б, чтобы спека жила и после удаления): у
-   каждого бывшего носителя поля веса значение поля равно `tableWeightKgPerUnit` (у `table`) или
-   формуле (у `formula`) в пределах 5 %. N носителей — из журнала 6б (замер 2026-12-15: **57** —
+   **Спека-страж переноса веса** (Н1г, в `services/mocks/products-profile.spec.ts`; значения полей
+   читает из фикстуры `STAGE4_PROFILE_SEED` (`services/mocks/__fixtures__/stage4-profile-seed.ts`,
+   задача 6б п. 4), а не из журнала и не из сида, — поэтому спека живёт и после удаления полей): у
+   каждого бывшего носителя поля веса (запись фикстуры с `weightFieldValue !== null`) значение равно
+   `tableWeightKgPerUnit` (у `table`) или формуле (у `formula`) в пределах 5 %. N носителей — точное
+   (замер 2026-12-15: **57** —
    30 `f-2-5`, 15 `f-4-7`, по 2 `f-7-7`, `f-8-6`, `f-9-6`, `f-11-6`, `f-12-5`, `f-13-5`; у четырёх листов
    `prod-010`, `013`, `017`, `054` поле есть и при заполненном весе штуки — оно с ним согласовано:
    кг/м² × площадь листа).
 4. **Спеки, которые держались за поля** (З16):
    `offcutWeight.spec.ts` — блок «страховка: id поля плотности» (`:21-40`) заменяется на «у каждого
    товара с `profile.gradeId` марка есть в справочнике, плотность > 0»; случаи листа (`:43-79`)
-   передают `grades` из мок-настроек, ожидания весов **не меняются** (плотность марки = прежнее
-   `f-1-3`, проверено спекой задачи 6б); «нет плотности» — товар с `profile: null`;
+   передают `grades` из мок-настроек; ожидания весов здесь — те, что задача 6б уже пересчитала по
+   весу сида (6б п. 5), плотность марки равна прежнему `f-1-3` (проверено спекой 6б по фикстуре);
+   «нет плотности» — товар с `profile: null`;
+   `products-profile.spec.ts` — отбор товаров переводится с «есть `f-1-3`» на `profile !== null` с
+   **точным N = 70**; литералы `'f-1-3'` и других удалённых полей в спеке не остаются, значения —
+   только из фикстуры (Н3 четвёртой проверки);
    `category-fields-keep-locales.spec.ts` — первый тест (`:23-50`) берёт **пять** полей
    `mockGetCategory('cat-2').fields` и ищет `f-2-1` по id (`:42-43`); после удаления у `cat-2`
    столько полей не останется. Перевести тест на категорию, у которой после удаления полей ≥ 5
@@ -2062,7 +2159,7 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
 `orderGroupMultiplier(null)` = множитель группы по умолчанию, `isLineCutToOrder` по обрезку с
 `orderId`), `services/orderLineEdits.ts` (`ERROR_KEYS`, `resetPrice`),
 `services/mocks/warehouse.ts` (только `mockGetOffcutOffers`), `services/warehouseService.ts`
-(`getOffcutOffers` — необязательный `orderId`, Н13), `src/i18n/admin/orders.ts` (сообщения
+(`getOffcutOffers(productId, { orderId?, priceGroupId? })`, Н13, Н8 третьей проверки), `src/i18n/admin/orders.ts` (сообщения
 кодов), а также прямые вызывающие `stockCostFor` — список заново по грепу `grep -rn
 "stockCostFor(" src --include=*.ts --include=*.vue | grep -v spec` (на 2026-12-15 — три, З8); спеки
 `services/mocks/order-price-list.spec.ts`, `order-cut-calculator.spec.ts`, `order-service-subject.spec.ts`,
@@ -2243,8 +2340,8 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
 `CUT_EXCEEDS_PIECE`, `CUT_SERVICE_NOT_SET`, `CUT_LENGTH_MISSING`, `CUT_WEIGHT_MISSING`,
 `CUT_WHOLE_UNKNOWN`, `CUT_SPEC_LOCKED`, `CUT_SERVICE_NEEDS_ITEM`, `ITEM_HAS_LINKED_SERVICES`,
 `CUT_UNIT_NOT_SUPPORTED`, `LIST_PRICE_MISSING`, `QUANTITY_FROM_CUT_SPEC`, `ORDER_WEIGHT_INCOMPLETE`,
-`DELIVERY_DISABLED_FOR_ORDER`, `DELIVERY_TARIFF_DISABLED` (`LINE_NOT_CUT_TO_ORDER` — задача 9). `order-audit-*` — зелёные **без правки ожиданий**: в `cost_plus`
-без `cutSpec` поведение прежнее. **Инверсия (Л9):** положить пропил в количество — краснеет
+`DELIVERY_DISABLED_FOR_ORDER`, `DELIVERY_TARIFF_DISABLED` (`LINE_NOT_CUT_TO_ORDER` — задача 9). `order-audit-*` — зелёные **без правки ожиданий** относительно состояния после задачи 6б (там
+ожидания, производные от веса сида, уже пересчитаны): в `cost_plus` без `cutSpec` поведение прежнее. **Инверсия (Л9):** положить пропил в количество — краснеет
 регресс П150; убрать снимок группы — краснеет «смена группы после создания»; не писать запись
 истории при пересчёте — краснеет «ровно одна новая запись»; вернуть `RepriceNotice` при неизменных
 ценах — краснеет «тот же множитель → `null`»; округлить хранимую
@@ -2269,9 +2366,12 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
   `options`** мока, а не поле провода: `CuttingOperation` и `types/warehouse.ts` не меняются, страница
   склада без заказа шлёт прежний запрос (Н13). Остальное без изменений: З11, отказ до первой записи;
 - `mockCutOrderLine(orderId, lineId, batchId?)`: строка с `cutSpec` и `isLineCutToOrder` ложно
-  (Н10), иначе `LINE_NOT_CUT_TO_ORDER`. Партия — `batchId` или партия первой доли раскладки; весь
+  (Н10), иначе `LINE_NOT_CUT_TO_ORDER`. Партия — `batchId` или партия первой доли раскладки (первая
+  доля — нехватка без партии и `batchId` нет — `LINE_NOT_CUT_TO_ORDER`, причина «нет партии»); весь
   неотгруженный остаток сначала переводится на неё `rebuildFromBatchPicks` (Р4-13, Н5 третьей
-  проверки); не хватает — `BATCH_PICK_EXCEEDS_FREE`, раскладка прежняя. Раскладка кусков по хлыстам —
+  проверки) с количеством пика по Н2 четвёртой проверки — `convertQuantity` в единицу партии на мере
+  с её фактами (`null` — `CUT_UNIT_NOT_SUPPORTED`); не хватает свободного — `BATCH_PICK_EXCEEDS_FREE`,
+  пик больше строки — `BATCH_PICKS_EXCEED_QUANTITY`; в обоих случаях раскладка прежняя. Раскладка кусков по хлыстам —
   `planBarCut` (задача 4), у листа — `sheetRemainders`, один кусок на лист (Р4-13). Вызов
   `mockExecuteCutting` строится **по единице партии**, как расписано в Р4-13: линейная партия
   (`uom-m`, `uom-mm`) — `kerfMm: 0`, куски строки + куски-остатки, `wasteQuantity` = Σ фактического
@@ -2305,9 +2405,14 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
 - **партия в `uom-m`:** с партии ушло ровно 6,000 м; обрезки 1000, 1000 (оба с `orderId`) и
   свободный 3991 мм; `write-off` = 0,009 м (3 реза × 3 мм); раскладка строки — два куска-обрезка,
   сумма 2 м;
-- **партия в `uom-pcs`** (`pieceLengthM = 6`): `kerfMm` в вызов склада ушёл `0`; движение `offcut`
-  на 1 шт, `write-off` нет; обрезки 1000, 1000, 3991 мм; раскладка строки — два куска, сумма **2 м**
-  (не 2 шт);
+- **партия в `uom-pcs`** (`pieceLengthM = 6`): пик перевода — 2 / 6 ≈ **0,333333 шт** (Н2
+  четвёртой проверки); `kerfMm` в вызов склада ушёл `0`; движение `offcut` на 1 шт (целый хлыст,
+  `sourcePieces`), `write-off` нет; обрезки 1000, 1000, 3991 мм; раскладка строки — два куска, сумма
+  **2 м** (не 2 шт);
+- отказы перевода: первая доля — нехватка без партии и `batchId` нет — `LINE_NOT_CUT_TO_ORDER`
+  («нет партии»), с `batchId` — перевод прошёл; пути перевода в единицу партии нет —
+  `CUT_UNIT_NOT_SUPPORTED`; пик больше строки — `BATCH_PICKS_EXCEED_QUANTITY`; во всех — раскладка
+  прежняя;
 - себестоимость строки до и после реза равна в обоих вариантах;
 - порог `minOffcutLengthMm = 3992`: свободного обрезка нет; у `uom-m` отход 3,994 м в `write-off`
   вместе с пропилом 0,006 м, у `uom-pcs` — ничего сверх движения `offcut` на 1 шт;
@@ -2557,15 +2662,34 @@ frontend_vue/src` не пуст) — ещё файл, где этап 3 стро
   пока у сервера нет `weight_per_warehouse_unit_kg` (БАГ-09). Раздел контракта говорит это прямо и
   записывает текстом, что придёт вместе с `profile` (БАГ-09): `tableWeightKgPerUnit`, вывод веса
   одним путём, `WEIGHT_IS_DERIVED` и `table_weight_missing` (Н1 третьей проверки);
-- **единицы услуг и коэффициенты** — те же проверки, что в моке (задача 7):
-  `PRICING_SERVICE_UNIT_INVALID` (пила и запуск — `uom-pcs`, ножницы и гиб — `uom-pcs`/`uom-m`) и
-  `PARTIAL_COEFFICIENTS_INVALID`, `PRICE_GROUP_DEFAULT_LOCKED` по D6, `PRICING_SERVICE_NOT_SET`
-  (доставка включена без услуги, Н15), статусы — по §4. Единицу
-  услуги сервер берёт у модуля `services` только через его интерфейс: в
+- **коэффициенты и услуги** — проверки мока (задача 7): `PARTIAL_COEFFICIENTS_INVALID`,
+  `PRICE_GROUP_DEFAULT_LOCKED` по D6, `PRICING_SERVICE_NOT_SET` (доставка включена без услуги, Н15),
+  несуществующая услуга в `*ServiceId` — `PRICING_SERVICE_UNIT_INVALID`; статусы — по §4. Наличие
+  услуги сервер узнаёт у модуля `services` только через его интерфейс: в
   `backend/app/modules/services/internal_api/interface.py` (сегодня там лишь
-  `count_services_by_currency` и `count_services_by_uom`) добавляется `get_service_uom(tenant_id,
-  service_id) -> str | None`; нет услуги (`None`) — тот же `PRICING_SERVICE_UNIT_INVALID`, как в моке. Валидация единиц и
-  коэффициентов — спека-близнец мока на общем наборе случаев;
+  `count_services_by_currency` и `count_services_by_uom`) добавляется `service_exists(db, tenant_id,
+  service_id) -> bool`. Валидация коэффициентов — спека-близнец мока на общем наборе случаев;
+- **проверка единицы услуги на сервере отложена** (Н5 четвёртой проверки). Однозначного признака
+  «штука» и «метр» у арендатора на сервере нет: единица — `Uom` арендатора с UUID, кодом в
+  переводах `code_translations`, которые арендатор правит сам, и `category` (`quantity`, `length`, …)
+  (`Uom` — `backend/app/modules/settings/shared/models.py:96-111`);
+  `get_uom_by_code`
+  (`settings/internal_api/interface.py:64`) ищет по любому из переводов кода
+  (`settings/features/crud/repository.py:180-195`), а в одной категории лежат и «шт», и «пара», и
+  «м», и «мм». Мок проверяет единицу (`uom-pcs` / `uom-m` — id его справочника, задача 7), сервер —
+  нет, пока у `Uom` не появится признак (например, системный код); раздел контракта «Цены и резка»
+  пишет это прямо, тесты сервера — на остальные коды;
+- **право `changePriceGroup`** — образца на сервере нет: ни один слайс сегодня не проверяет роль по
+  матрице прав (греп пуст), а `check_permission` в `auth/internal_api/interface.py:35` — заглушка,
+  всегда `True`. Задача заводит первую проверку: `settings/internal_api/interface.py` `+
+  get_order_permissions(db, tenant_id)` — обёртка над `settings/features/crud/repository.py:391`;
+  `auth/internal_api/interface.py` `+ get_user_role_names(db, user_id) -> set[str]` — явный запрос
+  `UserRole.role_name` (мульти-роли; устаревшее поле `User.role` не читается, ленивую загрузку
+  связи в асинхронной сессии не трогать). Пользователь — `get_current_user`
+  (`get_current_user` — `auth/shared/dependencies.py:22`),
+  `CurrentUser.user_id`, как у остальных слайсов. Право есть,
+  если пересечение ролей пользователя с `change_price_group_roles` не пусто; иначе
+  `FORBIDDEN_CHANGEPRICEGROUP` (403);
 - `settings/internal_api/interface.py` `+ get_price_group(tenant_id, id)`,
   `get_default_price_group(tenant_id)` — для клиентов (кросс-модульный вызов только через интерфейс);
 - `clients/shared/models.py` `+ price_group_id` (UUID, nullable, **без FK в чужой модуль** — Б1),
@@ -2573,7 +2697,8 @@ frontend_vue/src` не пуст) — ещё файл, где этап 3 стро
 - `constants`: `defaultKerfMm` уже есть (З9) — только тест, что чтение его отдаёт;
 - миграция Alembic одна на задачу, `alembic upgrade head` и `python3 -m alembic check` молчат.
 
-Тесты `backend/tests/`: каждый код из §4 (настройки, клиенты), единственная группа по умолчанию,
+Тесты `backend/tests/`: каждый код из §4 (настройки, клиенты), кроме единицы услуги (отложена,
+см. выше), единственная группа по умолчанию, право `changePriceGroup` по ролям пользователя,
 мультиарендность (чужая группа не видна — Б3). Строки `Бэкенд:` в контракте у 10 ключей настроек с появившимися
 роутами — без слов «не реализован» / «модуля нет», со ссылкой на слайс (З30; иначе красный
 `contract-conformance.spec.ts:143-156`). Метку «спроектировано» задача 15 **не трогает**: она про
@@ -2624,7 +2749,9 @@ frontend_vue/src` не пуст) — ещё файл, где этап 3 стро
 базы объяснён (новые экспорты домена должны иметь вызывающих); `npm run audit`. **E2E уровня 2**:
 правились i18n, роутер и `mocks/index.ts` — общий пол, поэтому полный набор дважды подряд на одном
 дереве (`--reporter=line > run.txt 2>&1; echo "exit=$?"`, вердикт по коду и строкам
-`failed`/`flaky`).
+`failed`/`flaky`). **Снимки, где виден вес** (карточка товара, таблицы строк заказа, склад —
+вес сида изменила задача 6б), перезаписываются здесь, полным набором уровня 2, и только они: список
+перезаписанных снимков и причина «вес/площадь сида, задача 6б» — в журнал (Н1 четвёртой проверки).
 
 Контроль решений:
 - П150: `cd frontend_vue && grep -rn "kerf" src/services/mocks/orders.ts` — пропил нигде не прибавляется к `quantity`;
