@@ -22,6 +22,7 @@ import {
   wholeInPieces,
 } from '@/domain/measure'
 import { orderLineUnit, uomIdFromOrderLineUnit } from '@/domain/uom'
+import { roundQuantity } from '@/domain/quantity'
 import {
   applyCostChange,
   applyDiscountEdit,
@@ -33,7 +34,6 @@ import {
   canEditQuantity,
   isCostFrozen,
   resetLinePrice,
-  round2,
   type PricingLine,
 } from '@/domain/orderPricing'
 import {
@@ -388,13 +388,14 @@ function applyBatchPicks(
           // Единица строки — идентификатором справочника: снимок меры ключуется ими.
           lineUomId,
           measure: next,
-          lineQuantity: round2(line.quantity - line.shippedQuantity),
+          // Точность количества, а не сотые — та же, что в моке (БАГ-01).
+          lineQuantity: roundQuantity(line.quantity - line.shippedQuantity),
         })
 
   // Дальше — только запись: всё, что могло отказать, уже отказало.
   line.measure = next
   const chosen = [...shipped, ...offcuts, ...picked]
-  const missing = round2(line.quantity - chosen.reduce((sum, a) => sum + a.quantity, 0))
+  const missing = roundQuantity(line.quantity - chosen.reduce((sum, a) => sum + a.quantity, 0))
   // Лестницы может не быть (строка, о которой сервер ещё не говорил) или в ней
   // может не хватить ступенек. Тогда клиент показывает строку покрытой лишь
   // настолько, насколько он ЗНАЕТ, — то есть с оценкой вместо складской

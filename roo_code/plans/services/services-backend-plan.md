@@ -161,7 +161,7 @@
 
 | Код | Статус | Кто бросает (после плана) | Кто читает (после плана) | Сегодня |
 |---|---|---|---|---|
-| `CATALOG_SERVICE_NOT_FOUND` | 404 | `GET /api/services/:id`, `PATCH`, `DELETE` | карточка отличает «услуги нет» от «сеть упала»; таблица кодов домена рядом с `errorMessageKey` (`frontend_vue/src/services/apiErrorCode.ts:64`) | бросает мок (`frontend_vue/src/services/mocks/services.ts:136`, `:151`) и ветка удаления (`frontend_vue/src/services/mocks/index.ts:1675`), читает **чужой** домен — словарь заказов (`frontend_vue/src/services/orderLineEdits.ts:677`); в спеках услуг не проверяется ничем |
+| `CATALOG_SERVICE_NOT_FOUND` | 404 | `GET /api/services/:id`, `PATCH`, `DELETE` | карточка отличает «услуги нет» от «сеть упала»; таблица кодов домена рядом с `errorMessageKey` (`frontend_vue/src/services/apiErrorCode.ts:64`) | бросает мок (`frontend_vue/src/services/mocks/services.ts:136`, `:151`) и ветка удаления (`frontend_vue/src/services/mocks/index.ts:1675`), читает **чужой** домен — словарь заказов (`frontend_vue/src/services/orderLineEdits.ts:678`); в спеках услуг не проверяется ничем |
 | `SERVICE_CURRENCY_NOT_FOUND` | 422 | `POST` и `PATCH`: `currencyId` не найден в справочнике арендатора | форма создания и карточка — подсветка селекта валюты | бросает мок (`frontend_vue/src/services/mocks/services.ts:90`), читателя нет: общий тост |
 | `SERVICE_UOM_NOT_FOUND` | 422 | там же, по единице | там же | бросает мок (`frontend_vue/src/services/mocks/services.ts:93`), читателя нет |
 | `VALIDATION_ERROR` + `fieldErrors.name` | 422 | `POST`: имя обязательно и непусто хотя бы на одном языке | форма создания: разметка по полю через `fieldErrors` (`frontend_vue/src/types/api.ts:33`) | не проверяет никто на проводе; единственная защита — `if (!createForm.name.trim()) return` в форме |
@@ -821,14 +821,14 @@ cd backend && python3 -m unittest discover -s tests -t .
 проекте уже есть и применён трижды: спрашивающий модуль объявляет лукап, отвечающий регистрирует
 его у себя — `registerClientOrderLookup` (`frontend_vue/src/services/mocks/clients.ts:1120`),
 `registerProductSalesLookup` (`frontend_vue/src/services/mocks/products.ts:13896`),
-`registerOffcutClaimLookup` (`frontend_vue/src/services/mocks/warehouse.ts:1089`); все три
+`registerOffcutClaimLookup` (`frontend_vue/src/services/mocks/warehouse.ts:1091`); все три
 регистрируются из блока в `frontend_vue/src/services/mocks/orders.ts:1413` … `:1457`. Домен услуг
 заводит четвёртый такой же: `registerServiceOpenOrderLookup` объявлен в
 `frontend_vue/src/services/mocks/services.ts`, отвечает на него модуль заказов — числом незакрытых
 заказов, в которых стоит эта услуга (число нужно шаблону текста: `{openOrders}`). Пока никто не
 зарегистрировался (мок услуг подняли без модуля заказов), незакрытых заказов **нет** — это правда,
 а не заглушка: без модуля заказов заказов не существует; тот же довод записан у склада
-(`frontend_vue/src/services/mocks/warehouse.ts:1084`).
+(`frontend_vue/src/services/mocks/warehouse.ts:1086`).
 
 Строка регистрации ложится в чужой файл — `frontend_vue/src/services/mocks/orders.ts`, — и в
 отличие от двух других чужих правок (раздел 9, пункт 4) она **назначается этому слайсу**: без неё

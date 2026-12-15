@@ -130,17 +130,17 @@
 | Вызов | Условие |
 |---|---|
 | `frontend_vue/src/services/mocks/orders.ts:1971` | `oldStatus !== status` |
-| `frontend_vue/src/services/mocks/orders.ts:4548` | `wasReady` был ложью, заказ стал целиком под резерв |
-| `frontend_vue/src/services/mocks/orders.ts:4620` | `payment` положительный — возврат денег не «поступление» |
-| `frontend_vue/src/services/mocks/warehouse.ts:891` | создание партии |
-| `frontend_vue/src/services/mocks/warehouse.ts:1841` | только вновь открытая нехватка |
+| `frontend_vue/src/services/mocks/orders.ts:4570` | `wasReady` был ложью, заказ стал целиком под резерв |
+| `frontend_vue/src/services/mocks/orders.ts:4642` | `payment` положительный — возврат денег не «поступление» |
+| `frontend_vue/src/services/mocks/warehouse.ts:893` | создание партии |
+| `frontend_vue/src/services/mocks/warehouse.ts:1843` | только вновь открытая нехватка |
 | `frontend_vue/src/services/mocks/finance.ts:70` | первое обнаружение просрочки |
 | `frontend_vue/src/services/mocks/finance.ts:486` | `wasOverdue` был ложью |
 | `frontend_vue/src/services/mocks/bcc.ts:500` | приём ответа поставщика |
 
 **Ловушка для доменной фазы: адреса вызывающих в §10 соглашений устарели.** §10
 `roo_code/roo-context/api/00-conventions.md` называет те же восемь вызовов по состоянию до
-последних правок моков — `mocks/orders.ts:1964`, `:3929`, `:4001`, `mocks/warehouse.ts:1710`,
+последних правок моков — `mocks/orders.ts:1964`, `:3929`, `:4001`, `mocks/warehouse.ts:1712`,
 `mocks/bcc.ts:368`. Верны адреса таблицы выше (замер 2026-09-13). Домен, скопировавший адрес из
 §10 вместо собственного замера, получит у резолвера «нет токена в диапазоне» — **адреса берутся
 командой `grep -n "notify" frontend_vue/src/services/mocks/<домен>.ts`, а не копированием.**
@@ -212,7 +212,7 @@
 | `permissions_changed` | правка матрицы прав | config |
 
 Владение событием назначено по тому, где в коде лежит переход:
-`frontend_vue/src/services/mocks/orders.ts:4873` (создание счёта),
+`frontend_vue/src/services/mocks/orders.ts:4895` (создание счёта),
 `frontend_vue/src/services/ordersService.ts:345-346` (возвраты),
 `frontend_vue/src/domain/orderStatus.ts:20` (`shipped` — значение статуса заказа),
 `frontend_vue/src/services/mocks/suppliers.ts:451` (смена статуса поставщика),

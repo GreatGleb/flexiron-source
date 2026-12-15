@@ -2362,7 +2362,9 @@ function rebuildFromBatchPicks(
           productId: item.productId,
           unit: item.unit,
           measure: next,
-          quantity: round2(item.quantity - item.shippedQuantity),
+          // Остаток строки — с точностью количества (`roundQuantity`), а не до
+          // сотых: иначе пик на всю строку 1,234 кг сравнивался бы с 1,23 (БАГ-01).
+          quantity: roundQuantity(item.quantity - item.shippedQuantity),
           picks,
           orderId: order.id,
           lineId: item.id,
@@ -2498,7 +2500,12 @@ export function mockAddOrderItem(
   // Кусков набрали больше, чем в строке. Отказ, а не усечение: обрезок неделим —
   // урезать аллокацию до количества строки значит списать половину куска, которого
   // в природе нет, а молча выбросить лишний кусок значит потерять выбор менеджера.
-  if (chosen.length > 0 && round2(chosen.reduce((sum, a) => sum + a.quantity, 0)) > data.quantity) {
+  // Сравнение — правилом количества (`roundQuantity`), как у инварианта `recalcOrder`:
+  // до сотых обрезок 1,00008 кг проходил под строку 1 кг и падал 500 уже на записи.
+  if (
+    chosen.length > 0 &&
+    roundQuantity(chosen.reduce((sum, a) => sum + a.quantity, 0)) > roundQuantity(data.quantity)
+  ) {
     throw refuse('OFFCUTS_EXCEED_QUANTITY')
   }
   // Выбранные партии — проверены и переведены в единицу строки до первой записи
@@ -3410,7 +3417,9 @@ function coverFromStock(
   },
 ): { allocations: OrderLineAllocation[]; unitCost: number; costSource: CostSource } {
   const merged = line.allocations.map((a) => ({ ...a }))
-  const missing = round2(line.quantity - merged.reduce((sum, a) => sum + a.quantity, 0))
+  // Количество строки хранится с точностью `roundQuantity` (шесть знаков), а не до
+  // сотых: `round2` здесь обрезал бы недостачу 0,333333 до 0,33.
+  const missing = roundQuantity(line.quantity - merged.reduce((sum, a) => sum + a.quantity, 0))
   // Один вопрос о единицах на оба края границы: и для запроса к складу, и для
   // перевода ответа единица строки одна и та же.
   const lineUomId = uomIdFromOrderLineUnit(line.unit)
@@ -3419,27 +3428,40 @@ function coverFromStock(
     // Вход границы: `missing` посчитано в единице СТРОКИ, а FIFO обходит остатки
     // партий в единице ПАРТИИ. Без перевода строка 100 кг спрашивала бы у склада
     // 100 тонн, а строка 0,1 т — 0,1 кг.
-    const fifo = mockFifoAllocation(
-      line.productId,
-      toWarehouseQuantity(missing, lineUomId, line.measure),
-      {
-        exceptLine: line.id ? { orderId: order.id, lineId: line.id } : undefined,
-        claimed: claimsInBatchUnits(
-          claimedByLine(merged, line.shippedQuantity),
-          lineUomId,
-          line.measure,
-        ),
-      },
-    )
+    const asked = toWarehouseQuantity(missing, lineUomId, line.measure)
+    const fifo = mockFifoAllocation(line.productId, asked, {
+      exceptLine: line.id ? { orderId: order.id, lineId: line.id } : undefined,
+      claimed: claimsInBatchUnits(
+        claimedByLine(merged, line.shippedQuantity),
+        lineUomId,
+        line.measure,
+      ),
+    })
     // One entry per batch, in the order consumed. Two entries for one batch would
     // still add up, but every rule read per entry — how much shipped, how much is
     // held — would see half the story. EXCEPT a share chosen by hand (Р9): FIFO never
     // grows it, else its `pinned: true` covered units nobody chose. Top-ups land beside.
-    for (const a of fifo.allocations) {
-      const inLine = fifoShareInLineUnit(a, lineUomId, line.measure)
+    // Выход границы (Р4). Каждый перевод округлён `roundQuantity`, и путь
+    // строка → партия → строка не возвращает исходное: 120 кг / 47,1 = 2,547771 шт,
+    // × 47,1 = 120,000014 кг — раскладка больше строки на 14 мг, и `recalcOrder`
+    // отказывает `ALLOCATION_EXCEEDS_QUANTITY`. Склад ответил ровно тем, что у
+    // него спросили, в своей единице, — значит доли в единице строки складываются
+    // ровно в `missing`: погрешность обратного перевода уходит в последнюю долю.
+    // Склад, отдавший БОЛЬШЕ спрошенного, не выравнивается — это нарушение, и его
+    // ловит инвариант `recalcOrder`.
+    const shares = fifo.allocations.map((a) => ({
+      a,
+      inLine: fifoShareInLineUnit(a, lineUomId, line.measure),
+    }))
+    const given = roundQuantity(fifo.allocations.reduce((sum, a) => sum + a.quantity, 0))
+    if (shares.length > 0 && given === roundQuantity(asked)) {
+      const before = shares.slice(0, -1).reduce((sum, s) => sum + s.inLine.quantity, 0)
+      shares[shares.length - 1]!.inLine.quantity = roundQuantity(missing - before)
+    }
+    for (const { a, inLine } of shares) {
       const existing = merged.find((m) => !m.pinned && sameSource(m, a))
       if (existing) {
-        existing.quantity = round2(existing.quantity + inLine.quantity)
+        existing.quantity = roundQuantity(existing.quantity + inLine.quantity)
         continue
       }
       merged.push({

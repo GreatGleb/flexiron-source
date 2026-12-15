@@ -157,7 +157,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 каталог кодов: каталог живёт в доменном файле (§2 соглашений). Подстрочность
 (`NOT_FOUND` внутри `PRODUCT_NOT_FOUND`) сегодня не бьёт: сравнение подстрокой в проекте снято,
 `grep -rn "code.includes(" frontend_vue/src` пуст, а причина записана в
-`frontend_vue/src/services/orderLineEdits.ts:613-621`. Само правило §2 при этом остаётся
+`frontend_vue/src/services/orderLineEdits.ts:614-622`. Само правило §2 при этом остаётся
 нарушенным — адресат вопроса не владелец, см. раздел 8, строка 7.
 
 ---
@@ -172,7 +172,7 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 | **1. Права (§6)** | [сводка](../general/сквозное-сводка.md), правило 1; три таблицы — подраздел «Права домена» ниже. Раздел `## Права домена` заводит четыре элемента: `products.entity` (карточка и список), `products.cost` (средняя себестоимость — величина §6.7), `products.supplier-links` (сегодня гейтится фича-флагом `productSupplierLinks`, а флаг — тариф, не право), `products.audit` (журнал товара). Эндпоинт → элемент и действие: `GET` списка и карточки → `read`, `POST` → `create`, `PATCH` → `edit`, `DELETE` → `delete`, `DELETE /:id/audit/:id` → **только `owner`** (П8, П37). Вырезаемое — `avgCostPrice` (см. раздел 8, вопрос 5) |
 | **2. Мультиарендность (§4)** | [сводка](../general/сквозное-сводка.md), правило 2. Тенантских таблиц у домена две — `products` (`backend/app/modules/products/shared/models.py:92-97`) и `product_field_values` (`:191-196`); в том же файле модуля лежат ещё две, `categories` (`:17-24`) и `category_fields` (`:59-70`) — это таблицы домена `categories`, но карточка товара читает `categories`, поэтому функция, которая её читает, стоит в разборе ниже. **Разбор по каждой функции — врезка «Семь функций, читающих тенантские таблицы» сразу под этой таблицей**: несужённых две, обе — дефект `KNOWN_GAPS` под номером БАГ-14, обе чинятся в С4; строки `TENANTLESS` домен не заводит ни одной. Арендатор приходит из токена, а не из тела: сегодня в обоих роутах он захардкожен заглушкой (`backend/app/modules/products/features/create_product/action.py:34`, `backend/app/modules/products/features/get_product_detail/action.py:35`), схемы и роуты слайсов `tenant_id` не принимают, сервис `tenantId`/`X-Tenant` не шлёт (`grep -c "tenantId\|X-Tenant" frontend_vue/src/services/productsService.ts` → **0**). Уникальность: `uq_product_field_value` объявлен по `(product_id, field_id)` без арендатора (`backend/app/modules/products/shared/models.py:200-205`, [`сквозное-tenancy-план.md`](../general/сквозное-tenancy-план.md) §2.6) — пересобирается парой с арендатором миграцией в С3; уникальность `sku`, если она появится, объявляется парой с арендатором сразу |
 | **3. Аудит-лог (§9)** | [сводка](../general/сквозное-сводка.md), правило 3, и план темы — [`сквозное-audit-log-план.md`](../general/сквозное-audit-log-план.md), раздел 4 (одиннадцать пунктов, копируются в доменный план целиком). Все одиннадцать разобраны в подразделе «Журнал домена — операции, свойства и доставка» ниже: мутирующие операции ссылками, свойства с подписью на три языка, непишущие операции со случаем, `SupplierAuditEntry` → общая строка, `sensitive` «ни одного», журнал эндпоинтом со страницами с умолчанием сортировки, удаление правом владельца, чистка записей при удалении сущности, отсутствие своей таблицы, отсутствие событий серверного яруса, три вещи текстом в разделе контракта |
-| **4. Уведомления (§10)** | [сводка](../general/сквозное-сводка.md), правило 4. Строка домена — `Событий домена нет.`: из семи эмиттеров проекта товара касается один, и рождает его склад — `notifyStockDeficit` (`services/mocks/warehouse.ts:1841`). Оговорка одна и она обязанность, а не событие: правка `minStock` обязывает сервер пересчитать нехватку **сразу** (П57), переход же и эмиттер принадлежат складу. Уникальный `eventKey` помнит база, а не процесс (П56) |
+| **4. Уведомления (§10)** | [сводка](../general/сквозное-сводка.md), правило 4. Строка домена — `Событий домена нет.`: из семи эмиттеров проекта товара касается один, и рождает его склад — `notifyStockDeficit` (`services/mocks/warehouse.ts:1843`). Оговорка одна и она обязанность, а не событие: правка `minStock` обязывает сервер пересчитать нехватку **сразу** (П57), переход же и эмиттер принадлежат складу. Уникальный `eventKey` помнит база, а не процесс (П56) |
 | **5. Идемпотентность (§11)** | [сводка](../general/сквозное-сводка.md), правило 5, и план темы — [`сквозное-idempotency-план.md`](../general/сквозное-idempotency-план.md), раздел 4 (Д1–Д6). Своих формулировок домен не заводит: четыре дословные строки — подраздел «Идемпотентность домена — дословные строки Д1–Д5» ниже. Перечень доменов с атомарным Save закрыт (`orders`, `warehouse`), перечень ведущих версию записи — из одного `orders`, и домен себя ни в один не дописывает. П46: ключ домену не требуется — необратимой операции нет ни одной. П47 во фронте домена уже исполнен обеими формами (`views/admin/products/ProductsPage.vue:540`, `views/admin/products/ProductCardPage.vue:285`); расхождение клиента с формой Save вынесено вопросом 8 раздела 8 и адресовано плану идемпотентности, а не владельцу |
 | **6. Кастомные поля (§8)** | [сводка](../general/сквозное-сводка.md), правило 6, и ссылка на план, которой требует сама формулировка правила: [`сквозное-custom-fields-план.md`](../general/сквозное-custom-fields-план.md) — оттуда же берутся имена четырёх кодов `FIELD_VALUE_*`. Строка файла — `Кастомные поля: да.` Сервер читает из значения **только** `fieldId` и `value`, четыре справочных поля присланного массива игнорирует (правило домена 9) и валидирует значение по определению четырьмя кодами `FIELD_VALUE_*`. П73: значение переживает снятие определения — по снятому полю не отдаётся и не принимается, при возврате поля отдаётся прежним. Снятие определения и его код подтверждения — работа домена `categories`, не этого |
 
@@ -585,30 +585,30 @@ ApiRequestError`, `e.code === 'PRODUCT_NOT_FOUND'`. Той же задачей �
 «расхождение, которое ничем не видно». Перечень ниже собран не из здравого смысла, а из мест
 записи в источники: `avgCostPrice` выводится из остатка и цены партий
 (`frontend_vue/src/services/mocks/products.ts:13910-13918`, выборка —
-`registerProductBatchLookup` (`frontend_vue/src/services/mocks/warehouse.ts:1492-1498`)), `avgSalePrice` — из отгруженного нетто
+`registerProductBatchLookup` (`frontend_vue/src/services/mocks/warehouse.ts:1494-1500`)), `avgSalePrice` — из отгруженного нетто
 строк заказов, что засчитываются продажей
 (`frontend_vue/src/services/mocks/orders.ts:1430-1444`). Значит копию двигает **каждое** место,
 меняющее слагаемое, а не только четыре очевидных.
 
 | № | событие | где записано сегодня | что двигает |
 |---|---|---|---|
-| 1 | создание партии (приход) | `batchStore.push` — `frontend_vue/src/services/mocks/warehouse.ts:890` | `avgCostPrice` |
-| 2 | удаление партии | `mockDeleteBatch` — `frontend_vue/src/services/mocks/warehouse.ts:931-935` | `avgCostPrice` |
-| 3 | правка партии: `unitPrice` или `quantity` | `frontend_vue/src/services/mocks/warehouse.ts:894-929` | `avgCostPrice` — цена входит в среднюю напрямую, **без движения** |
-| 4 | движение, уносящее металл с партии (`takesFromBatch` — семь исходящих типов, кроме хода обрезка) | `frontend_vue/src/services/mocks/warehouse.ts:1383-1385`, набор `:417-425` | `avgCostPrice` |
-| 5 | движение `receipt` — добор остатка | `frontend_vue/src/services/mocks/warehouse.ts:1386-1391` | `avgCostPrice` |
-| 6 | движение `return`, не двигающее обрезок | `frontend_vue/src/services/mocks/warehouse.ts:1392-1394` | `avgCostPrice` |
-| 7 | коррекция прихода (`correction` с `referenceType === 'receipt'`) — выставляет остаток **напрямую** | `frontend_vue/src/services/mocks/warehouse.ts:1395-1399` | `avgCostPrice` |
-| 8 | пересчёт остатков из журнала (`syncBatchQuantities`) | `frontend_vue/src/services/mocks/warehouse.ts:459-472` | `avgCostPrice` — на бэкенде это старт с сохранённого журнала, и копия обязана пережить его так же |
-| 9 | отгрузка строки заказа | `shippedQuantity` — `frontend_vue/src/services/mocks/orders.ts:3819` | `avgSalePrice` |
-| 10 | **отмена отгрузки** | `frontend_vue/src/services/mocks/orders.ts:3966` | `avgSalePrice` — `shippedQuantity` уменьшается, возврата при этом нет |
-| 11 | возврат строки заказа | `returnedQuantity` — `frontend_vue/src/services/mocks/orders.ts:4395` | `avgSalePrice` |
+| 1 | создание партии (приход) | `batchStore.push` — `frontend_vue/src/services/mocks/warehouse.ts:892` | `avgCostPrice` |
+| 2 | удаление партии | `mockDeleteBatch` — `frontend_vue/src/services/mocks/warehouse.ts:933-937` | `avgCostPrice` |
+| 3 | правка партии: `unitPrice` или `quantity` | `frontend_vue/src/services/mocks/warehouse.ts:896-931` | `avgCostPrice` — цена входит в среднюю напрямую, **без движения** |
+| 4 | движение, уносящее металл с партии (`takesFromBatch` — семь исходящих типов, кроме хода обрезка) | `frontend_vue/src/services/mocks/warehouse.ts:1385-1387`, набор `:419-427` | `avgCostPrice` |
+| 5 | движение `receipt` — добор остатка | `frontend_vue/src/services/mocks/warehouse.ts:1388-1393` | `avgCostPrice` |
+| 6 | движение `return`, не двигающее обрезок | `frontend_vue/src/services/mocks/warehouse.ts:1394-1396` | `avgCostPrice` |
+| 7 | коррекция прихода (`correction` с `referenceType === 'receipt'`) — выставляет остаток **напрямую** | `frontend_vue/src/services/mocks/warehouse.ts:1397-1401` | `avgCostPrice` |
+| 8 | пересчёт остатков из журнала (`syncBatchQuantities`) | `frontend_vue/src/services/mocks/warehouse.ts:461-474` | `avgCostPrice` — на бэкенде это старт с сохранённого журнала, и копия обязана пережить его так же |
+| 9 | отгрузка строки заказа | `shippedQuantity` — `frontend_vue/src/services/mocks/orders.ts:3841` | `avgSalePrice` |
+| 10 | **отмена отгрузки** | `frontend_vue/src/services/mocks/orders.ts:3988` | `avgSalePrice` — `shippedQuantity` уменьшается, возврата при этом нет |
+| 11 | возврат строки заказа | `returnedQuantity` — `frontend_vue/src/services/mocks/orders.ts:4417` | `avgSalePrice` |
 | 12 | смена статуса заказа через границу `countsAsSale` — подтверждение черновика, аннулирование, полный возврат и обратный переход | предикат `frontend_vue/src/domain/orderStatus.ts:121-123`, отсечка `frontend_vue/src/services/mocks/orders.ts:1434` | `avgSalePrice` — ни отгрузки, ни возврата строки при этом не происходит |
-| 13 | правка ценообразования строки (`unitCost`, `costSource`, `marginPercent`, `discountPercent`, `manualUnitPrice`/`namedUnitPrice`) | `frontend_vue/src/services/mocks/orders.ts:2590`, состав слагаемого — `frontend_vue/src/services/orderLines.ts:51-66` | `avgSalePrice` — количество то же, нетто другое |
-| 14 | коррекция строки после документа (`unitPrice`/`unitCost`) | `frontend_vue/src/services/mocks/orders.ts:3015-3032` | `avgSalePrice` |
-| 15 | добавление строки с этим товаром | `mockAddOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2382` | `avgSalePrice` |
-| 16 | удаление строки заказа | `mockDeleteOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2750-2763` | `avgSalePrice` |
-| 17 | деление строки при частичной отгрузке | `frontend_vue/src/services/mocks/orders.ts:3169`, `:3198` | `avgSalePrice` — сумма слагаемых сохраняется, но строк становится две; обработчик обязан **пересчитать заново**, а не подвинуть дельтой |
+| 13 | правка ценообразования строки (`unitCost`, `costSource`, `marginPercent`, `discountPercent`, `manualUnitPrice`/`namedUnitPrice`) | `frontend_vue/src/services/mocks/orders.ts:2597`, состав слагаемого — `frontend_vue/src/services/orderLines.ts:51-66` | `avgSalePrice` — количество то же, нетто другое |
+| 14 | коррекция строки после документа (`unitPrice`/`unitCost`) | `frontend_vue/src/services/mocks/orders.ts:3022-3039` | `avgSalePrice` |
+| 15 | добавление строки с этим товаром | `mockAddOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2384` | `avgSalePrice` |
+| 16 | удаление строки заказа | `mockDeleteOrderItem` — `frontend_vue/src/services/mocks/orders.ts:2757-2770` | `avgSalePrice` |
+| 17 | деление строки при частичной отгрузке | `frontend_vue/src/services/mocks/orders.ts:3176`, `:3205` | `avgSalePrice` — сумма слагаемых сохраняется, но строк становится две; обработчик обязан **пересчитать заново**, а не подвинуть дельтой |
 | 18 | удаление заказа целиком | `frontend_vue/src/services/mocks/orders.ts:2185`, `:2201` | `avgSalePrice` — все его строки перестают быть слагаемыми |
 
 **Что из этого следует для С11.** Обработчик копии не складывает дельты: событий, выставляющих
@@ -781,7 +781,7 @@ cd frontend_vue && CONTRACT_REFS=roo_code/plans/products/products-backend-plan.m
 7. **Адресат — не владелец, а сквозной план соглашений.** Правило §2 «ни один код не является
    подстрокой другого» противоречит требованию сквозного правила 3 держать
    `AUDIT_ENTRY_NOT_FOUND`, и нарушено оно в проекте массово. Сравнение подстрокой снято
-   (`frontend_vue/src/services/orderLineEdits.ts:613-621`), то есть правило больше ничего не
+   (`frontend_vue/src/services/orderLineEdits.ts:614-622`), то есть правило больше ничего не
    защищает. Переименовывать ли коды доменов ради него — вопрос к плану соглашений, и этот план
    его не решает.
 8. **Адресат — не владелец, а сквозной план идемпотентности.** Перечень доменов с атомарным Save
