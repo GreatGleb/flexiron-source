@@ -42,8 +42,8 @@
 | З5 | `mockCreateOrder` требует клиента: `refuse('CLIENT_NOT_FOUND')` и снимок четырёх реквизитов при создании; `vatMode` выводится из `documentType` | `src/services/mocks/orders.ts:1732-1807` (отказ `:1739`, снимок `:1749-1754`, `vatMode` `:1762`) |
 | З6 | `mockPatchOrder` принимает восемь полей белым списком; `clientId` среди них нет | `src/services/mocks/orders.ts:1817-1853` |
 | З7 | `mockPatchOrderStatus`: порядок проверок — `UNKNOWN_ORDER_STATUS`, версия, затем склад; проверки клиента нет | `src/services/mocks/orders.ts:1927-1971` |
-| З8 | Отгрузка, счёт и платёж **не проверяют статус** — заказ в `new` можно отгрузить, выставить счёт, принять платёж напрямую; кнопки карточки тоже не зависят от статуса | `mockCreateShipment` `src/services/mocks/orders.ts:3758`, `mockCreateInvoice` `:4269`, `mockAddOrderPayment` `:3961`; кнопки `src/views/admin/orders/OrderCardPage.vue` — `data-test="order-ship-btn"`, `data-test="order-add-payment-btn"`, `data-test="order-services-invoice-btn"`, `data-test="order-advance-invoice-btn"` |
-| З9 | Каталог «код → статус» мока — `ORDERS_REFUSAL_STATUS`; код вне него уходит 500 | `src/services/mocks/orders.ts:5381-5457`, `refuse()` `:5465-5470` |
+| З8 | Отгрузка, счёт и платёж **не проверяют статус** — заказ в `new` можно отгрузить, выставить счёт, принять платёж напрямую; кнопки карточки тоже не зависят от статуса | `mockCreateShipment` `src/services/mocks/orders.ts:3773`, `mockCreateInvoice` `:4269`, `mockAddOrderPayment` `:3961`; кнопки `src/views/admin/orders/OrderCardPage.vue` — `data-test="order-ship-btn"`, `data-test="order-add-payment-btn"`, `data-test="order-services-invoice-btn"`, `data-test="order-advance-invoice-btn"` |
+| З9 | Каталог «код → статус» мока — `ORDERS_REFUSAL_STATUS`; код вне него уходит 500 | `src/services/mocks/orders.ts:5396-5472`, `refuse()` `:5480-5485` |
 | З10 | Сторож каталога ищет только `throw new Error(` — новый `refuse('…')` без строки в §6 его не покраснит (это находка А2 этапа 2, чинится его задачей 1) | `src/services/mocks/order-audit-contract-conformance.spec.ts:32` |
 | З11 | Сообщения человеку по коду — `ERROR_KEYS`; сторож требует ключ у каждого кода §6 | `src/services/orderLineEdits.ts:624`, `CLIENT_NOT_FOUND` `:681`; сторож — тот же спек, `it('every documented code reaches a human message')` |
 | З12 | Список: поиск по `clientName.toLowerCase()`, сортировка сравнением `<`/`>` по колонке, ключ `clientName` разрешён — `null` в имени уронит поиск и даст неопределённый порядок | `src/services/mocks/orders.ts:1620-1625`, `:1525-1534`, `:1652-1665` |
@@ -61,7 +61,7 @@
 | З24 | У `BatchListItem` свободного остатка нет — только `quantityRemaining`; FIFO берёт **все** партии товара с остатком, без фильтра по статусу, свободное — `computeAvailable(quantityRemaining, reservedOn)` | `src/types/warehouse.ts:159-175`; `mockFifoAllocation` `src/services/mocks/warehouse.ts:1932-1959` |
 | З25 | Этап 1 не реализован: `UnitAmountInput`, `orderBatchPick`, `BatchOffer`, `BatchPick` в коде не встречаются; `addOrderItem` ещё шлёт `batchId` | `grep -rn "UnitAmountInput\|orderBatchPick\|BatchOffer\|BatchPick" src tests` — пусто; `src/services/ordersService.ts:133` |
 | З26 | Цена новой строки «из каталога, иначе наценка от себестоимости» живёт внутри модалки (`priceFor`); мок понимает оба входа: `unitPrice` или `marginPercent` (наценка от себестоимости раскладки) | `src/views/admin/orders/AddOrderItemsModal.vue:505-510`; `src/services/mocks/orders.ts:2530-2533` |
-| З27 | Читатели клиента заказа вне домена: дашборд CRM (`order.clientName`), реестр входящих (`orderReceivables` копирует `clientId`/`clientName` заказа в `Receivable` с типом `string`) | `src/views/admin/sales-crm/SalesCrmPage.vue:204`; `src/services/mocks/orders.ts:5329-5350`; `src/types/finance.ts:107-108` |
+| З27 | Читатели клиента заказа вне домена: дашборд CRM (`order.clientName`), реестр входящих (`orderReceivables` копирует `clientId`/`clientName` заказа в `Receivable` с типом `string`) | `src/views/admin/sales-crm/SalesCrmPage.vue:204`; `src/services/mocks/orders.ts:5344-5365`; `src/types/finance.ts:107-108` |
 | З28 | Литералы `OrderFilters` у четырёх вызывающих `getOrders` | `src/composables/useOrders.ts:15-23`, `src/composables/useSalesCrmDashboard.ts:32-42`, `src/composables/useClientCard.ts:179-190`, `src/views/admin/clients/ClientsListPage.vue:105` |
 | З29 | Эталоны снимков, которые этап заденет: строка вкладки партий и шапка карточки партии | `tests/e2e/admin/warehouse/warehouse-visual.spec.ts:77` (`warehouse-row-batches.png`), `:113` (`warehouse-batch-card-header.png`) |
 | З30 | Бэкенд: `orders.client_id` и четыре колонки снимка — `nullable=False`; автора нет; слайсов заказа нет — в `features/` лежит только `__init__.py`, ни одного `action.py` (пустым каталог по `ls` **не** выглядит, поэтому признак — счёт `action.py`) | `backend/app/modules/orders/shared/models.py:25-30`, `:52-55`; `ls -A backend/app/modules/orders/features` — `__init__.py`; `find backend/app/modules/orders/features -name action.py \| wc -l` — `0` |
@@ -415,7 +415,7 @@ write-back задачи 3.
 - фикстура `Order` в `src/composables/useOrderCard.spec.ts:142` — `+ createdBy`;
 - `src/services/mocks/orders.ts`: литералы заказа в `generateOrders` (`:669-675`) и
   `mockCreateOrder` (`:1631-1691`) получают `createdBy` (Р6-2: по индексу, без `rng()`);
-  `orderReceivables` (`:4726`) — перебор через `hasClient` (Р6-19); поиск и сортировка (`:1505-1510`,
+  `orderReceivables` (`:4741`) — перебор через `hasClient` (Р6-19); поиск и сортировка (`:1505-1510`,
   `:1537-1550`) — безопасны к `null` по Р6-14.
 
 Не перезаписывать файлы — дописывать. Без `any`, `T | null` вместо `undefined`. Поведение мока

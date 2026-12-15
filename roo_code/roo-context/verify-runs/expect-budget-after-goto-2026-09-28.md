@@ -2775,7 +2775,7 @@ roo_code/roo-context/api/finance.md: ссылок 344, битых 39, глаза
   roo_code/roo-context/api/finance.md:522 → mocks/index.ts:393-394 — нет токена в диапазоне: в 392-393 нет ни одного из: «finance_payments»
   roo_code/roo-context/api/finance.md:539 → mocks/config.ts:183-183 — нет токена в диапазоне: в 183-183 нет ни одного из: «Accounting», «description»
   roo_code/roo-context/api/finance.md:559 → types/finance.ts:64-64 — нет токена в диапазоне: в 64-64 нет ни одного из: «String(50)»
-  roo_code/roo-context/api/finance.md:569 → mocks/orders.ts:5319-5319 — нет токена в диапазоне: в 4715-4715 нет ни одного из: «tenant_id», «tenants.id», «ondelete="CASCADE"»
+  roo_code/roo-context/api/finance.md:569 → mocks/orders.ts:5334-5334 — нет токена в диапазоне: в 4715-4715 нет ни одного из: «tenant_id», «tenants.id», «ondelete="CASCADE"»
   roo_code/roo-context/api/finance.md:581 → mocks/finance.ts:426-427 — нет токена в диапазоне: в 426-427 нет ни одного из: «mockGetPayment»
   roo_code/roo-context/api/finance.md:582 → router/index.ts:326-326 — нет токена в диапазоне: в 326-326 нет ни одного из: «financeIncoming», «financeOutgoing»
   roo_code/roo-context/api/finance.md:599 → services/api.ts:258-264 — нет токена в диапазоне: в 258-264 нет ни одного из: «POST»
@@ -2854,7 +2854,7 @@ roo_code/roo-context/api/orders.md: ссылок 564, битых 84, глаза�
   roo_code/roo-context/api/orders.md:353 → mocks/orders.ts:2205-2205 — нет токена в диапазоне: в 2082-2082 нет ни одного из: «mockAddOrderItem»
   roo_code/roo-context/api/orders.md:358 → mocks/orders.ts:2391-2391 — нет токена в диапазоне: в 2156-2156 нет ни одного из: «refuseStatedCost»
   roo_code/roo-context/api/orders.md:390 → services/ordersService.ts:126-126 — нет токена в диапазоне: в 126-126 нет ни одного из: «unit»
-  roo_code/roo-context/api/orders.md:393 → mocks/orders.ts:3515-3515 — нет токена в диапазоне: в 3045-3045 нет ни одного из: «uomIdFromOrderLineUnit»
+  roo_code/roo-context/api/orders.md:393 → mocks/orders.ts:3530-3530 — нет токена в диапазоне: в 3045-3045 нет ни одного из: «uomIdFromOrderLineUnit»
   roo_code/roo-context/api/orders.md:397 → mocks/orders.ts:2544-2544 — нет токена в диапазоне: в 2189-2189 нет ни одного из: «baseCurrencyOf»
   roo_code/roo-context/api/orders.md:412 → mocks/orders.ts:2578-2578 — нет токена в диапазоне: в 2220-2220 нет ни одного из: «mockUpdateOrderItem»
   roo_code/roo-context/api/orders.md:477 → mocks/orders.ts:2628-2630 — нет токена в диапазоне: в 2251-2253 нет ни одного из: «weightPerUnitKg»
@@ -2870,32 +2870,32 @@ roo_code/roo-context/api/orders.md: ссылок 564, битых 84, глаза�
   roo_code/roo-context/api/orders.md:654 → mocks/orders.ts:2674-2674 — нет токена в диапазоне: в 2285-2285 нет ни одного из: «mockUpdateOrderService»
   roo_code/roo-context/api/orders.md:682 → mocks/orders.ts:2828-2828 — нет токена в диапазоне: в 2439-2439 нет ни одного из: «mockDeleteOrderService»
   roo_code/roo-context/api/orders.md:688 → services/ordersService.ts:201-201 — нет токена в диапазоне: в 184-184 нет ни одного из: «serviceId»
-  roo_code/roo-context/api/orders.md:711 → mocks/orders.ts:4423-4423 — нет токена в диапазоне: в 3845-3845 нет ни одного из: «mockReserveOrder»
+  roo_code/roo-context/api/orders.md:711 → mocks/orders.ts:4438-4438 — нет токена в диапазоне: в 3845-3845 нет ни одного из: «mockReserveOrder»
   roo_code/roo-context/api/orders.md:740 → services/ordersService.ts:390-390 — нет токена в диапазоне: в 373-373 нет ни одного из: «getOrderReservations»
-  roo_code/roo-context/api/orders.md:766 → mocks/orders.ts:3726-3726 — нет токена в диапазоне: в 3240-3240 нет ни одного из: «mockPlanOrderShipment»
-  roo_code/roo-context/api/orders.md:777 → mocks/orders.ts:3728-3728 — нет токена в диапазоне: в 3242-3242 нет ни одного из: «ORDER_NOT_FOUND»
-  roo_code/roo-context/api/orders.md:799 → mocks/orders.ts:3746-3746 — нет токена в диапазоне: в 3260-3260 нет ни одного из: «mockCreateShipment»
+  roo_code/roo-context/api/orders.md:766 → mocks/orders.ts:3741-3741 — нет токена в диапазоне: в 3240-3240 нет ни одного из: «mockPlanOrderShipment»
+  roo_code/roo-context/api/orders.md:777 → mocks/orders.ts:3743-3743 — нет токена в диапазоне: в 3242-3242 нет ни одного из: «ORDER_NOT_FOUND»
+  roo_code/roo-context/api/orders.md:799 → mocks/orders.ts:3761-3761 — нет токена в диапазоне: в 3260-3260 нет ни одного из: «mockCreateShipment»
   roo_code/roo-context/api/orders.md:835 → mocks/orders.ts:3203-3203 — нет токена в диапазоне: в 2814-2814 нет ни одного из: «mockGetShipments»
   roo_code/roo-context/api/orders.md:840 → mocks/orders.ts:3206-3206 — нет токена в диапазоне: в 2817-2817 нет ни одного из: «heldReleased»
   roo_code/roo-context/api/orders.md:844 → mocks/orders.ts:3205-3205 — нет токена в диапазоне: в 2816-2816 нет ни одного из: «ORDER_NOT_FOUND»
-  roo_code/roo-context/api/orders.md:862 → mocks/orders.ts:3899-3899 — нет токена в диапазоне: в 3372-3372 нет ни одного из: «mockCancelShipment»
+  roo_code/roo-context/api/orders.md:862 → mocks/orders.ts:3914-3914 — нет токена в диапазоне: в 3372-3372 нет ни одного из: «mockCancelShipment»
   roo_code/roo-context/api/orders.md:864 → services/ordersService.ts:322-327 — нет токена в диапазоне: в 305-310 нет ни одного из: «Idempotency-Key»
-  roo_code/roo-context/api/orders.md:870 → mocks/orders.ts:3950-3950 — нет токена в диапазоне: в 3423-3423 нет ни одного из: «ApiResponse<Shipment>»
-  roo_code/roo-context/api/orders.md:898 → mocks/orders.ts:4196-4196 — нет токена в диапазоне: в 3638-3638 нет ни одного из: «mockPlanReturn»
-  roo_code/roo-context/api/orders.md:908 → mocks/orders.ts:4198-4198 — нет токена в диапазоне: в 3640-3640 нет ни одного из: «ORDER_NOT_FOUND»
-  roo_code/roo-context/api/orders.md:921 → mocks/orders.ts:4218-4218 — нет токена в диапазоне: в 3660-3660 нет ни одного из: «mockCreateReturn»
-  roo_code/roo-context/api/orders.md:958 → mocks/orders.ts:4187-4187 — нет токена в диапазоне: в 3629-3629 нет ни одного из: «mockGetReturns»
-  roo_code/roo-context/api/orders.md:963 → mocks/orders.ts:4190-4190 — нет токена в диапазоне: в 3632-3632 нет ни одного из: «condition», «compensated»
-  roo_code/roo-context/api/orders.md:967 → mocks/orders.ts:4189-4189 — нет токена в диапазоне: в 3631-3631 нет ни одного из: «ORDER_NOT_FOUND»
-  roo_code/roo-context/api/orders.md:985 → mocks/orders.ts:4861-4861 — нет токена в диапазоне: в 4257-4257 нет ни одного из: «mockCreateInvoice»
-  roo_code/roo-context/api/orders.md:1027 → mocks/orders.ts:4630-4630 — нет токена в диапазоне: в 4026-4026 нет ни одного из: «mockGetInvoices»
-  roo_code/roo-context/api/orders.md:1032 → mocks/orders.ts:4633-4633 — нет токена в диапазоне: в 4029-4029 нет ни одного из: «Order.invoices»
-  roo_code/roo-context/api/orders.md:1036 → mocks/orders.ts:4632-4632 — нет токена в диапазоне: в 4028-4028 нет ни одного из: «ORDER_NOT_FOUND»
-  roo_code/roo-context/api/orders.md:1050 → mocks/orders.ts:4553-4553 — нет токена в диапазоне: в 3949-3949 нет ни одного из: «mockAddOrderPayment»
-  roo_code/roo-context/api/orders.md:1064 → mocks/orders.ts:4586-4586 — нет токена в диапазоне: в 3982-3982 нет ни одного из: «invoiceId»
-  roo_code/roo-context/api/orders.md:1080 → mocks/orders.ts:4546-4546 — нет токена в диапазоне: в 3942-3942 нет ни одного из: «mockGetOrderPayments»
-  roo_code/roo-context/api/orders.md:1088 → mocks/orders.ts:4548-4548 — нет токена в диапазоне: в 3944-3944 нет ни одного из: «ORDER_NOT_FOUND»
-  roo_code/roo-context/api/orders.md:1100 → mocks/orders.ts:4612-4612 — нет токена в диапазоне: в 4008-4008 нет ни одного из: «mockDeleteOrderPayment»
+  roo_code/roo-context/api/orders.md:870 → mocks/orders.ts:3965-3965 — нет токена в диапазоне: в 3423-3423 нет ни одного из: «ApiResponse<Shipment>»
+  roo_code/roo-context/api/orders.md:898 → mocks/orders.ts:4211-4211 — нет токена в диапазоне: в 3638-3638 нет ни одного из: «mockPlanReturn»
+  roo_code/roo-context/api/orders.md:908 → mocks/orders.ts:4213-4213 — нет токена в диапазоне: в 3640-3640 нет ни одного из: «ORDER_NOT_FOUND»
+  roo_code/roo-context/api/orders.md:921 → mocks/orders.ts:4233-4233 — нет токена в диапазоне: в 3660-3660 нет ни одного из: «mockCreateReturn»
+  roo_code/roo-context/api/orders.md:958 → mocks/orders.ts:4202-4202 — нет токена в диапазоне: в 3629-3629 нет ни одного из: «mockGetReturns»
+  roo_code/roo-context/api/orders.md:963 → mocks/orders.ts:4205-4205 — нет токена в диапазоне: в 3632-3632 нет ни одного из: «condition», «compensated»
+  roo_code/roo-context/api/orders.md:967 → mocks/orders.ts:4204-4204 — нет токена в диапазоне: в 3631-3631 нет ни одного из: «ORDER_NOT_FOUND»
+  roo_code/roo-context/api/orders.md:985 → mocks/orders.ts:4876-4876 — нет токена в диапазоне: в 4257-4257 нет ни одного из: «mockCreateInvoice»
+  roo_code/roo-context/api/orders.md:1027 → mocks/orders.ts:4645-4645 — нет токена в диапазоне: в 4026-4026 нет ни одного из: «mockGetInvoices»
+  roo_code/roo-context/api/orders.md:1032 → mocks/orders.ts:4648-4648 — нет токена в диапазоне: в 4029-4029 нет ни одного из: «Order.invoices»
+  roo_code/roo-context/api/orders.md:1036 → mocks/orders.ts:4647-4647 — нет токена в диапазоне: в 4028-4028 нет ни одного из: «ORDER_NOT_FOUND»
+  roo_code/roo-context/api/orders.md:1050 → mocks/orders.ts:4568-4568 — нет токена в диапазоне: в 3949-3949 нет ни одного из: «mockAddOrderPayment»
+  roo_code/roo-context/api/orders.md:1064 → mocks/orders.ts:4601-4601 — нет токена в диапазоне: в 3982-3982 нет ни одного из: «invoiceId»
+  roo_code/roo-context/api/orders.md:1080 → mocks/orders.ts:4561-4561 — нет токена в диапазоне: в 3942-3942 нет ни одного из: «mockGetOrderPayments»
+  roo_code/roo-context/api/orders.md:1088 → mocks/orders.ts:4563-4563 — нет токена в диапазоне: в 3944-3944 нет ни одного из: «ORDER_NOT_FOUND»
+  roo_code/roo-context/api/orders.md:1100 → mocks/orders.ts:4627-4627 — нет токена в диапазоне: в 4008-4008 нет ни одного из: «mockDeleteOrderPayment»
   roo_code/roo-context/api/orders.md:1126 → mocks/orders.ts:2880-2880 — нет токена в диапазоне: в 2491-2491 нет ни одного из: «mockAddOrderFile»
   roo_code/roo-context/api/orders.md:1143 → mocks/orders.ts:2891-2891 — нет токена в диапазоне: в 2502-2502 нет ни одного из: «ord-file-N»
   roo_code/roo-context/api/orders.md:1146 → mocks/orders.ts:2894-2896 — нет токена в диапазоне: в 2505-2507 нет ни одного из: «size», «mime», «url»
@@ -2908,7 +2908,7 @@ roo_code/roo-context/api/orders.md: ссылок 564, битых 84, глаза�
   roo_code/roo-context/api/orders.md:1306 → mocks/orders.ts:1982-1987 — нет токена в диапазоне: в 1858-1863 нет ни одного из: «requireRight»
   roo_code/roo-context/api/orders.md:1324 → services/ordersService.ts:312-312 — нет токена в диапазоне: в 295-295 нет ни одного из: «Idempotency-Key»
   roo_code/roo-context/api/orders.md:1363 → types/order.ts:185-191 — нет токена в диапазоне: в 132-138 нет ни одного из: «projectItem», «state»
-  roo_code/roo-context/api/orders.md:1364 → mocks/orders.ts:3809-3809 — нет токена в диапазоне: в 3323-3323 нет ни одного из: «syncLineState»
+  roo_code/roo-context/api/orders.md:1364 → mocks/orders.ts:3824-3824 — нет токена в диапазоне: в 3323-3323 нет ни одного из: «syncLineState»
 roo_code/roo-context/api/products.md: ссылок 411, битых 29, глазами 30, без токена 276
   roo_code/roo-context/api/products.md:80 → services/mocks/products.ts:14301-14301 — нет токена в диапазоне: в 14225-14225 нет ни одного из: «PRODUCT_IN_USE»
   roo_code/roo-context/api/products.md:81 → services/mocks/products.ts:14333-14333 — нет токена в диапазоне: в 14234-14234 нет ни одного из: «AUDIT_ENTRY_NOT_FOUND»
@@ -3257,10 +3257,10 @@ roo_code/plans/api/audit/orders.md: ссылок 871, битых 18, глаза�
   roo_code/plans/api/audit/orders.md:48 → frontend_vue/src/composables/useOrderCard.ts:228-230 — нет токена в диапазоне: в 227-229 нет ни одного из: «DELETE», «If-Match»
   roo_code/plans/api/audit/orders.md:51 → frontend_vue/src/services/mocks/orders.ts:2066-2066 — нет токена в диапазоне: в 1942-1942 нет ни одного из: «undefined»
   roo_code/plans/api/audit/orders.md:100 → src/services/ordersService.ts:177-182 — нет токена в диапазоне: в 160-165 нет ни одного из: «If-Match»
-  roo_code/plans/api/audit/orders.md:157 → mocks/orders.ts:4632-4632 — нет токена в диапазоне: в 4028-4028 нет ни одного из: «ORDER_NOT_FOUND»
-  roo_code/plans/api/audit/orders.md:168 → mocks/orders.ts:4548-4548 — нет токена в диапазоне: в 3944-3944 нет ни одного из: «ORDER_NOT_FOUND»
-  roo_code/plans/api/audit/orders.md:190 → mocks/orders.ts:4198-4198 — нет токена в диапазоне: в 3640-3640 нет ни одного из: «ORDER_NOT_FOUND»
-  roo_code/plans/api/audit/orders.md:201 → mocks/orders.ts:4189-4189 — нет токена в диапазоне: в 3631-3631 нет ни одного из: «ORDER_NOT_FOUND»
+  roo_code/plans/api/audit/orders.md:157 → mocks/orders.ts:4647-4647 — нет токена в диапазоне: в 4028-4028 нет ни одного из: «ORDER_NOT_FOUND»
+  roo_code/plans/api/audit/orders.md:168 → mocks/orders.ts:4563-4563 — нет токена в диапазоне: в 3944-3944 нет ни одного из: «ORDER_NOT_FOUND»
+  roo_code/plans/api/audit/orders.md:190 → mocks/orders.ts:4213-4213 — нет токена в диапазоне: в 3640-3640 нет ни одного из: «ORDER_NOT_FOUND»
+  roo_code/plans/api/audit/orders.md:201 → mocks/orders.ts:4204-4204 — нет токена в диапазоне: в 3631-3631 нет ни одного из: «ORDER_NOT_FOUND»
   roo_code/plans/api/audit/orders.md:223 → mocks/orders.ts:3205-3205 — нет токена в диапазоне: в 2816-2816 нет ни одного из: «ORDER_NOT_FOUND»
   roo_code/plans/api/audit/orders.md:277 → mocks/orders.ts:1965-1965 — нет токена в диапазоне: в 1841-1841 нет ни одного из: «ApiResponse<Order>»
   roo_code/plans/api/audit/orders.md:289 → mocks/orders.ts:1732-1732 — нет токена в диапазоне: в 1616-1616 нет ни одного из: «CLIENT_NOT_FOUND»
@@ -3428,7 +3428,7 @@ roo_code/plans/bugs/contract-sync-analytics-bugs.md: ссылок 94, битых
   roo_code/plans/bugs/contract-sync-analytics-bugs.md:314 → mocks/index.ts:403-403 — нет токена в диапазоне: в 402-402 нет ни одного из: «path.match(/^\/api\/analytics\/(.+)$/)»
   roo_code/plans/bugs/contract-sync-analytics-bugs.md:462 → DashboardPage.vue:152-162 — нет токена в диапазоне: в 152-162 нет ни одного из: «<tr>»
 roo_code/plans/bugs/contract-sync-audit-feed-bugs.md: ссылок 68, битых 5, глазами 2, без токена 55
-  roo_code/plans/bugs/contract-sync-audit-feed-bugs.md:44 → frontend_vue/src/services/mocks/orders.ts:5290-5297 — нет токена в диапазоне: в 4686-4693 нет ни одного из: «toRows»
+  roo_code/plans/bugs/contract-sync-audit-feed-bugs.md:44 → frontend_vue/src/services/mocks/orders.ts:5305-5312 — нет токена в диапазоне: в 4686-4693 нет ни одного из: «toRows»
   roo_code/plans/bugs/contract-sync-audit-feed-bugs.md:45 → frontend_vue/src/services/mocks/auditFeed.ts:47-60 — нет токена в диапазоне: в 47-60 нет ни одного из: «sensitive»
   roo_code/plans/bugs/contract-sync-audit-feed-bugs.md:80 → frontend_vue/src/services/auditFeedService.ts:57-77 — вне границ: в frontend_vue/src/services/auditFeedService.ts 75 строк, ссылка на 57-77
   roo_code/plans/bugs/contract-sync-audit-feed-bugs.md:97 → frontend_vue/src/services/auditFeedService.ts:57-77 — вне границ: в frontend_vue/src/services/auditFeedService.ts 75 строк, ссылка на 57-77
@@ -3496,7 +3496,7 @@ roo_code/plans/bugs/contract-sync-orders-bugs.md: ссылок 72, битых 11
   roo_code/plans/bugs/contract-sync-orders-bugs.md:160 → frontend_vue/src/services/mocks/orders.ts:1850-1854 — нет токена в диапазоне: в 1738-1742 нет ни одного из: «statusRules»
   roo_code/plans/bugs/contract-sync-orders-bugs.md:165 → mocks/orders.ts:1946-1946 — нет токена в диапазоне: в 1822-1822 нет ни одного из: «STATUS_BLOCKED_BY_STOCK»
   roo_code/plans/bugs/contract-sync-orders-bugs.md:169 → frontend_vue/src/domain/orderStatus.ts:15-31 — нет токена в диапазоне: в 15-31 нет ни одного из: «st-*»
-  roo_code/plans/bugs/contract-sync-orders-bugs.md:294 → mocks/orders.ts:3909-3909 — нет токена в диапазоне: в 3382-3382 нет ни одного из: «SHIPMENT_ALREADY_CANCELLED»
+  roo_code/plans/bugs/contract-sync-orders-bugs.md:294 → mocks/orders.ts:3924-3924 — нет токена в диапазоне: в 3382-3382 нет ни одного из: «SHIPMENT_ALREADY_CANCELLED»
   roo_code/plans/bugs/contract-sync-orders-bugs.md:330 → frontend_vue/src/services/ordersService.ts:219-219 — нет токена в диапазоне: в 202-202 нет ни одного из: «Promise<void>»
   roo_code/plans/bugs/contract-sync-orders-bugs.md:331 → frontend_vue/src/services/mocks/orders.ts:2901-2901 — нет токена в диапазоне: в 2512-2512 нет ни одного из: «OrderFile»
   roo_code/plans/bugs/contract-sync-orders-bugs.md:344 → frontend_vue/src/services/mocks/orders.ts:2894-2896 — нет токена в диапазоне: в 2505-2507 нет ни одного из: «url», «size», «mime»
@@ -3511,7 +3511,7 @@ roo_code/plans/bugs/contract-sync-products-bugs.md: ссылок 94, битых 
   roo_code/plans/bugs/contract-sync-products-bugs.md:388 → frontend_vue/src/composables/useProductCard.ts:257-257 — нет токена в диапазоне: в 257-257 нет ни одного из: «load()»
   roo_code/plans/bugs/contract-sync-products-bugs.md:420 → frontend_vue/src/types/i18n.ts:19-24 — нет токена в диапазоне: в 19-24 нет ни одного из: «name»
 roo_code/plans/bugs/contract-sync-sales-crm-bugs.md: ссылок 64, битых 4, глазами 0, без токена 50
-  roo_code/plans/bugs/contract-sync-sales-crm-bugs.md:78 → frontend_vue/src/services/mocks/orders.ts:4387-4393 — нет токена в диапазоне: в 3809-3815 нет ни одного из: «salesMtd»
+  roo_code/plans/bugs/contract-sync-sales-crm-bugs.md:78 → frontend_vue/src/services/mocks/orders.ts:4402-4408 — нет токена в диапазоне: в 3809-3815 нет ни одного из: «salesMtd»
   roo_code/plans/bugs/contract-sync-sales-crm-bugs.md:287 → frontend_vue/src/domain/orderStatus.ts:103-105 — нет токена в диапазоне: в 103-105 нет ни одного из: «completed»
   roo_code/plans/bugs/contract-sync-sales-crm-bugs.md:353 → frontend_vue/tests/e2e/admin/sales-crm/sales-crm.spec.ts:51-54 — нет токена в диапазоне: в 49-52 нет ни одного из: «salesMtd»
   roo_code/plans/bugs/contract-sync-sales-crm-bugs.md:405 → frontend_vue/src/composables/useOrderCard.ts:419-422 — нет токена в диапазоне: в 409-412 нет ни одного из: «ERROR_KEYS»

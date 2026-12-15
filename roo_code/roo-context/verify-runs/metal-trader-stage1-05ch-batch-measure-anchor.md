@@ -415,9 +415,9 @@ $ diff refs_before.txt refs_after.txt   → различий нет
 уехавшую ДОСЛОВНО. Проверено диффом двух прогонов резолвера (через `git stash` и обратно):
 
 ```
-< roo_code/roo-context/api/orders.md:1021 → mocks/orders.ts:4573 … «mockGetInvoices»
-> roo_code/roo-context/api/orders.md:1025 → mocks/orders.ts:4573 … «mockGetInvoices»
-> roo_code/roo-context/api/orders.md:1098 → mocks/orders.ts:4567 … «mockDeleteOrderPayment»
+< roo_code/roo-context/api/orders.md:1021 → mocks/orders.ts:4588 … «mockGetInvoices»
+> roo_code/roo-context/api/orders.md:1025 → mocks/orders.ts:4588 … «mockGetInvoices»
+> roo_code/roo-context/api/orders.md:1098 → mocks/orders.ts:4582 … «mockDeleteOrderPayment»
 ```
 
 Ни одна из новых битых ссылок не указывает на строку, чей ТЕКСТ изменён этой задачей: изменены

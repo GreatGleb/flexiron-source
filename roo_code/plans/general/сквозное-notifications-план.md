@@ -130,8 +130,8 @@
 | Вызов | Условие |
 |---|---|
 | `frontend_vue/src/services/mocks/orders.ts:1971` | `oldStatus !== status` |
-| `frontend_vue/src/services/mocks/orders.ts:4548` | `wasReady` был ложью, заказ стал целиком под резерв |
-| `frontend_vue/src/services/mocks/orders.ts:4620` | `payment` положительный — возврат денег не «поступление» |
+| `frontend_vue/src/services/mocks/orders.ts:4563` | `wasReady` был ложью, заказ стал целиком под резерв |
+| `frontend_vue/src/services/mocks/orders.ts:4635` | `payment` положительный — возврат денег не «поступление» |
 | `frontend_vue/src/services/mocks/warehouse.ts:891` | создание партии |
 | `frontend_vue/src/services/mocks/warehouse.ts:1841` | только вновь открытая нехватка |
 | `frontend_vue/src/services/mocks/finance.ts:70` | первое обнаружение просрочки |
@@ -212,7 +212,7 @@
 | `permissions_changed` | правка матрицы прав | config |
 
 Владение событием назначено по тому, где в коде лежит переход:
-`frontend_vue/src/services/mocks/orders.ts:4873` (создание счёта),
+`frontend_vue/src/services/mocks/orders.ts:4888` (создание счёта),
 `frontend_vue/src/services/ordersService.ts:345-346` (возвраты),
 `frontend_vue/src/domain/orderStatus.ts:20` (`shipped` — значение статуса заказа),
 `frontend_vue/src/services/mocks/suppliers.ts:451` (смена статуса поставщика),

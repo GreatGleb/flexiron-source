@@ -36,8 +36,8 @@ export function mockGetOrder(id: string): Order | undefined {
 ```
 
 Семь остальных чтений бросают `ORDER_NOT_FOUND`: `mocks/orders.ts:1899` (status-plan), `:3202`
-(shipments), `:3240` (ship-plan), `:3629` (returns), `:3638` (return-plan), `:3942` (payments),
-`:4026` (invoices). Клиент при этом объявляет `Promise<Order>` без `undefined`
+(shipments), `:3240` (ship-plan), `:3644` (returns), `:3653` (return-plan), `:3957` (payments),
+`:4041` (invoices). Клиент при этом объявляет `Promise<Order>` без `undefined`
 (`frontend_vue/src/services/ordersService.ts:68`), и карточка сразу разыменовывает ответ:
 
 ```ts
@@ -191,7 +191,7 @@ grep -c "reserveOnTransition: false" frontend_vue/src/services/mocks/settings.ts
 
 | операция | вложенные шаги | свой шаг |
 |---|---|---|
-| `PATCH /status` | `mockCreateShipment` (`mocks/orders.ts:1947` → `:3883`), `mockReserveOrder` (`:1947` → `:4528`) | `:1950` |
+| `PATCH /status` | `mockCreateShipment` (`mocks/orders.ts:1947` → `:3898`), `mockReserveOrder` (`:1947` → `:4543`) | `:1950` |
 | `POST /items/:id/correct` | `mockCreateInvoice` на каждый документ (`:2723` → `:4444`) | `:2733` |
 | `POST /returns` | `mockCreateInvoice` на каждую корректировку (`:3807` → `:4444`) | `:3836` |
 | `POST /shipments/:id/cancel` | `mockCreateInvoice` на каждый живой счёт (`:3413` → `:4444`) | `:3504` |
@@ -288,10 +288,10 @@ apiPost(`/api/orders/${orderId}/shipments/${shipmentId}/cancel`, data)          
 ```
 
 Отмена делает ровно то же, чем обоснован ключ у первых двух: пишет обратные движения по складу
-(`frontend_vue/src/services/mocks/orders.ts:3959-3969`) и выпускает корректирующий счёт по каждому
-живому документу (`:3414`). Единственная защита сегодня — флаг занятости в карточке
+(`frontend_vue/src/services/mocks/orders.ts:3974-3984`) и выпускает корректирующий счёт по каждому
+живому документу (`:3416`). Единственная защита сегодня — флаг занятости в карточке
 (`frontend_vue/src/composables/useOrderCard.ts:760`), то есть ровно то, что тот же §3 называет
-«не защита». Повтор от второго `SHIPMENT_ALREADY_CANCELLED` (`mocks/orders.ts:3909`) спасает
+«не защита». Повтор от второго `SHIPMENT_ALREADY_CANCELLED` (`mocks/orders.ts:3924`) спасает
 только при том условии, что первый запрос дошёл; при таймауте после записи клиент получит отказ
 на операцию, которая удалась.
 

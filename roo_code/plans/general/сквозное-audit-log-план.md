@@ -154,7 +154,7 @@
 - Заказы пишут через `appendHistory` (`frontend_vue/src/services/mocks/orders.ts:2008`), единственный
   `push` в журнал — `order.auditLog.push(stored)` (`:1894`). Мест вызова семь: прямой у смены
   статуса (`:1835`) и шесть через `recordInHistory` (`:1904`) — `:2269`, `:2332`, `:2708`, `:2723`,
-  `:3455`, `:3830`. Замер владельца в П36: мутирующих операций у заказа **24**, след оставляют
+  `:3470`, `:3845`. Замер владельца в П36: мутирующих операций у заказа **24**, след оставляют
   **6**.
 - У остальных восьми видов писателя нет вовсе. Проверено счётом:
   `grep -n "auditLog\.push\|auditLog\.unshift" src/services/mocks/{products,clients,suppliers,warehouse}.ts`
@@ -162,7 +162,7 @@
   `mocks/products.ts:14338`, `mocks/suppliers.ts:467`, `mocks/warehouse.ts:1888`, `:1908`,
   `:1924`, `:1957`. То есть запись удалить можно, а появиться ей неоткуда.
 - Журналы этих доменов **засеяны** и отдаются в ленту как источники: пять функций
-  `*AuditSources` — `mocks/products.ts:14350`, `mocks/orders.ts:5302`, `mocks/clients.ts:1180`,
+  `*AuditSources` — `mocks/products.ts:14350`, `mocks/orders.ts:5317`, `mocks/clients.ts:1180`,
   `mocks/suppliers.ts:552`, `mocks/warehouse.ts:1970`; сшивает их `allSources`
   (`frontend_vue/src/services/mocks/auditFeed.ts:23-31`).
 

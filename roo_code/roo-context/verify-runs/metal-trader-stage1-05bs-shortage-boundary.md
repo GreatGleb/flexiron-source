@@ -73,7 +73,7 @@ $ cd frontend_vue && grep -n "toWarehouseQuantity\|fromWarehouseQuantity" src/se
 ```
 $ cd frontend_vue && grep -rn "recordShortage(" src/ --include=*.ts | grep -v spec
 src/services/mocks/warehouse.ts:1798:export function recordShortage(data: {
-src/services/mocks/orders.ts:3522:  recordShortage({
+src/services/mocks/orders.ts:3537:  recordShortage({
 ```
 
 ## 3. Новая спека — `src/services/mocks/order-shortage-boundary.spec.ts`

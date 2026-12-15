@@ -198,7 +198,7 @@ Save-режим: quick-action страницы создания — один POS
 
 Ошибки: **ни одной.** `mockGetOrder` отдаёт `undefined` на неизвестный id
 (`mocks/orders.ts:1724-1726`), тогда как остальные девять чтений домена бросают `ORDER_NOT_FOUND`
-(`:1807`, `:2869`, `:3274`, `:3663`, `:3672`, `:3976`, `:4060`). **Сервер обязан отвечать
+(`:1807`, `:2869`, `:3274`, `:3678`, `:3687`, `:3991`, `:4075`). **Сервер обязан отвечать
 `ORDER_NOT_FOUND`** — БАГ-01.
 
 **По праву `seeCost` этот ответ режет ровно одно:** записи истории с `sensitive: 'cost'`
@@ -299,8 +299,8 @@ Save-режим: quick-action, два вызывающих — список (`co
 бросить вложенная отгрузка (`:1821`).
 
 **Эта мутация поднимает версию больше одного раза.** `mockCreateShipment`
-(`mocks/orders.ts:1947`) и `mockReserveOrder` (`:1947`) сами зовут `bumpVersion` (`:3883`,
-`:3929`), и следом шагает сам статус (`:1827`) — §3 «одна принятая запись — один шаг»
+(`mocks/orders.ts:1947`) и `mockReserveOrder` (`:1947`) сами зовут `bumpVersion` (`:3898`,
+`:3944`), и следом шагает сам статус (`:1827`) — §3 «одна принятая запись — один шаг»
 (`orders-backend-contract.md:109`) здесь нарушено на два-три шага. Карточку это не ломает только
 потому, что она перечитывает заказ целиком (`composables/useOrderCard.ts:677`). **Сервер обязан
 сделать всю смену статуса одной транзакцией с одним шагом версии** — БАГ-06.
@@ -712,27 +712,27 @@ Save-режим: clean-slate, `pendingServiceDeletions`, **шаг 4**
 Зарезервировать весь неотгруженный остаток.
 
 Реализация: `services/ordersService.ts:383` (`reserveOrderStock`) · мок `mocks/index.ts:1071` →
-`mocks/orders.ts:4423` (`mockReserveOrder`)
+`mocks/orders.ts:4438` (`mockReserveOrder`)
 Бэкенд: **не реализован**.
 
 **Запрос** — `{ version }` и больше ничего.
 
 **Ответ** — `ApiResponse<StockReservation[]>`: **только вновь созданные** удержания
-(`mocks/orders.ts:4537`), а не все резервы заказа. Повторный вызов на полностью зарезервированном
+(`mocks/orders.ts:4552`), а не все резервы заказа. Повторный вызов на полностью зарезервированном
 заказе вернёт пустой массив, и карточка именно так различает два случая в тосте
 (`composables/useOrderCard.ts:910-912`).
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4429`), `ORDER_VERSION_CONFLICT` (`:4427`).
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4444`), `ORDER_VERSION_CONFLICT` (`:4442`).
 **Нехватка отказом не является:** держится только то, что действительно свободно
-(`computeAvailable`, `:3905`), остальное молча не держится.
+(`computeAvailable`, `:3920`), остальное молча не держится.
 
 **Удержание ставится по строке, а не по заказу**, и своё же удержание из доступного вычитается
-через `exceptLine` (`mocks/orders.ts:4462-4464`, `:4492`; механизм —
+через `exceptLine` (`mocks/orders.ts:4477-4479`, `:4507`; механизм —
 `mocks/reservations.ts:56-69`) — иначе заказ конкурировал бы сам с собой. §4.4 контракта домена
 это называет (`orders-backend-contract.md:238`), а формы ответа не описывает вовсе.
 
-**Резерв рождает уведомление «склад готов», и только на переходе** (`mocks/orders.ts:4436`,
-`:3930`) — обязанность, которой в контракте домена нет ни строки.
+**Резерв рождает уведомление «склад готов», и только на переходе** (`mocks/orders.ts:4451`,
+`:3945`) — обязанность, которой в контракте домена нет ни строки.
 
 Save-режим: quick-action со сбросом несохранённого перед вызовом
 (`composables/useOrderCard.ts:907-909`).
@@ -767,18 +767,18 @@ Save-режим: только чтение. **Вызывающего в инте
 Что можно отгрузить прямо сейчас.
 
 Реализация: `services/ordersService.ts:286` (`planOrderShipment`) · мок `mocks/index.ts:575` →
-`mocks/orders.ts:3726` (`mockPlanOrderShipment`)
+`mocks/orders.ts:3741` (`mockPlanOrderShipment`)
 Бэкенд: **не реализован**.
 
 **Запрос** — только сегмент пути.
 
 **Ответ** — `ApiResponse<ShippableLine[]>`: `{ lineId, productName, unit, remaining, shippable,
 wholePieces }` (`types/order.ts:293-313`). **`shippable` берётся у самого планировщика**
-(`ShipmentPlanLine.offerable`, `mocks/orders.ts:3701`, чтение `:3737`), а не вычитанием недостачи
+(`ShipmentPlanLine.offerable`, `mocks/orders.ts:3716`, чтение `:3752`), а не вычитанием недостачи
 из остатка, — причина названа в коде (`:3186-3197`). `wholePieces` — запретные отрезки количества,
 занятые неделимыми кусками (`:3226-3235` → `wholePieceRanges` из `services/orderLines.ts`).
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:3728`). Отказы самого планировщика
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:3743`). Отказы самого планировщика
 (`DUPLICATE_SHIPMENT_LINE`, `SHIPMENT_EXCEEDS_REMAINING`, `SHIPMENT_QUANTITY_MUST_BE_POSITIVE`)
 здесь недостижимы: план строится по `unshippedLines` (`:3242`), а те по построению уникальны и
 положительны (`:1744-1750`).
@@ -800,7 +800,7 @@ Save-режим: только чтение, вместе с заказом (`com
 **Единственное, что двигает склад.**
 
 Реализация: `services/ordersService.ts:294` (`createOrderShipment`) · мок `mocks/index.ts:1047` →
-`mocks/orders.ts:3758` (`mockCreateShipment`)
+`mocks/orders.ts:3773` (`mockCreateShipment`)
 Бэкенд: **не реализован**.
 
 **Запрос** — `{ lines: [{ lineId, quantity }], carrier?, vehicle?, waybillNumber?, shippedAt?,
@@ -808,25 +808,25 @@ version? }` (`services/ordersService.ts:294-313`), с обязательным `
 причина — `:289-293`).
 
 **Ответ** — `ApiResponse<Shipment>` (`types/order.ts:340-351`; объект `Shipment` собирается в
-`mocks/orders.ts:3799`, отдаётся `clone(shipment)` — `:3899`). Номер накладной сервер выдаёт сам,
+`mocks/orders.ts:3814`, отдаётся `clone(shipment)` — `:3914`). Номер накладной сервер выдаёт сам,
 если клиент не назвал (`waybillNumber`, `:3575`); `heldReleased` на строке — `null` при создании
 (`:3580`) и заполняется тем, что реально снято (`:3614`).
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:3771`), `ORDER_VERSION_CONFLICT` (вызов
-`assertVersion` — `:3542`, бросок — `:2007`), `SHIPMENT_HAS_NO_LINES` (`:3543`),
-`SHIPMENT_EXCEEDS_STOCK` (`:3547` — недостача в плане, `:3564` — кусок ушёл с полки), плюс отказы
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:3786`), `ORDER_VERSION_CONFLICT` (вызов
+`assertVersion` — `:3557`, бросок — `:2007`), `SHIPMENT_HAS_NO_LINES` (`:3558`),
+`SHIPMENT_EXCEEDS_STOCK` (`:3562` — недостача в плане, `:3579` — кусок ушёл с полки), плюс отказы
 планировщика: `ORDER_ITEM_NOT_FOUND` (`:3371`), `DUPLICATE_SHIPMENT_LINE` (`:3377`),
 `SHIPMENT_QUANTITY_MUST_BE_POSITIVE` (`:3384`), `SHIPMENT_EXCEEDS_REMAINING` (`:3386`).
 
 Две обязанности, которые контракт домена называет не полностью:
 
-- **движение пишется одно на партию** (`writeMovement`, `mocks/orders.ts:3880`), а движение по
+- **движение пишется одно на партию** (`writeMovement`, `mocks/orders.ts:3895`), а движение по
   куску — против его **родительской партии** с заполненным `offcutId`, и металл партии второй раз
-  не уходит (`pieceParent` — `:3559`, подстановка родителя в движение — `:3638`). §4.5 это
+  не уходит (`pieceParent` — `:3574`, подстановка родителя в движение — `:3653`). §4.5 это
   описывает (`orders-backend-contract.md:257`), но в списке шагов (`:250-255` — от заголовка
   `Что обязан делать сервер при создании отгрузки:` до пункта 4) случая с куском нет;
 - **снятие удержания идёт с тех же партий, что и списание** (`releaseFromLineOnBatches`,
-  `mocks/orders.ts:3836`) — правило §2 (`orders-backend-contract.md:75`), а в перечне
+  `mocks/orders.ts:3851`) — правило §2 (`orders-backend-contract.md:75`), а в перечне
   обязанностей §4.5 названо только «запомнить, сколько сняли» (`:241` — пункт
   `Снять резерв на отгруженное и **запомнить, сколько сняли и с каких партий**`).
 
@@ -845,7 +845,7 @@ Save-режим: quick-action со сбросом несохранённого �
 **Ответ** — `ApiResponse<Shipment[]>` (`types/order.ts:340-351`), глубокая копия
 (`mocks/orders.ts:3206`). На строке отгрузки — `heldReleased`, присутствующий **всегда**, со
 значением `null`, когда снимать было нечего (`types/order.ts:261-279`, реализация
-`mocks/orders.ts:3799`).
+`mocks/orders.ts:3814`).
 
 Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:3205`).
 
@@ -862,10 +862,10 @@ Save-режим: только чтение, отдельная панель со
 ### POST /api/orders/:id/shipments/:id/cancel
 
 Отгрузка **никогда не удаляется**: отмена делается обратными движениями `return`
-(`writeMovement`, `mocks/orders.ts:3971`).
+(`writeMovement`, `mocks/orders.ts:3986`).
 
 Реализация: `services/ordersService.ts:322` (`cancelOrderShipment`) · мок `mocks/index.ts:1025` →
-`mocks/orders.ts:3911` (`mockCancelShipment`)
+`mocks/orders.ts:3926` (`mockCancelShipment`)
 Бэкенд: **не реализован**.
 
 **Запрос** — `{ correctionReason?, version? }`, тело со значением по умолчанию `{}`
@@ -873,24 +873,24 @@ Save-режим: только чтение, отдельная панель со
 операция двигает склад и выпускает документы, ровно те две причины, по которым §3 требует ключ у
 отгрузки и возврата (`orders-backend-contract.md:101`). БАГ-09 закрыт.
 
-**Ответ** — `ApiResponse<Shipment>`: отгрузка с `cancelled: true` (`mocks/orders.ts:3962`),
-отдаётся `clone(shipment)` (`:3818`).
+**Ответ** — `ApiResponse<Shipment>`: отгрузка с `cancelled: true` (`mocks/orders.ts:3977`),
+отдаётся `clone(shipment)` (`:3833`).
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:3917`), `ORDER_VERSION_CONFLICT` (вызов
-`assertVersion` — `:3689`, бросок — `:2007`), `SHIPMENT_NOT_FOUND` (`:3691`),
-`SHIPMENT_ALREADY_CANCELLED` (`:3692`), `SHIPMENT_ALREADY_INVOICED` — когда документ у клиента
-есть, а причина не названа (`:3699`), `FORBIDDEN_CORRECTION` (вызов `requireRight('correction')` —
-`:3703`, бросок — `:1925`), `SHIPMENT_BATCH_NOT_FOUND` (`:3716`).
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:3932`), `ORDER_VERSION_CONFLICT` (вызов
+`assertVersion` — `:3704`, бросок — `:2007`), `SHIPMENT_NOT_FOUND` (`:3706`),
+`SHIPMENT_ALREADY_CANCELLED` (`:3707`), `SHIPMENT_ALREADY_INVOICED` — когда документ у клиента
+есть, а причина не названа (`:3714`), `FORBIDDEN_CORRECTION` (вызов `requireRight('correction')` —
+`:3718`, бросок — `:1925`), `SHIPMENT_BATCH_NOT_FOUND` (`:3731`).
 
 **Отмена возвращает удержание — но только в пределах того, что сейчас реально свободно**
-(`holdOnBatch` в `mockCancelShipment`, `mocks/orders.ts:4023`, и `computeAvailable` — `:4036`), и
-разница с возвратом товара названа прямо (`is NOT put back`, `:4145`): отмена означает «товар не
+(`holdOnBatch` в `mockCancelShipment`, `mocks/orders.ts:4038`, и `computeAvailable` — `:4051`), и
+разница с возвратом товара названа прямо (`is NOT put back`, `:4160`): отмена означает «товар не
 уезжал», а возврат — «уехал и приехал назад». §4.5 сводит это к полуфразе
 (`orders-backend-contract.md:259`).
 
 **Отмена выпускает корректирующий счёт по каждому живому документу отгрузки**
-(`mockCreateInvoice`, `mocks/orders.ts:3955`), то есть поднимает версию столько раз, сколько
-документов, плюс свой шаг (`bumpVersion`, `:3817`) — БАГ-06.
+(`mockCreateInvoice`, `mocks/orders.ts:3970`), то есть поднимает версию столько раз, сколько
+документов, плюс свой шаг (`bumpVersion`, `:3832`) — БАГ-06.
 
 Save-режим: quick-action со сбросом несохранённого (`composables/useOrderCard.ts:759-770`).
 
@@ -901,17 +901,17 @@ Save-режим: quick-action со сбросом несохранённого (
 ### GET /api/orders/:id/return-plan
 
 Реализация: `services/ordersService.ts:347` (`planOrderReturn`) · мок `mocks/index.ts:587` →
-`mocks/orders.ts:4196` (`mockPlanReturn`)
+`mocks/orders.ts:4211` (`mockPlanReturn`)
 Бэкенд: **не реализован**.
 
 **Запрос** — только сегмент пути.
 
 **Ответ** — `ApiResponse<ReturnableLine[]>`: `{ lineId, productName, unit, shipped,
 alreadyReturned, returnable }` (`types/order.ts:410-418`), считается при чтении
-(`mocks/orders.ts:4196-4209`) и отдаёт только строки с `returnable > 0` (`:4220`). **Услуг здесь
+(`mocks/orders.ts:4211-4224`) и отдаёт только строки с `returnable > 0` (`:4235`). **Услуг здесь
 не бывает по построению:** они не отгружаются, и выборка идёт по `order.items` (`:3638`).
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4198`).
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4213`).
 
 §4.5.1 контракта домена описывает ответ **тремя** полями (`orders-backend-contract.md:274`), а тип
 несёт **пять**: там нет `productName` и `unit` (`types/order.ts:410-418`).
@@ -924,7 +924,7 @@ Save-режим: только чтение; карточка перечитыв�
 ### POST /api/orders/:id/returns
 
 Реализация: `services/ordersService.ts:360` (`createOrderReturn`) · мок `mocks/index.ts:1063` →
-`mocks/orders.ts:4230` (`mockCreateReturn`)
+`mocks/orders.ts:4245` (`mockCreateReturn`)
 Бэкенд: **не реализован**.
 
 **Запрос** — `{ lines: [{ lineId, quantity, condition, compensated }], reason, returnedAt?,
@@ -932,25 +932,25 @@ version? }` (`services/ordersService.ts:360-380`), с обязательным `
 **Две оси строки независимы:** состояние товара и возврат денег — разные вопросы
 (`types/order.ts:355-369`).
 
-**Ответ** — `ApiResponse<OrderReturn>` (`types/order.ts:391-405`; `mocks/orders.ts:4418`), с
+**Ответ** — `ApiResponse<OrderReturn>` (`types/order.ts:391-405`; `mocks/orders.ts:4433`), с
 `restored` на каждой строке и с идентификаторами выпущенных корректировок (`:3752`, `:3813`).
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4234`), `ORDER_VERSION_CONFLICT` (`:4232`),
-`RETURN_REASON_REQUIRED` (`:3678`), `RETURN_HAS_NO_LINES` (`:3679`), `DUPLICATE_RETURN_LINE`
-(`:3683`), `NUMBER_NOT_FINITE` (`:3687`), `RETURN_QUANTITY_MUST_BE_POSITIVE` (`:3688`),
-`ORDER_ITEM_NOT_FOUND` (`:3718`), `RETURN_EXCEEDS_SHIPPED` (`:3697`), `RETURN_BATCH_NOT_FOUND`
-(`:3705`, `:3722`), `RETURN_SPLITS_OFFCUT` (`:3722`).
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4249`), `ORDER_VERSION_CONFLICT` (`:4247`),
+`RETURN_REASON_REQUIRED` (`:3693`), `RETURN_HAS_NO_LINES` (`:3694`), `DUPLICATE_RETURN_LINE`
+(`:3698`), `NUMBER_NOT_FINITE` (`:3702`), `RETURN_QUANTITY_MUST_BE_POSITIVE` (`:3703`),
+`ORDER_ITEM_NOT_FOUND` (`:3733`), `RETURN_EXCEEDS_SHIPPED` (`:3712`), `RETURN_BATCH_NOT_FOUND`
+(`:3720`, `:3737`), `RETURN_SPLITS_OFFCUT` (`:3737`).
 
 Четыре правила, каждое — обязанность сервера:
 
 1. **бракованная строка пишет два движения** — `return`, затем `write-off`
-   (`mocks/orders.ts:4350`, `:4359-4360`): металл вернулся на склад и тут же списан, иначе
+   (`mocks/orders.ts:4365`, `:4374-4375`): металл вернулся на склад и тут же списан, иначе
    история склада теряет факт возврата. Правило §2 (`orders-backend-contract.md:87`), а в шагах
    §4.5.1 названо одной фразой (`:256`);
 2. **`shippedQuantity` не уменьшается** — растёт отдельное `returnedQuantity`
-   (`mocks/orders.ts:4383`, причина — `types/order.ts:151-157`): «сколько уехало» и «сколько
+   (`mocks/orders.ts:4398`, причина — `types/order.ts:151-157`): «сколько уехало» и «сколько
    вернулось» — разные факты, и вычитание одного из другого стёрло бы оба;
-3. **удержание назад не ставится**, в отличие от отмены отгрузки (`mocks/orders.ts:4413-4415`);
+3. **удержание назад не ставится**, в отличие от отмены отгрузки (`mocks/orders.ts:4428-4430`);
 4. **каждая корректировка — отдельный `mockCreateInvoice`** (`:3807`), то есть отдельный шаг
    версии — БАГ-06.
 
@@ -961,16 +961,16 @@ Save-режим: quick-action (`composables/useOrderCard.ts:824`).
 ### GET /api/orders/:id/returns
 
 Реализация: `services/ordersService.ts:342` (`getOrderReturns`) · мок `mocks/index.ts:592` →
-`mocks/orders.ts:4187` (`mockGetReturns`)
+`mocks/orders.ts:4202` (`mockGetReturns`)
 Бэкенд: **не реализован**.
 
 **Запрос** — только сегмент пути.
 **Ответ** — `ApiResponse<OrderReturn[]>` (`types/order.ts:391-405`), глубокая копия
-(`mocks/orders.ts:4190`). На строке возврата — две независимые оси (`condition`, `compensated`) и
+(`mocks/orders.ts:4205`). На строке возврата — две независимые оси (`condition`, `compensated`) и
 `restored`, присутствующий **всегда**, со значением `null`, когда никуда не легло
-(`types/order.ts:364-380`, реализация `mocks/orders.ts:4324`).
+(`types/order.ts:364-380`, реализация `mocks/orders.ts:4339`).
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4189`).
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4204`).
 
 `Order.returns` уже везёт то же самое внутри карточки (`types/order.ts:545`) — третий
 эндпоинт-дубль после `payments` и `invoices`.
@@ -988,36 +988,36 @@ Save-режим: только чтение; карточка держит соб
 больше нигде.
 
 Реализация: `services/ordersService.ts:429` (`createOrderInvoice`) · мок `mocks/index.ts:1077` →
-`mocks/orders.ts:4861` (`mockCreateInvoice`)
+`mocks/orders.ts:4876` (`mockCreateInvoice`)
 Бэкенд: **не реализован**.
 
 **Запрос** — `{ kind?, shipmentId?, correctsInvoiceId?, amountNet? | amountGross?, reason?,
 version? }` (`services/ordersService.ts:424-438`). **Обе суммы сразу — отказ** (`statedAmounts`,
-`mocks/orders.ts:5073-5096`, проверка `:5075`); заявленный брутто побеждает вычисленный, чтобы
+`mocks/orders.ts:5088-5111`, проверка `:5090`); заявленный брутто побеждает вычисленный, чтобы
 документ назвал ровно набранную сумму (`:4448-4465`, применение `:4382`).
 
-**Ответ** — `ApiResponse<Invoice>` (`types/order.ts:424-468`; `mocks/orders.ts:5052`).
+**Ответ** — `ApiResponse<Invoice>` (`types/order.ts:424-468`; `mocks/orders.ts:5067`).
 **`withdrawsOriginal` ставит сервер**: зеркальная сумма отзывает документ, названная только
 поправляет (`:4393`, вычисление — `:4337`, смысл — `types/order.ts:433-443`).
 **`coveredServiceIds` решается один раз при выпуске** и едет с документом
-(`mocks/orders.ts:5002`, отбор — `unbilledServices`, `:4823-4827`).
+(`mocks/orders.ts:5017`, отбор — `unbilledServices`, `:4838-4842`).
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4876`), `ORDER_VERSION_CONFLICT` (`:4874`),
-`INVOICE_NEEDS_SHIPMENT` (`:4293`), `ADVANCE_HAS_NO_SHIPMENT` (`:4297`),
-`CORRECTION_NEEDS_ORIGINAL` (`:4301`), `CORRECTION_REASON_REQUIRED` (`:4304`),
-`ORIGINAL_INVOICE_NOT_FOUND` (`:4306`), `CANNOT_CORRECT_A_CORRECTION` (`:4308`),
-`INVOICE_ALREADY_CORRECTED` (`:4311`), `CORRECTION_EXCEEDS_ORIGINAL` (`:4329`),
-`CORRECTION_NEEDS_KIND` (`:4332`), `SHIPMENT_NOT_FOUND` (`:4355`), `SHIPMENT_CANCELLED` (`:4357`),
-`SHIPMENT_ALREADY_INVOICED` (`:4361`), `INVOICE_AMOUNT_REQUIRED` (`:4376`),
-`INVOICE_AMOUNT_AMBIGUOUS` (`:4472`).
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4891`), `ORDER_VERSION_CONFLICT` (`:4889`),
+`INVOICE_NEEDS_SHIPMENT` (`:4308`), `ADVANCE_HAS_NO_SHIPMENT` (`:4312`),
+`CORRECTION_NEEDS_ORIGINAL` (`:4316`), `CORRECTION_REASON_REQUIRED` (`:4319`),
+`ORIGINAL_INVOICE_NOT_FOUND` (`:4321`), `CANNOT_CORRECT_A_CORRECTION` (`:4323`),
+`INVOICE_ALREADY_CORRECTED` (`:4326`), `CORRECTION_EXCEEDS_ORIGINAL` (`:4344`),
+`CORRECTION_NEEDS_KIND` (`:4347`), `SHIPMENT_NOT_FOUND` (`:4370`), `SHIPMENT_CANCELLED` (`:4372`),
+`SHIPMENT_ALREADY_INVOICED` (`:4376`), `INVOICE_AMOUNT_REQUIRED` (`:4391`),
+`INVOICE_AMOUNT_AMBIGUOUS` (`:4487`).
 
 **Счёт без отгрузки законен ровно в одном случае** — когда несёт только невыставленные услуги
-(`mocks/orders.ts:4899`, причина `:4890-4895`); это единственное место, где
+(`mocks/orders.ts:4914`, причина `:4905-4910`); это единственное место, где
 `INVOICE_NEEDS_SHIPMENT` не срабатывает. Правило названо в §4.6
 (`orders-backend-contract.md:312`) и в таблице форм запроса не отражено.
 
 **Выпуск корректировки, отзывающей документ с услугами, сам создаёт ещё один счёт**
-(`mocks/orders.ts:5031`) — рекурсивный вызов, поднимающий версию второй раз. §4.6 описывает
+(`mocks/orders.ts:5046`) — рекурсивный вызов, поднимающий версию второй раз. §4.6 описывает
 следствие прозой (`orders-backend-contract.md:310-312`), но что это **отдельная запись с отдельным
 шагом версии**, не сказано — БАГ-06.
 
@@ -1030,16 +1030,16 @@ Save-режим: quick-action, три разных вызова — счёт п�
 ### GET /api/orders/:id/invoices
 
 Реализация: `services/ordersService.ts:425` (`getOrderInvoices`) · мок `mocks/index.ts:602` →
-`mocks/orders.ts:4630` (`mockGetInvoices`)
+`mocks/orders.ts:4645` (`mockGetInvoices`)
 Бэкенд: **не реализован**.
 
 **Запрос** — только сегмент пути.
 **Ответ** — `ApiResponse<Invoice[]>` (`types/order.ts:424-468`), глубокая копия
-(`mocks/orders.ts:4633`). Те же счета уже приходят внутри `Order.invoices`
+(`mocks/orders.ts:4648`). Те же счета уже приходят внутри `Order.invoices`
 (`types/order.ts:546`), и карточка читает именно их (`composables/useOrderCard.ts:925`), а не этот
 эндпоинт.
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4632`).
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4647`).
 
 **Вызывающего в интерфейсе нет:** `grep -rn "getOrderInvoices" frontend_vue/src` даёт объявление и
 спеку — экрана, который его зовёт, нет ни одного. §4.6 перечисляет `GET/POST /invoices` одной
@@ -1053,23 +1053,23 @@ Save-режим: только чтение.
 ### POST /api/orders/:id/payments
 
 Реализация: `services/ordersService.ts:398` (`addOrderPayment`) · мок `mocks/index.ts:1054` →
-`mocks/orders.ts:4553` (`mockAddOrderPayment`)
+`mocks/orders.ts:4568` (`mockAddOrderPayment`)
 Бэкенд: **не реализован**.
 
 **Запрос** — `{ amount, purpose?, paidAt?, invoiceId?, note?, version? }`
 (`services/ordersService.ts:398-414`), с обязательным `Idempotency-Key` (`:403`).
 
-**Ответ** — `ApiResponse<Payment>` (`types/order.ts:472-481`; `mocks/orders.ts:4609`).
+**Ответ** — `ApiResponse<Payment>` (`types/order.ts:472-481`; `mocks/orders.ts:4624`).
 **`purpose` выводится из знака суммы**, а не берётся из ярлыка: минус всегда `refund` (`:3972`,
 причина `:3967-3971`) — иначе ярлык и знак могли бы разойтись, и деньги пошли бы не в ту сторону.
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4566`), `ORDER_VERSION_CONFLICT` (`:4564`),
-`NUMBER_NOT_FINITE` (`:3965`), `PAYMENT_AMOUNT_REQUIRED` (`:3966`), `REFUND_MUST_BE_NEGATIVE`
-(`:3967`), `REFUND_INVOICE_REQUIRED` (`:3980`), `PAYMENT_INVOICE_NOT_FOUND` (`:3984`).
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4581`), `ORDER_VERSION_CONFLICT` (`:4579`),
+`NUMBER_NOT_FINITE` (`:3980`), `PAYMENT_AMOUNT_REQUIRED` (`:3981`), `REFUND_MUST_BE_NEGATIVE`
+(`:3982`), `REFUND_INVOICE_REQUIRED` (`:3995`), `PAYMENT_INVOICE_NOT_FOUND` (`:3999`).
 
-**У пришедших денег `invoiceId` необязателен, у возврата обязателен** (`mocks/orders.ts:4586`) —
+**У пришедших денег `invoiceId` необязателен, у возврата обязателен** (`mocks/orders.ts:4601`) —
 правило §4.6 (`orders-backend-contract.md:323`). Но проверка «названный документ принадлежит этому
-заказу» **шире, чем сказано**: она принимает и корректировку (`mocks/orders.ts:4589`), тогда как
+заказу» **шире, чем сказано**: она принимает и корректировку (`mocks/orders.ts:4604`), тогда как
 сводка счетов клиента корректировку без исходного документа в привязку не берёт (`:4069-4074`).
 
 **`paidAt` принимается от клиента без проверки формата** (`:3990`), при том что §3 требует
@@ -1083,15 +1083,15 @@ Save-режим: quick-action, с полным перечитыванием по
 ### GET /api/orders/:id/payments
 
 Реализация: `services/ordersService.ts:394` (`getOrderPayments`) · мок `mocks/index.ts:597` →
-`mocks/orders.ts:4546` (`mockGetOrderPayments`)
+`mocks/orders.ts:4561` (`mockGetOrderPayments`)
 Бэкенд: **не реализован**.
 
 **Запрос** — только сегмент пути.
 **Ответ** — `ApiResponse<Payment[]>` (`types/order.ts:472-481`), глубокая копия
-(`mocks/orders.ts:4549`). Дубль того, что уже лежит в `Order.payments` (`types/order.ts:547`);
+(`mocks/orders.ts:4564`). Дубль того, что уже лежит в `Order.payments` (`types/order.ts:547`);
 карточка считает оплату по нему (`composables/useOrderCard.ts:924`).
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4548`).
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4563`).
 
 **Вызывающего в интерфейсе нет:** `grep -rn "getOrderPayments" frontend_vue/src` даёт объявление и
 спеку.
@@ -1103,18 +1103,18 @@ Save-режим: только чтение.
 ### DELETE /api/orders/:id/payments/:id
 
 Реализация: `services/ordersService.ts:417` (`deleteOrderPayment`) · мок `mocks/index.ts:1572` →
-`mocks/orders.ts:4624` (`mockDeleteOrderPayment`)
+`mocks/orders.ts:4639` (`mockDeleteOrderPayment`)
 Бэкенд: **не реализован**.
 
 **Запрос** — тела нет; версия — `If-Match`.
 **Ответ** — `ApiResponse<void>` (`services/ordersService.ts:421`; мок `mocks/index.ts:1579`).
 
-Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4631`), `PAYMENT_NOT_FOUND` (`:4634`),
-`ORDER_VERSION_CONFLICT` (вызов `assertVersion` — `:4341`, бросок — `:2007`).
+Ошибки: `ORDER_NOT_FOUND` (`mocks/orders.ts:4646`), `PAYMENT_NOT_FOUND` (`:4649`),
+`ORDER_VERSION_CONFLICT` (вызов `assertVersion` — `:4356`, бросок — `:2007`).
 
-**Ни одной проверки связности здесь нет** (`mockDeleteOrderPayment`, `mocks/orders.ts:4624-4638`):
+**Ни одной проверки связности здесь нет** (`mockDeleteOrderPayment`, `mocks/orders.ts:4639-4653`):
 платёж удаляется и тогда, когда он назвал счёт, и тогда, когда это возврат, обязанный назвать
-документ (`REFUND_INVOICE_REQUIRED`, `:4307`). При этом
+документ (`REFUND_INVOICE_REQUIRED`, `:4322`). При этом
 удаление платежа — **единственный законный путь назад** для отказа `ORDER_HAS_PAYMENT`
 (`orders-backend-contract.md:138`). Что делать с уже выпущенной корректировкой, оплаченной этим
 платежом, не сказано ни в моке, ни в контракте домена — см. «Что осталось нерешённым», вопрос сверх шести
@@ -1235,13 +1235,13 @@ Save-режим: quick-action из двух мест — карточка зак
 **События и уведомления.** **Домен рождает три события, и все три — на переходе, а не на записи.**
 `notifyOrderStatusChanged` только когда статус действительно сменился (`mocks/orders.ts:1964`),
 `notifyWarehouseReady` только когда заказ стал полностью зарезервирован, а до этого не был
-(`:3930`), `notifyPaymentReceived` только для положительной суммы — возврат денег не «поступление
+(`:3945`), `notifyPaymentReceived` только для положительной суммы — возврат денег не «поступление
 оплаты» (`:4001`). Все три доказаны спекой (`mocks/notification-triggers.spec.ts`).
 
 Замер: `grep -c "notify" frontend_vue/src/services/mocks/orders.ts` → `6`, из них три импорта
-(`:124-126`) и три вызова (`:1838`, `:3930`, `:4002`). **Ничего не рождают** создание заказа
-(`:1680`), добавление и правка строки, отгрузка (`:3357`), её отмена (`:3505`), возврат (`:3837`),
-выпуск счёта (`:4445`), корректировка строки (`:2734`) и удаление заказа (`:2075`). Обязан ли
+(`:124-126`) и три вызова (`:1838`, `:3945`, `:4017`). **Ничего не рождают** создание заказа
+(`:1680`), добавление и правка строки, отгрузка (`:3357`), её отмена (`:3520`), возврат (`:3852`),
+выпуск счёта (`:4460`), корректировка строки (`:2734`) и удаление заказа (`:2075`). Обязан ли
 сервер сообщать о выпуске документа, об отмене отгрузки и о возврате — **строка владельца 2**.
 
 **Запись в аудит-лог.** **Этот домен — единственный из девяти, который свой журнал пишет.** У
@@ -1352,8 +1352,8 @@ Save-режим: quick-action из двух мест — карточка зак
 
 **Правило «одна принятая запись — один шаг версии» нарушено в пяти местах:** смена статуса
 (`mocks/orders.ts:1947`, `:1947`, `:1950`), корректировка строки (`:3112`, `:3122`), возврат
-(`:3808`, `:3837`), отмена отгрузки (`:3414`, `:3505`) и выпуск корректировки, отзывающей документ
-с услугами (`:4425`, `:4445`). Каждое из пяти — операция, которая внутри себя зовёт другую
+(`:3823`, `:3852`), отмена отгрузки (`:3416`, `:3520`) и выпуск корректировки, отзывающей документ
+с услугами (`:4440`, `:4460`). Каждое из пяти — операция, которая внутри себя зовёт другую
 мутацию, и та поднимает версию сама. **Серверу это чинится транзакцией:** вся операция — один шаг,
 как и требует §3 (`orders-backend-contract.md:109`) — БАГ-06.
 
@@ -1367,7 +1367,7 @@ Save-режим: quick-action из двух мест — карточка зак
   `PATCH /orders/:id` он не принимается;
 - **на строке** — `unitPrice`, `totalPrice` и `discount` как проекция для старых частей интерфейса
   (`types/order.ts:185-191`, сборка `projectItem` из `services/orderLines.ts`), и `state`,
-  выводимое из количеств, а не ставимое руками (`syncLineState`, `mocks/orders.ts:3809`);
+  выводимое из количеств, а не ставимое руками (`syncLineState`, `mocks/orders.ts:3824`);
 - **в списке** — `itemCount` (`mocks/orders.ts:1613`), `shippedPercent` — доля, посчитанная **в
   деньгах**, потому что количества разных единиц не складываются (`:1498` → `:236-241`), и
   `totalPages` (`:1563`);
@@ -1375,12 +1375,12 @@ Save-режим: quick-action из двух мест — карточка зак
   (`:1376` → `:2938-2953`).
 
 **Переплата не зажимается нулём:** `orderReceivables` отдаёт отрицательный остаток как есть
-(`mocks/orders.ts:5348`), и причина с датой решения владельца записана рядом (`:5338-5344`).
+(`mocks/orders.ts:5363`), и причина с датой решения владельца записана рядом (`:5353-5359`).
 Карточка разбирает такой остаток в состояние «переплачено», то есть три места согласованы
 намеренно.
 
 **Срок оплаты счёта выводится из снимка условий клиента, а не из карточки клиента:**
-`receivableDueDate(invoice.issuedAt, order.clientPaymentTermsDays)` (`mocks/orders.ts:5328`);
+`receivableDueDate(invoice.issuedAt, order.clientPaymentTermsDays)` (`mocks/orders.ts:5343`);
 снимок делается при создании заказа (`:1629`).
 
 ---
@@ -1421,10 +1421,10 @@ Save-режим: quick-action из двух мест — карточка зак
 7. **Демо-хранилище держится тех же правил, что приложение, и это выражено кодом.** Отгрузки
    сценариев создаются настоящим `mockCreateShipment` (`mocks/orders.ts:1086-1143`), а не объектом,
    положенным в заказ, — иначе демо утверждало бы, что товар уехал, пока он лежит на полке
-   (причина — `:157-163`); показательный возврат — настоящим `mockCreateReturn` (`:4525`, причина
-   `:4516-4524`); сборка сида глушит уведомления через `seedQuietly` (`:4579`, `:4677`). Заказ-
+   (причина — `:157-163`); показательный возврат — настоящим `mockCreateReturn` (`:4540`, причина
+   `:4531-4539`); сборка сида глушит уведомления через `seedQuietly` (`:4594`, `:4692`). Заказ-
    витрина `ORD-100` и сценарные заказы **зарезервированы**: на них ничего не досеивается, потому
-   что их состояние пришпилено тестами (`:4528-4532`, `:4614`). **Серверу ничего из этого делать
+   что их состояние пришпилено тестами (`:4543-4547`, `:4629`). **Серверу ничего из этого делать
    не нужно** — правило записано, чтобы его не перенесли в контракт по ошибке.
 8. **Ключ идемпотентности привязан к паре «путь + ключ» и живёт сутки**
    (`mocks/index.ts:319-334`) — разобрано в графе «Транзакционность». Незакрытым остаётся
@@ -1445,7 +1445,7 @@ Save-режим: quick-action из двух мест — карточка зак
 |---|---|
 | §3: версию спрашивают «все **двадцать**» мутаций (`orders-backend-contract.md:105`) | мутаций, спрашивающих версию, **двадцать две**: `grep -c "assertVersion(order" frontend_vue/src/services/mocks/orders.ts` → `23` минус определение (`mocks/orders.ts:2065`). Не спрашивает только `POST /api/orders`, у которого версии ещё нет |
 | §4.1: у `DELETE /api/orders/:id/audit/:id` ответ **`Order`** (`orders-backend-contract.md:126`) | и клиент, и мок дают `void` (`services/ordersService.ts:211`, `mocks/index.ts:1608`). Возвращать заказ целиком после удаления строки истории не нужно: карточка перечитывает его сама |
-| §6: `SHIPMENT_ALREADY_INVOICED` отнесён к разделу склада (`orders-backend-contract.md:445`) | код принадлежит **двум** операциям: его бросает и отмена отгрузки (`mocks/orders.ts:3928`), и выпуск счёта (`:4577`) |
+| §6: `SHIPMENT_ALREADY_INVOICED` отнесён к разделу склада (`orders-backend-contract.md:445`) | код принадлежит **двум** операциям: его бросает и отмена отгрузки (`mocks/orders.ts:3943`), и выпуск счёта (`:4577`) |
 
 Плюс **два поля ответа, которых контракт домена не знает вовсе** — `costTopUp` и
 `namedUnitPrice`; оба разобраны в «Правилах домена», пп. 1-2. Это не расхождение, а пробел: без
@@ -1473,7 +1473,7 @@ Save-режим: quick-action из двух мест — карточка зак
    ([§10.1](00-conventions.md)). Прежняя формулировка строки: обязан ли сервер сообщать об
    отгрузке, о выставленном счёте, о возврате товара и
    о корректировке выданного документа. Сегодня событий три, и все три на переходе; отгрузка
-   (`mocks/orders.ts:3886`), её отмена (`:4036`), возврат (`:4414`) и выпуск счёта (`:5048`) не
+   (`mocks/orders.ts:3901`), её отмена (`:4051`), возврат (`:4429`) и выпуск счёта (`:5063`) не
    рождают ничего.
 3. **осталось** — полный перечень того, что обязано попадать в историю заказа, и чем должен быть
    автор записи: именем или id пользователя. Сегодня автор — отображаемое имя из профиля настроек
@@ -1503,7 +1503,7 @@ Save-режим: quick-action из двух мест — карточка зак
 **Сверх этих шести — один вопрос, поднятый самим сведением и в файл решений ещё не занесённый:**
 что делать с уже выпущенной корректировкой, оплаченной платежом, который удаляют.
 `DELETE /api/orders/:id/payments/:id` не проверяет связность ни с чем
-(`mocks/orders.ts:4612-4627`), при том что удаление платежа — единственный законный путь назад для
+(`mocks/orders.ts:4627-4642`), при том что удаление платежа — единственный законный путь назад для
 отказа `ORDER_HAS_PAYMENT`.
 
 

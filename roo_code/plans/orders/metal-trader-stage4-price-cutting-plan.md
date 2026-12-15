@@ -273,7 +273,7 @@ Excel (строка = кусок, нет заказа, З36). Перенята �
 | З5 | `splitLine` строит остаток **явным литералом** полей, а не `...line`: новое поле `PricingLine` в остаток само не попадёт, а хранимая цена остатка пишется в `manualUnitPrice` с `priceFollowsCost = !locked` | `orderPricing.ts:739-799` (литерал остатка — `:780-797`) |
 | З6 | Ввод итога строки уже есть: `applyLineTotalEdit` (нетто) и операция `{ field: 'lineTotal' }`. Пересчёт брутто↔нетто и «достижимое брутто» тоже есть: `grossToNet`, `netToGross`, `achievableGross`. Ввода брутто в строке нет | `orderPricing.ts:322-325`, `:570-591`; `services/orderLineEdits.ts:70`; `services/orderLineCells.ts` — колонка `orders.col_total_price` |
 | З7 | Каталожная цена приходит в `POST items` **от клиента** (`unitPrice`) и превращается в `namedUnitPrice` через `pricingSeedFor`. Сервер её не выводит. Модалка и сид заказов переводят `product.price` в единицу строки **одной** функцией `catalogPriceInLineUnit(price, priceUomId, lineUomId, measure)`. Пути перевода нет — она молча возвращает цену как есть; `priceQuantity` («цена за N единиц», в сиде у всех 1) не учитывает | `services/mocks/orders.ts:2382-2589` (`mockAddOrderItem`), `:2535` (вызов `pricingSeedFor`); `services/orderLines.ts:133` (`pricingSeedFor`), `:915-924` (`catalogPriceInLineUnit`); `views/admin/orders/AddOrderItemsModal.vue:595-600`; `services/mocks/orders.ts:400`; `types/product.ts:100` (`priceQuantity`) |
-| З8 | Себестоимость новой строки идёт через шов `stockCostFor`: три прямых вызова (модалка, карточка, создание заказа) и обёртка `costFromAllocations` для раскладки. Обёртка возвращает `weighted` в **полной точности** (§7 контракта заказов), а результат `stockCostFor` у неё — только признак «ноль или нет». Обёртку зовут карточка, мок заказов и правки строки | `services/orderLines.ts:194` (`stockCostFor`), `:650-659` (`costFromAllocations`); `AddOrderItemsModal.vue:670`; `composables/useOrderCreate.ts:263`; `composables/useOrderCard.ts:1205`, `:1532`; `services/mocks/orders.ts:3464`; `services/orderLineEdits.ts:412` |
+| З8 | Себестоимость новой строки идёт через шов `stockCostFor`: три прямых вызова (модалка, карточка, создание заказа) и обёртка `costFromAllocations` для раскладки. Обёртка возвращает `weighted` в **полной точности** (§7 контракта заказов), а результат `stockCostFor` у неё — только признак «ноль или нет». Обёртку зовут карточка, мок заказов и правки строки | `services/orderLines.ts:194` (`stockCostFor`), `:650-659` (`costFromAllocations`); `AddOrderItemsModal.vue:670`; `composables/useOrderCreate.ts:263`; `composables/useOrderCard.ts:1205`, `:1532`; `services/mocks/orders.ts:3479`; `services/orderLineEdits.ts:412` |
 | З9 | Ширина реза — решение П34: настройка арендатора `defaultKerfMm` в **константах**. Сервер её хранит (`default_kerf_mm`, умолчание 3), во фронте её нет. Начальное значение формы резки — литерал `kerfMm: 3`. Раздел контракта «Ширина реза по умолчанию» — «сделано наполовину» | `backend/app/modules/settings/shared/models.py:63`; `backend/app/modules/settings/features/crud/schemas.py:81`, `:103`; `frontend_vue/src/types/settings.ts:25-43` (поля нет); `composables/useWarehouseCutting.ts:172`; `roo_code/roo-context/api/settings.md:351-427` |
 | З10 | Пропил в списании: `computeCuttingConsumption` = куски + `cuts × kerf` + отход. `cutCount` — один рез на кусок, переоценка на один рез **сознательная** (комментарий — не чинить на N−1). `kerfInBatchUnit` — ноль у нелинейной единицы | `frontend_vue/src/domain/cutting.ts:398-474`, `:355-357`, `:131-134` |
 | З11 | Складская резка превращает **каждый вырезанный кусок в обрезок** (`mockCreateOffcut` на каждый кусок), пропил и отход списывает одним движением `write-off`. Остаток партии после реза обрезком не становится: он остаётся количеством партии. У обрезка есть поле `orderId`, но резка его не заполняет | `services/mocks/warehouse.ts:1622-1698` (`mockExecuteCutting`), `:1004-1087` (`mockCreateOffcut`; `orderId: null` — `:1051`); `types/warehouse.ts:247-289` |
@@ -290,7 +290,7 @@ Excel (строка = кусок, нет заказа, З36). Перенята �
 | З22 | `PATCH` клиента в моке (`mockPatchClient`) пишет дельту молча, журнал клиента не пополняется | `services/mocks/clients.ts:1144-1165` |
 | З23 | Флаг `orderCuttingTool` зарегистрирован в трёх местах и **нигде не читается** | `config/featureFlags.ts:60`; `types/features.ts:56`; `tests/e2e/helpers/flags.ts:79`; греп по `src/views`, `src/composables` пуст |
 | З24 | Настройки — вкладки `SETTINGS_TABS` в `SettingsLayout.vue`, дочерние роуты `admin-settings-*`, состояние через `provide/inject` и `useSettings` (clean-slate, сохранение по разделам, загрузка `fetchAllSections` одним `Promise.allSettled`) | `views/admin/settings/SettingsLayout.vue:62-107`; `router/index.ts:370-421`; `composables/useSettings.ts:251-304`, `:378` (`save`) |
-| З25 | Коды отказов заказов: статус — `ORDERS_REFUSAL_STATUS`, сообщение — `ERROR_KEYS`, каталог — §6 `orders-backend-contract.md` | `services/mocks/orders.ts:5381`; `services/orderLineEdits.ts:624`; `roo_code/plans/orders/orders-backend-contract.md:433` |
+| З25 | Коды отказов заказов: статус — `ORDERS_REFUSAL_STATUS`, сообщение — `ERROR_KEYS`, каталог — §6 `orders-backend-contract.md` | `services/mocks/orders.ts:5396`; `services/orderLineEdits.ts:624`; `roo_code/plans/orders/orders-backend-contract.md:433` |
 | З26 | Инвариант мока: сумма раскладки строки не больше её количества (`ALLOCATION_EXCEEDS_QUANTITY`, 500) | `services/mocks/orders.ts:217-234` |
 | З27 | Бэкенд: у `settings` есть слайсы `crud` (компания, константы, валюты, единицы, пересчёты, статусы, `order-permissions`), `mail`, `profile`, `warehouse_map`; есть `internal_api/interface.py`. У `clients` — `read_clients`, `write_clients`. Ценовых групп, марок и `price_group` нет (греп по `backend/app` пуст). Эндпоинтов заказов нет | `backend/app/modules/settings/features/`; `.../settings/internal_api/interface.py`; `backend/app/modules/clients/features/` |
 | З28 | Этап 3 оставил этапу 4 две вещи. Первая — обратный расчёт «нужно получить EUR» как ввод цены строки. Вторая — «растворить резку в цене за кг», то есть **перенос сумм услуг резки и доставки в строки товара**: услуга к строке не привязана, привязку вводит калькулятор, поэтому перенос — этап 4. Сама печать «X кг × Y €/кг» — настройка этапа 3 `documents.lineStyle = 'as_sold' \| 'per_kg'`, кг там берутся из меры строки, и сумм услуг она не переносит. Шов `documentLineAttributes(product)` (марка и размеры строки) этап 3 оставляет пустым, наполняет его этап 4 | `roo_code/plans/orders/metal-trader-stage3-documents-plan.md:119-129` (Д6, перенос и обратный расчёт — `:125-129`), `:323-326` (Д24, `documentLineAttributes`), `:1108-1110` («Связи»: перенос и обратный расчёт — этап 4) |
@@ -443,7 +443,7 @@ number | null` — кг/м у хлыста, кг/м² у листа, у `other` 
 `priceUomId`; `priceQuantity` — «цена за N единиц», `types/product.ts:100`, в сиде у всех 1; делит
 на него функция перевода, вызывающий передаёт аргумент — D12) ×
 множитель заказа (снимок группы, без клиента — группа по умолчанию, Р4-8), переведённый в единицу
-строки **единственной** функцией перевода цены каталога `catalogPriceInLineUnit` (`services/orderLines.ts:915`,
+строки **единственной** функцией перевода цены каталога `catalogPriceInLineUnit` (`services/orderLines.ts:928`,
 З7) — своего вызова `priceIn` не заводить (Л5). Решение D12 правки 2026-12-15:
 - деление на `priceQuantity` вносится **в** `catalogPriceInLineUnit` (новый вход `priceQuantity`,
   по умолчанию 1), так что модалка, сид и `price_list` делят одинаково; при `priceQuantity = 1`
@@ -755,7 +755,7 @@ lineUomId, measure, priceQuantity)` (Р4-6, D12 — делит на `priceQuanti
   (D4): ручная цена строки (🔒) сохраняется как цена за единицу — итог меняется пропорционально
   количеству; `listPrice` пересчитывается по **текущему** прайсу и снимку группы заказа. Раскладка
   — тем же путём, что правка количества: `topUpAllocation` при росте, `trimHoldToLine` при
-  уменьшении (`services/mocks/orders.ts:3269`, `:3538`). После резки под строку (`.../cut`, Р4-13)
+  уменьшении (`services/mocks/orders.ts:3269`, `:3553`). После резки под строку (`.../cut`, Р4-13)
   или при отгрузке > 0 — отказ `CUT_SPEC_LOCKED` (409): куски уже лежат обрезками или уехали.
   «Строка порезана» ⇔ в её раскладке есть обрезок с `orderId` этого заказа — один признак
   `isLineCutToOrder(line, orderId, offcuts)` (`services/orderLines.ts`, §3, Н10); его читают
@@ -835,13 +835,13 @@ lineUomId, measure, priceQuantity)` (Р4-6, D12 — делит на `priceQuanti
 quantity }])` (`services/mocks/orders.ts:2333`; он же снимает меру по фактам партии, этап 1), и
 только потом режет. **Количество пика** (Н2 четвёртой проверки) — неотгруженный остаток строки,
 переведённый в единицу партии на мере **с фактами этой партии**: строгая сердцевина
-`toWarehouseQuantity` (`domain/measure.ts:383`) — `convertQuantity(остаток, uomIdFromOrderLineUnit(line.unit),
+`toWarehouseQuantity` (`domain/measure.ts:388`) — `convertQuantity(остаток, uomIdFromOrderLineUnit(line.unit),
 m.baseUomId, m)`. Сама `toWarehouseQuantity` при отсутствии пути молча возвращает исходное число,
 поэтому здесь зовётся `convertQuantity`: `null` (пути нет) — `CUT_UNIT_NOT_SUPPORTED`. Дробная штука у
 штучной партии допустима: раскладка — доля строки, а физически резка всё равно берёт целые хлысты
 (`sourcePieces`), остаток уходит в свободный обрезок. Пример: партия `uom-pcs`, `pieceLengthM = 6`,
 строка 2 м → пик 2 / 6 ≈ **0,333333 шт** (`roundQuantity`). Пик больше количества строки после
-обратного перевода — существующий отказ `BATCH_PICKS_EXCEED_QUANTITY` (`services/orderLines.ts:775`).
+обратного перевода — существующий отказ `BATCH_PICKS_EXCEED_QUANTITY` (`services/orderLines.ts:788`).
 **Партия по умолчанию** — партия первой доли раскладки; если первая доля — нехватка без партии
 (FIFO не нашёл металла), а `batchId` не прислан — `LINE_NOT_CUT_TO_ORDER` с причиной «нет партии»;
 с `batchId` — перевод на неё. Не хватает свободного на партии — перевод
@@ -1398,7 +1398,7 @@ D6), `PRICE_GROUP_IN_USE` (409), `GRADE_NOT_FOUND` (404), `GRADE_IN_USE` (409), 
 теле» действует **только для новых кодов настроек, клиентов и товаров** (Н12 второй проверки).
 У заказов остаётся их существующее правило: чужой или несуществующий `forItemId` —
 `ORDER_ITEM_NOT_FOUND` **404**, как у всех «не найдено» заказов (`ORDERS_REFUSAL_STATUS`,
-`services/mocks/orders.ts:5384-5387`).
+`services/mocks/orders.ts:5399-5402`).
 Перед записью каждый код проверяется на правило «код не часть другого кода» (§6
 `orders-backend-contract.md`): `grep -c` по каталогу должен давать ровно одно вхождение-слово.
 
@@ -1780,7 +1780,7 @@ grep -cE "function (kerfInBatchUnit|cutCount)" src/domain/cuttingPrice.ts` да�
   и `repriceUnchecked` не трогаются: проверить спекой, что они уже ведут себя как надо;
 - `toPricingLine` / `applyPricing` (`orderLines.ts:51-83`) переносят `listUnitPrice` ↔ `listPrice`.
   `listPriceSource` — поле строки, в модуль цены не идёт;
-- `OrderItemSeed` / `OrderServiceSeed` (`orderLines.ts:803`, `:926`) `+ listUnitPrice?`,
+- `OrderItemSeed` / `OrderServiceSeed` (`orderLines.ts:816`, `:939`) `+ listUnitPrice?`,
   `listPriceSource?`, `cutSpec?`, `forItemId?`; `buildOrderItem` / `buildOrderService` их кладут;
 - `pricingSeedFor` не меняется: прайсовая цена — другой путь (`listPriceSeed(listUnitPrice,
   source)` → `{ marginPercent: 0, manualUnitPrice: null, listUnitPrice, listPriceSource }`).
@@ -1793,7 +1793,7 @@ grep -cE "function (kerfInBatchUnit|cutCount)" src/domain/cuttingPrice.ts` да�
   в новую единицу тем же `priceIn`, что `manualUnitPrice`; `applyBatchPicks` (`:372`) привязывает
   `listPrice` через `priceAnchoredToUom` так же, как `manualUnitPrice`. Третье место —
   `rebuildFromBatchPicks` в моке — правит задача 8;
-- **цена каталога** (D12, Р4-6): `catalogPriceInLineUnit` (`orderLines.ts:915`) получает вход
+- **цена каталога** (D12, Р4-6): `catalogPriceInLineUnit` (`orderLines.ts:928`) получает вход
   `priceQuantity` (по умолчанию 1) и делит на него; рядом — `catalogPriceInLineUnitOrNull` с тем же
   телом и `null` вместо подстановки, `catalogPriceInLineUnit` — её обёртка `?? catalogPrice`.
   Вызывающие (`AddOrderItemsModal.vue:595-600`, `mocks/orders.ts:400`) передают
@@ -2417,7 +2417,7 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
    `serviceId` — одна из четырёх `cutting.*ServiceId`; ручная услуга с тем же `serviceId` (без
    `listPriceSource = 'calculator'`) не трогается и дубля не даёт. Ручная цена
    (🔒) сохраняется как цена за единицу; `listPrice` — по текущему прайсу и снимку группы;
-   раскладка — `topUpAllocation` / `trimHoldToLine` (`mocks/orders.ts:3269`, `:3538`), как у правки
+   раскладка — `topUpAllocation` / `trimHoldToLine` (`mocks/orders.ts:3269`, `:3553`), как у правки
    количества в `mockUpdateOrderItem`; `isLineCutToOrder` (Н10) истинно или отгрузка > 0 —
    `CUT_SPEC_LOCKED`; новая услуга, которой не было, добавляется по цене справочника × множитель
    группы по Р4-9 (при `cutting.applyGroupMultiplier`, кроме запуска станка — Н16);
@@ -2469,7 +2469,7 @@ src/services/mocks/import-adapters/products.spec.ts`. Линзы Л5, Л9.
    цена_за_единицу_строки) / количество`, где цена за единицу строки —
    `catalogPriceInLineUnitOrNull(…)` в единице **строки** (× множитель по
    `materialApplyGroupMultiplier`), `listPriceSource = 'offcut'`.
-8. **Коды:** каждый новый код заказов из §4 — в `ORDERS_REFUSAL_STATUS` (`services/mocks/orders.ts:5381`)
+8. **Коды:** каждый новый код заказов из §4 — в `ORDERS_REFUSAL_STATUS` (`services/mocks/orders.ts:5396`)
    со статусом §4, в `ERROR_KEYS` (`services/orderLineEdits.ts:624`) с ключом по образцу
    соседних ключей таблицы, ключ в `i18n/admin/orders.ts` на трёх языках, в §6 (задача 1 уже записала).
 
